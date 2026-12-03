@@ -13,6 +13,8 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'zeka-pro-ligi': 'https://zeka-pro-ligim.pages.dev/',
   'deneme-analiz': 'https://deneme-analiz-amk.pages.dev/',
   'kulliyat-gunlugum': 'https://kulliyatgunlugum.pages.dev/',
+  zekalig: 'https://zekalig.ahmedkadiri99-33c.workers.dev/',
+  'gelisim-bulteni': 'https://gelisim-bulteni.ahmedkadiri99-33c.workers.dev/',
 };
 
 export function independentSourceUrl(appId: string): string | undefined {

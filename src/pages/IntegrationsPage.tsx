@@ -1,6 +1,6 @@
 import {
-  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, GraduationCap, LibraryBig, MessagesSquare,
-  MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy,
+  BookOpen, BookOpenCheck, ChartNoAxesCombined, ClipboardList, Compass, CookingPot, GitBranch, GraduationCap,
+  LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy,
 } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EXISTING_APPS_LIST } from '../core/registry/modules';
@@ -21,6 +21,8 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'zeka-pro-ligi': { color: 'lime', icon: Trophy },
   'deneme-analiz': { color: 'red', icon: ChartNoAxesCombined },
   'kulliyat-gunlugum': { color: 'emerald', icon: NotebookPen },
+  zekalig: { color: 'blue', icon: GitBranch },
+  'gelisim-bulteni': { color: 'teal', icon: ClipboardList },
 };
 
 const applications = [
@@ -29,6 +31,8 @@ const applications = [
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim' },
   { appId: 'deneme-analiz', name: 'LGS Deneme Analiz' },
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
+  { appId: 'zekalig', name: 'ZekaLig' },
+  { appId: 'gelisim-bulteni', name: 'GelişimBülteni' },
 ];
 
 export function ApplicationLauncher() {
