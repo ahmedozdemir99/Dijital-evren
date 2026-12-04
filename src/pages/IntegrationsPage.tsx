@@ -24,8 +24,7 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
 };
 
 const applicationImages: Partial<Record<string, string>> = {
-  zekalig: '/icons/zekalig-v2.png',
-  'gelisim-bulteni': '/icons/gelisim-bulteni-v2.png',
+  'yap-hamleni': '/icons/yap-hamleni.png',
 };
 
 const applications = [
@@ -34,8 +33,7 @@ const applications = [
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim' },
   { appId: 'deneme-analiz', name: 'LGS Deneme Analiz' },
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
-  { appId: 'zekalig', name: 'Yap Hamleni' },
-  { appId: 'gelisim-bulteni', name: 'GelişimBülteni' },
+  { appId: 'yap-hamleni', name: 'Yap Hamleni' },
 ];
 
 export function ApplicationLauncher() {
