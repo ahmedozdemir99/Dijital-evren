@@ -34,7 +34,7 @@ const applications = [
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim' },
   { appId: 'deneme-analiz', name: 'LGS Deneme Analiz' },
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
-  { appId: 'zekalig', name: 'ZekaLig' },
+  { appId: 'zekalig', name: 'Yap Hamleni' },
   { appId: 'gelisim-bulteni', name: 'GelişimBülteni' },
 ];
 
