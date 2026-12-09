@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0.88" y2="1">
+      <stop stop-color="#172b4c"/><stop offset=".49" stop-color="#111c32"/><stop offset="1" stop-color="#060c18"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#50768a" stop-opacity=".32"/><stop offset="1" stop-color="#50768a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#c59c58" stop-opacity=".78"/><stop offset=".48" stop-color="#60728a" stop-opacity=".2"/><stop offset="1" stop-color="#c59c58" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="121" y1="286" x2="404" y2="165">
+      <stop stop-color="#bc8748"/><stop offset=".27" stop-color="#f9d78b"/><stop offset=".53" stop-color="#fff0bd"/><stop offset=".76" stop-color="#d3a153"/><stop offset="1" stop-color="#f7d18a"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".33" cy=".24" r=".78">
+      <stop stop-color="#fff0bc"/><stop offset=".31" stop-color="#f2d084"/><stop offset=".63" stop-color="#c59149"/><stop offset="1" stop-color="#65401e"/>
+    </radialGradient>
+    <clipPath id="sphere"><circle cx="256" cy="253" r="89"/></clipPath>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffe6a9" stop-opacity=".13"/><stop offset="1" stop-color="#332014" stop-opacity=".42"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="102" fill="url(#night)"/>
+  <rect x="13" y="13" width="486" height="486" rx="90" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <circle cx="246" cy="236" r="227" fill="url(#halo)"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#b38b55" stroke-opacity=".24"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#a5c6d9" stroke-opacity=".12" stroke-dasharray="2 7"/>
+  <path d="M256 88v10m0 316v10M88 256h10m316 0h10" stroke="#c7a673" stroke-opacity=".52" stroke-width="2" stroke-linecap="round"/>
+  <path d="M155 150v14m-7-7h14m201 194v14m-7-7h14" fill="none" stroke="#a5d4d5" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="386" cy="146" r="3" fill="#f7d18a"/>
+  <circle cx="133" cy="332" r="3" fill="#a1d4d6" opacity=".9"/>
+  <ellipse cx="256" cy="263" rx="151" ry="45" transform="rotate(-27 256 263)" fill="none" stroke="url(#ring)" stroke-width="8" opacity=".86"/>
+  <circle cx="256" cy="257" r="94" fill="#060915" opacity=".54"/>
+  <circle cx="256" cy="253" r="89" fill="url(#planet)" stroke="#f5d791" stroke-width="1.8"/>
+  <g clip-path="url(#sphere)">
+    <path d="M152 215Q239 176 335 211Q292 217 252 228Q186 246 153 274Z" fill="#fff1b5" opacity=".2"/>
+    <path d="M169 278Q235 237 346 221L349 247Q244 258 166 310Z" fill="url(#sweep)"/>
+    <path d="M183 322Q251 283 341 269L342 287Q259 305 206 341Z" fill="#593c27" opacity=".36"/>
+    <path d="M178 276Q246 241 337 224M190 310Q264 275 339 260" fill="none" stroke="#f8d592" stroke-opacity=".26" stroke-width="1.3"/>
+  </g>
+  <path d="M105 263a151 45 0 0 0 302 0" transform="rotate(-27 256 263)" fill="none" stroke="#0b101b" stroke-opacity=".58" stroke-width="19" stroke-linecap="round"/>
+  <path d="M105 263a151 45 0 0 0 302 0" transform="rotate(-27 256 263)" fill="none" stroke="url(#ring)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M121 270a138 43 0 0 0 268 4" transform="rotate(-27 256 263)" fill="none" stroke="#fff0c0" stroke-opacity=".56" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M367 125Q370 141 386 144Q370 147 367 163Q364 147 348 144Q364 141 367 125Z" fill="#ffe8a7" stroke="#fae2a7" stroke-width="1"/>
+  <circle cx="367" cy="144" r="2" fill="#fff9e8"/>
+</svg>

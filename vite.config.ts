@@ -12,11 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['icons/evrenim-orbit.svg', 'icons/evrenim-orbit-180.png'],
         manifest: {
           id: '/',
           name: 'Dijital Evrenim',
           short_name: 'Evrenim',
+          lang: 'tr',
           description: 'Bilgiden düşünceye, düşünceden hayata — kişisel bilgi, bilim, kültür ve yaşam ekosistemi.',
           theme_color: '#10151E',
           background_color: '#10151E',
@@ -25,19 +26,19 @@ export default defineConfig(() => {
           scope: '/',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: '/icons/evrenim-orbit-192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/icons/evrenim-orbit-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: '/icons/evrenim-orbit-maskable-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

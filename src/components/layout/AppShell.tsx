@@ -9,7 +9,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#F7F5F0] text-[#141923] dark:bg-[#10151E] dark:text-[#F1F3F5]">
       <header className="sticky top-0 z-30 border-b border-black/10 bg-[#F7F5F0]/95 backdrop-blur-md dark:border-white/10 dark:bg-[#10151E]/95">
         <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-1 px-3 sm:gap-4 sm:px-6">
-          <Link to="/" className="min-w-0 truncate font-serif text-xl font-semibold sm:text-2xl">Dijital Evrenim</Link>
+          <Link to="/" className="flex min-w-0 items-center gap-1.5 font-serif text-lg font-semibold min-[360px]:text-xl sm:gap-2 sm:text-2xl">
+            <img src="/icons/evrenim-orbit.svg" alt="" width={28} height={28} className="size-7 shrink-0 sm:size-9" />
+            <span className="leading-tight min-[360px]:truncate">Dijital Evrenim</span>
+          </Link>
           <div className="flex shrink-0 items-center gap-0.5" aria-label="Hesap ve yedekleme">
             <Link to="/ayarlar#profil" className={utilityLink}><UserRound aria-hidden="true" className="size-4 shrink-0" /> Profil</Link>
             <Link to="/ayarlar#yedekleme" className={utilityLink}><Cloud aria-hidden="true" className="size-4 shrink-0" /> Yedekleme</Link>
