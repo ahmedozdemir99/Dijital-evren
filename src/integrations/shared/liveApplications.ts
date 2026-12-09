@@ -13,11 +13,14 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'zeka-pro-ligi': 'https://zeka-pro-ligim.pages.dev/',
   'deneme-analiz': 'https://deneme-analiz-amk.pages.dev/',
   'kulliyat-gunlugum': 'https://kulliyatgunlugum.pages.dev/',
-  'yap-hamleni': 'https://yaphamleni.ai.studio/',
+  'oyun-kulubu': 'https://turnuva-satranc.vercel.app/',
+  'ogretmen-dosyasi': 'https://ogretmen-dosya.vercel.app/',
+  'carpim-adasi': 'https://carpmtable.vercel.app/',
 };
 
 export function independentSourceUrl(appId: string): string | undefined {
-  return Object.hasOwn(INDEPENDENT_APPLICATIONS, appId) ? INDEPENDENT_APPLICATIONS[appId] : undefined;
+  const id = appId === 'yap-hamleni' ? 'oyun-kulubu' : appId;
+  return Object.hasOwn(INDEPENDENT_APPLICATIONS, id) ? INDEPENDENT_APPLICATIONS[id] : undefined;
 }
 
 export function independentApplicationHref(appId: string) {

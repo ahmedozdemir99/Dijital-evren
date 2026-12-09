@@ -578,7 +578,7 @@ test('original Mihrap Akademisi backup maps real lessons and preserves local edi
 
 test('application links use the verified independent publications', async () => {
   const { INDEPENDENT_APPLICATIONS, independentApplicationHref, independentSourceUrl } = await import('../../integrations/shared/liveApplications.ts');
-  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 5);
+  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 7);
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusic-pro.ai.studio/');
   assert.equal(independentApplicationHref('tekamul-yolunda'), 'https://tek-mul-yolunda.pages.dev/');
   assert.equal(independentApplicationHref('bilge-akademi'), 'https://bilge-akademi4.pages.dev/');
@@ -586,7 +586,10 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('mihrap-ve-minber'), 'https://mihrap-ve-minber.pages.dev/');
   assert.equal(independentApplicationHref('deneme-analiz'), 'https://deneme-analiz-amk.pages.dev/');
   assert.equal(independentApplicationHref('kulliyat-gunlugum'), 'https://kulliyatgunlugum.pages.dev/');
-  assert.equal(independentApplicationHref('yap-hamleni'), 'https://yaphamleni.ai.studio/');
+  assert.equal(independentApplicationHref('oyun-kulubu'), 'https://turnuva-satranc.vercel.app/');
+  assert.equal(independentApplicationHref('yap-hamleni'), independentApplicationHref('oyun-kulubu'));
+  assert.equal(independentApplicationHref('ogretmen-dosyasi'), 'https://ogretmen-dosya.vercel.app/');
+  assert.equal(independentApplicationHref('carpim-adasi'), 'https://carpmtable.vercel.app/');
   assert.equal(independentSourceUrl('zekalig'), undefined);
   assert.equal(independentSourceUrl('gelisim-bulteni'), undefined);
   for (const { appId } of EXISTING_APPS_LIST) {

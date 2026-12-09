@@ -1,6 +1,6 @@
 import {
-  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, GraduationCap,
-  LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Swords, Trophy,
+  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FolderOpen, Gamepad2, GraduationCap,
+  LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy, X,
 } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EXISTING_APPS_LIST } from '../core/registry/modules';
@@ -21,7 +21,9 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'zeka-pro-ligi': { color: 'lime', icon: Trophy },
   'deneme-analiz': { color: 'red', icon: ChartNoAxesCombined },
   'kulliyat-gunlugum': { color: 'emerald', icon: NotebookPen },
-  'yap-hamleni': { color: 'violet', icon: Swords },
+  'oyun-kulubu': { color: 'emerald', icon: Gamepad2 },
+  'ogretmen-dosyasi': { color: 'amber', icon: FolderOpen },
+  'carpim-adasi': { color: 'teal', icon: X },
 };
 
 const applications = [
@@ -30,7 +32,9 @@ const applications = [
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim' },
   { appId: 'deneme-analiz', name: 'LGS Deneme Analiz' },
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
-  { appId: 'yap-hamleni', name: 'Yap Hamleni' },
+  { appId: 'oyun-kulubu', name: 'Oyun Kulübü' },
+  { appId: 'ogretmen-dosyasi', name: 'Öğretmen Dosyası' },
+  { appId: 'carpim-adasi', name: 'Çarpım Adası' },
 ];
 
 export function ApplicationLauncher() {
@@ -60,5 +64,6 @@ export function ApplicationLauncher() {
 
 export function IntegrationsPage() {
   const { hash } = useLocation();
-  return <Navigate replace to={'/' + (hash || '#uygulamalar')} />;
+  const destination = hash === '#yap-hamleni' ? '#oyun-kulubu' : hash;
+  return <Navigate replace to={'/' + (destination || '#uygulamalar')} />;
 }
