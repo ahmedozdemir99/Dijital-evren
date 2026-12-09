@@ -7,7 +7,7 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'namaz-yolculugum': 'https://namaz-yolculugum.pages.dev/',
   'bugun-ne-yesem': 'https://bugun-ne-yesem.pages.dev/',
   'karadeniz-asistani': 'https://karadeniz-asistani.pages.dev/',
-  automusicpro: 'https://automusic-pro.ai.studio/',
+  automusicpro: 'https://automusicprofinal.pages.dev/',
   'tekamul-yolunda': 'https://tek-mul-yolunda.pages.dev/',
   'bilge-akademi': 'https://bilge-akademi4.pages.dev/',
   'zeka-pro-ligi': 'https://zeka-pro-ligim.pages.dev/',
