@@ -305,6 +305,7 @@ export interface UserPreferences {
 export interface ExportBundle {
   schemaVersion: number;
   app: 'Dijital Evrenim';
+  backupKind?: 'cloud-metadata';
   exportedAt: string;
   scope?: 'full' | string; // 'full' or moduleId
   data: {

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { ExportBundle } from '../types/entities';
+import { validateCloudUpload } from './backupPolicy';
 
 import { productionSupabase } from './productionSupabase';
 
@@ -50,9 +51,7 @@ export async function readBackup(revision: number): Promise<ExportBundle> {
 
 export async function writeBackup(bundle: ExportBundle, previousRevision: number): Promise<void> {
   if (!supabase) throw new Error('Supabase yapılandırması eksik.');
-  if (new Blob([JSON.stringify(bundle)]).size > 7 * 1024 * 1024) {
-    throw new Error('Bulut yedeği 7 MB sınırını aşıyor. Tam veriyi JSON dosyası olarak indirebilirsiniz.');
-  }
+  validateCloudUpload(bundle);
   const { error } = await supabase.from('dijital_evren_backups').insert({
     revision: previousRevision + 1, bundle,
   });

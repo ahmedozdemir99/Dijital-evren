@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { CloudBackupPanel } from '../components/shared/CloudBackupPanel';
+import { folderPickerAvailable, pickBackupFolder, readBackupFolder, requestBackupDownload, writeFolderBackup, type BackupFolder } from '../core/services/backupFolder';
 import { localDateIso } from '../core/services/integrationService';
 import type { ExportBundle } from '../core/types/entities';
 import { ApplicationBackupSettings } from '../integrations/shared/ApplicationBackupSettings';
@@ -14,6 +15,8 @@ const button = 'inline-flex min-h-11 items-center rounded-lg border border-curre
 export function SettingsPage() {
   const { hash } = useLocation();
   const { profile, updateProfile, exportBundle, importBundle } = useAppStore();
+  const [backupFolder, setBackupFolder] = useState<BackupFolder | undefined>();
+  const restoreInput = useRef<HTMLInputElement>(null);
   const [pendingRestore, setPendingRestore] = useState<ExportBundle | null>(null);
   const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
   const [busy, setBusy] = useState(false);
@@ -23,6 +26,13 @@ export function SettingsPage() {
   useEffect(() => {
     if (hash === '#profil' || hash === '#yedekleme') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
+
+  useEffect(() => {
+    if (!folderPickerAvailable()) return;
+    let active = true;
+    void readBackupFolder().then((folder) => { if (active) setBackupFolder(folder); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const run = async (action: () => Promise<void>) => {
     setNotice('');
@@ -39,13 +49,18 @@ export function SettingsPage() {
 
   const download = (scope: 'full' | 'legacy_archive') => run(async () => {
     const bundle = await exportBundle(scope);
-    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `dijital-evrenim-${scope}-v${bundle.schemaVersion}-${localDateIso()}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice('Yedek indirildi.');
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const date = `${localDateIso()}-${new Date().toISOString().slice(11, 23).replaceAll(':', '')}Z`;
+    const name = `Dijital-Evrenim-${scope === 'full' ? 'Tam-Yedek' : 'Eski-Modul-Arsivi'}-${date}.json`;
+    if (backupFolder && scope === 'full' && await backupFolder.queryPermission({ mode: 'readwrite' }) === 'granted') {
+      await writeFolderBackup(backupFolder, name, blob);
+      setNotice(`Tam yedek kaydedildi: ${backupFolder.name} / Dijital Evrenim / ${name}`);
+    } else {
+      requestBackupDownload(blob, name);
+      setNotice(backupFolder
+        ? 'Klasör izni yok; normal indirme başlatıldı. Dosyayı kontrol et veya klasörü yeniden bağla.'
+        : 'Yedek indirmesi başlatıldı. Dosyanın kaydedildiği yeri kontrol et.');
+    }
   });
 
   return (
@@ -86,34 +101,43 @@ export function SettingsPage() {
       <div id="yedekleme" className="scroll-mt-20 space-y-3">
         <CloudBackupPanel />
 
-        <details className={panel} open={hash === '#uygulama-yedekleri' || undefined}>
-          <summary className="cursor-pointer py-2 font-semibold">Dosya yedekleri</summary>
+        <section className={panel} aria-labelledby="file-backup-title">
+          <h2 id="file-backup-title" className="text-xl font-semibold">Tam yedek</h2>
           <div className="mt-3 space-y-4">
+            <p className="text-sm">Evrenim’deki kayıtları ve dosya eklerini içerir. Bağımsız uygulamaların kendi yedekleri ayrıca alınır.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} disabled={busy} onClick={() => void download('full')}>Tam yedeği indir</button>
-              <button type="button" className={button} disabled={busy} onClick={() => void download('legacy_archive')}>Kapsam dışı modül arşivi</button>
+              <button type="button" className={button} disabled={busy} onClick={() => void download('full')}>Tam Yedek İndir</button>
+              <button type="button" className={button} disabled={busy} onClick={() => restoreInput.current?.click()}>Tam Yedeği Geri Yükle</button>
+              {folderPickerAvailable() && <button type="button" className={button} disabled={busy} onClick={() => void run(async () => {
+                try {
+                  const folder = await pickBackupFolder();
+                  setBackupFolder(folder);
+                  setNotice(`Yedek klasörü bağlandı: ${folder.name} / Dijital Evrenim`);
+                } catch (err) {
+                  if (!(err instanceof DOMException && err.name === 'AbortError')) throw err;
+                }
+              })}>{backupFolder ? 'Yedek Klasörünü Değiştir' : 'Yedek Klasörünü Bağla'}</button>}
             </div>
-            <label className="block text-sm font-medium">Dijital Evren JSON yedeğini aç
-              <input type="file" accept=".json" disabled={busy} className={field} onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (!file) return;
-                setPendingRestore(null);
-                setRestoreMode('merge');
-                void run(async () => {
-                  const bundle = JSON.parse(await file.text()) as ExportBundle;
-                  if (bundle?.app !== 'Dijital Evrenim' || !bundle.data) throw new Error('Geçerli bir Dijital Evren yedeği seçin.');
-                  setPendingRestore(bundle);
-                });
-              }} />
-            </label>
+            {backupFolder && <p className="text-sm">Bağlı klasör: {backupFolder.name} / Dijital Evrenim</p>}
+            <input hidden ref={restoreInput} aria-label="Dijital Evren yedek dosyası" type="file" accept=".json,application/json" disabled={busy} onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (!file) return;
+              setPendingRestore(null);
+              setRestoreMode('merge');
+              void run(async () => {
+                const bundle = JSON.parse(await file.text()) as ExportBundle;
+                if (bundle?.app !== 'Dijital Evrenim' || !bundle.data) throw new Error('Geçerli bir Dijital Evren yedeği seçin.');
+                setPendingRestore(bundle);
+              });
+            }} />
             {pendingRestore && <div className="space-y-3 rounded-lg border border-current/20 p-3">
               <p className="text-sm">Yedek hazır · {pendingRestore.data.books?.length ?? 0} kitap · {pendingRestore.data.quotes?.length ?? 0} alıntı · {pendingRestore.data.moduleRecords?.length ?? 0} modül kaydı</p>
-              <label className="flex items-center gap-2 text-sm">
+              {pendingRestore.backupKind !== 'cloud-metadata' && <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={restoreMode === 'replace'}
                   onChange={(event) => setRestoreMode(event.target.checked ? 'replace' : 'merge')} />
                 Bu cihazdaki verileri yedekle değiştir
-              </label>
+              </label>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} className={button} onClick={() => void run(async () => {
                   await importBundle(pendingRestore, restoreMode);
@@ -123,9 +147,13 @@ export function SettingsPage() {
                 <button type="button" disabled={busy} className={button} onClick={() => setPendingRestore(null)}>Vazgeç</button>
               </div>
             </div>}
+            <details className="border-t border-current/15 pt-2">
+              <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold">Diğer aktarım seçenekleri</summary>
+              <button type="button" className={button} disabled={busy} onClick={() => void download('legacy_archive')}>Eski Modül Arşivini İndir</button>
+            </details>
             <ApplicationBackupSettings />
           </div>
-        </details>
+        </section>
       </div>
     </div>
   );

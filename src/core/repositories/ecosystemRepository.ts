@@ -1242,6 +1242,11 @@ export class IndexedDbEcosystemRepository {
       );
     }
 
+    if (bundle.backupKind === 'cloud-metadata') {
+      if (mode === 'replace') throw new Error('Dosyasız bulut yedeği mevcut arşivin yerine geçemez.');
+      return this.mergeCloudBackup(bundle);
+    }
+
     const asValidRecords = <T extends { id?: unknown }>(raw: unknown): T[] =>
       Array.isArray(raw)
         ? raw.filter((item): item is T => Boolean(item) && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string')

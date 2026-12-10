@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Cloud } from 'lucide-react';
 import { listBackups, readBackup, supabase, writeBackup, type CloudBackup } from '../../core/services/supabaseAdapter';
+import { CLOUD_BACKUP_WARN_BYTES, metadataBackup, validateCloudUpload } from '../../core/services/backupPolicy';
+import { requestBackupDownload } from '../../core/services/backupFolder';
 import { useAppStore } from '../../store/useAppStore';
 
 const button = 'min-h-11 rounded-lg border border-current/20 px-4 py-2 text-sm font-medium disabled:opacity-50';
@@ -15,6 +17,7 @@ export function CloudBackupPanel() {
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [nearLimit, setNearLimit] = useState(false);
   const [error, setError] = useState('');
   const { exportBundle, mergeCloudBackup } = useAppStore();
 
@@ -31,6 +34,7 @@ export function CloudBackupPanel() {
   useEffect(() => {
     let active = true;
     setHistory([]);
+    setNearLimit(false);
     setSelected(0);
     if (userId) listBackups().then((backups) => {
       if (active) setHistory(backups);
@@ -55,25 +59,35 @@ export function CloudBackupPanel() {
 
   return (
     <section className="rounded-2xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-[#1C2633]" aria-labelledby="cloud-backup-heading">
-      <h2 id="cloud-backup-heading" className="flex items-center gap-2 text-xl font-semibold"><Cloud size={20} /> Bulut yedekleri ve eşitleme</h2>
-      {!client ? <p className="mt-2 text-sm">Supabase yapılandırması bekleniyor. Dosya yedekleri aşağıdan kullanılabilir.</p> :
+      <h2 id="cloud-backup-heading" className="flex items-center gap-2 text-xl font-semibold"><Cloud size={20} /> Bulut yedeği</h2>
+      {!client ? <p className="mt-2 text-sm">Bu yayında bulut yedeği kullanılamıyor. Dosya yedeğini aşağıdan alabilirsin.</p> :
         !ready ? <p className="mt-2 text-sm">Oturum kontrol ediliyor…</p> : session ? (
           <div className="mt-3 space-y-4">
             <p className="break-all text-sm">{session.user.email}</p>
             <p className="max-w-3xl text-sm">
-              Eşitleme, bu tarayıcıdaki kişisel kayıtlar ve ekler dâhil tüm arşivi hesabınıza yükler.
-              Son bulut sürümündeki yeni kayıtlar ve daha yeni düzenlemeler bu cihaza alınır.
-              Yerel silmeler ve ayarlar cihazlar arasında eşitlenmez.
+              Kitap listesi, notlar ve diğer küçük arşiv kayıtları hesabına kaydedilir. Yeni bulut yedeğine dosya ekleri dahil edilmez.
+              Geri yükleme kayıtları birleştirir; bu cihazdaki arşivi silmez.
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={button} disabled={busy} onClick={() => run(async () => {
+                const current = metadataBackup(await exportBundle('full'));
+                setNearLimit(validateCloudUpload(current) >= CLOUD_BACKUP_WARN_BYTES);
                 const backups = await listBackups();
                 const revision = backups[0]?.revision ?? 0;
-                if (revision) await mergeCloudBackup(await readBackup(revision));
-                await writeBackup(await exportBundle('full'), revision);
-                setHistory(await listBackups());
-                setFeedback(`Bulut sürümü ${revision + 1} kaydedildi.`);
-              })}>Arşivi eşitle ve yedekle</button>
+                if (revision) await mergeCloudBackup(metadataBackup(await readBackup(revision)));
+                const bundle = metadataBackup(await exportBundle('full'));
+                setNearLimit(validateCloudUpload(bundle) >= CLOUD_BACKUP_WARN_BYTES);
+                await writeBackup(bundle, revision);
+                setHistory([{ revision: revision + 1, created_at: bundle.exportedAt }, ...backups].slice(0, 20));
+                setSelected(0);
+                setFeedback('Kayıtlar buluta yedeklendi. Önceki yedekler korundu.');
+              })}>Buluta Yedekle</button>
+              <button type="button" className={button} disabled={!history.length || busy} onClick={() => run(async () => {
+                const revision = selected || history[0]?.revision;
+                if (!revision) throw new Error('Geri yüklenecek bulut yedeği yok.');
+                await mergeCloudBackup(await readBackup(revision));
+                setFeedback('Bulut yedeğindeki kayıtlar bu cihazla birleştirildi.');
+              })}>Buluttan Geri Yükle</button>
               <button type="button" className={button} disabled={busy} onClick={() => run(async () => {
                 const result = await client.auth.signOut({ scope: 'local' });
                 if (result.error) throw new Error('Oturum kapatılamadı.');
@@ -83,22 +97,19 @@ export function CloudBackupPanel() {
               <label className="text-sm">Bulut yedek sürümü
                 <select className="mt-1 block min-h-11 max-w-full rounded-lg border border-current/20 bg-transparent px-3" value={selected} disabled={busy}
                   onChange={(event) => setSelected(Number(event.target.value))}>
-                  <option value={0}>Sürüm seçin</option>
+                  <option value={0}>Son yedek</option>
                   {history.map((backup) => <option key={backup.revision} value={backup.revision}>
                     {backup.revision} · {new Date(backup.created_at).toLocaleString('tr-TR')}
                   </option>)}
                 </select>
               </label>
-              <button type="button" className={button} disabled={!selected || busy} onClick={() => run(async () => {
-                const bundle = await readBackup(selected);
-                const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `dijital-evrenim-bulut-${selected}.json`;
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                setFeedback('Bulut yedeği indirildi.');
-              })}>JSON indir</button>
+              <button type="button" className={button} disabled={busy} onClick={() => run(async () => {
+                const revision = selected || history[0]?.revision;
+                if (!revision) throw new Error('İndirilecek bulut yedeği yok.');
+                const bundle = await readBackup(revision);
+                requestBackupDownload(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }), `Dijital-Evrenim-Bulut-${revision}.json`);
+                setFeedback('Bulut kayıtları için indirme başlatıldı.');
+              })}>Bulut Yedeğini İndir</button>
             </div>}
           </div>
         ) : <div className="mt-3 space-y-3">
@@ -142,6 +153,7 @@ export function CloudBackupPanel() {
             {registering ? 'Oturum açmaya dön' : 'İlk kez bulut hesabı aç'}
           </button>
         </div>}
+      {nearLimit && <p className="mt-2 text-sm text-amber-900 dark:text-amber-200" role="status">Bu yedek, uygulamanın 7 MB boyut sınırının en az %80’ini kullanıyor. Bu, projenin toplam kotası değildir.</p>}
       {busy && <p className="mt-2 text-sm" role="status">Bulut işlemi sürüyor…</p>}
       {feedback && <p className="mt-2 text-sm" role="status">{feedback}</p>}
       {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
