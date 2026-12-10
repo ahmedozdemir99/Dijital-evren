@@ -15,6 +15,7 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'kulliyat-gunlugum': 'https://kulliyatgunlugum.pages.dev/',
   'oyun-kulubu': 'https://turnuva-satranc.vercel.app/',
   'ogretmen-dosyasi': 'https://ogretmen-dosya.vercel.app/',
+  'yazili-asistani': 'https://yazili-asistani.vercel.app/',
   'carpim-adasi': 'https://carpmtable.vercel.app/',
 };
 

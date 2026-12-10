@@ -1,5 +1,5 @@
 import {
-  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FolderOpen, Gamepad2, GraduationCap,
+  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
   LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy, X,
 } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
@@ -23,6 +23,7 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'kulliyat-gunlugum': { color: 'emerald', icon: NotebookPen },
   'oyun-kulubu': { color: 'emerald', icon: Gamepad2 },
   'ogretmen-dosyasi': { color: 'amber', icon: FolderOpen },
+  'yazili-asistani': { color: 'indigo', icon: FilePenLine },
   'carpim-adasi': { color: 'teal', icon: X },
 };
 
@@ -34,6 +35,7 @@ const applications = [
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
   { appId: 'oyun-kulubu', name: 'Oyun Kulübü' },
   { appId: 'ogretmen-dosyasi', name: 'Öğretmen Dosyası' },
+  { appId: 'yazili-asistani', name: 'Yazılı Asistanı' },
   { appId: 'carpim-adasi', name: 'Çarpım Adası' },
 ];
 
