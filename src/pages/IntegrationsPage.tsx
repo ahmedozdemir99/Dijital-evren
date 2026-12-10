@@ -29,6 +29,30 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'hayal-defteri': { color: 'rose', icon: NotebookPen },
 };
 
+// First-party app marks, served by this portal instead of 20 external hosts.
+const localLogos = new Set([
+  'alinti-defterim',
+  'automusicpro',
+  'bilge-akademi',
+  'bugun-ne-yesem',
+  'carpim-adasi',
+  'deneme-analiz',
+  'dijital-kutuphanem',
+  'hayal-defteri',
+  'karadeniz-asistani',
+  'konu-kartlari',
+  'kulliyat-gunlugum',
+  'mihrap-ve-minber',
+  'namaz-yolculugum',
+  'ogretmen-dosyasi',
+  'oyun-kulubu',
+  'siir-deryasi',
+  'sohbet-arsivi',
+  'tekamul-yolunda',
+  'yazili-asistani',
+  'zeka-pro-ligi',
+]);
+
 const applications = [
   ...EXISTING_APPS_LIST,
   { appId: 'bilge-akademi', name: 'Bilge Akademi' },
@@ -55,8 +79,13 @@ export function ApplicationLauncher() {
               <IndependentApplicationLink appId={appId}
                 className="group flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-1 text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:text-sm">
                 <span aria-hidden="true" data-menu-color={color}
-                  className="menu-link grid size-16 shrink-0 place-items-center rounded-full group-hover:shadow-md sm:size-20">
-                  <Icon className="size-7 sm:size-8" strokeWidth={1.75} />
+                  className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
+                  <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
+                  {localLogos.has(appId) && (
+                    <img alt="" src={`/app-logos/${appId}.png`} width={144} height={144} decoding="async"
+                      className="absolute inset-0 size-full object-contain"
+                      onError={({ currentTarget }) => { currentTarget.hidden = true; }} />
+                  )}
                 </span>
                 <span className="max-w-full wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
               </IndependentApplicationLink>
