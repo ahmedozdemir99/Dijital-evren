@@ -18,6 +18,7 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'yazili-asistani': 'https://yazili-asistani.vercel.app/',
   'carpim-adasi': 'https://carpmtable.vercel.app/',
   'konu-kartlari': 'https://konu-kartlari.vercel.app/',
+  'hayal-defteri': 'https://hayal-defteri.vercel.app/',
 };
 
 export function independentSourceUrl(appId: string): string | undefined {
