@@ -1,15 +1,15 @@
-import { onRequestPost } from '../functions/api/ai/assist';
-import { onRequestGet, type AssistantEnv } from '../functions/api/health';
+import { onRequest as retiredAssistant } from '../functions/api/ai/assist';
+import { onRequestGet } from '../functions/api/health';
 
-interface Env extends AssistantEnv {
+interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/api/health' && request.method === 'GET') return onRequestGet({ env });
-    if (url.pathname === '/api/ai/assist' && request.method === 'POST') return onRequestPost({ request, env });
+    if (url.pathname === '/api/health' && request.method === 'GET') return onRequestGet();
+    if (url.pathname === '/api/ai/assist') return retiredAssistant();
     if (url.pathname.startsWith('/api/')) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
     const asset = await env.ASSETS.fetch(request);

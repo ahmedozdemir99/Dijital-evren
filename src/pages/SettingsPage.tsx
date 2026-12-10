@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { CloudBackupPanel } from '../components/shared/CloudBackupPanel';
-import { supabase } from '../core/services/supabaseAdapter';
 import { localDateIso } from '../core/services/integrationService';
 import type { ExportBundle } from '../core/types/entities';
 import { ApplicationBackupSettings } from '../integrations/shared/ApplicationBackupSettings';
@@ -12,25 +11,9 @@ const panel = 'rounded-2xl border border-black/10 bg-white p-4 dark:border-white
 const field = 'mt-1 block min-h-11 w-full rounded-lg border border-current/20 bg-transparent px-3 py-2 text-sm';
 const button = 'inline-flex min-h-11 items-center rounded-lg border border-current/20 px-4 py-2 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50';
 
-const EvrenAssistantDrawer = lazy(() => import('../components/common/EvrenAssistantDrawer').then(({ EvrenAssistantDrawer }) => ({ default: EvrenAssistantDrawer })));
-
 export function SettingsPage() {
   const { hash } = useLocation();
   const { profile, updateProfile, exportBundle, importBundle } = useAppStore();
-  const aiOpen = useAppStore((state) => state.aiDrawerOpen);
-  const setAiOpen = useAppStore((state) => state.setAiDrawerOpen);
-  const [cloudSignedIn, setCloudSignedIn] = useState(false);
-
-  useEffect(() => {
-    if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      const signedIn = Boolean(session?.user && !session.user.is_anonymous);
-      setCloudSignedIn(signedIn);
-      if (!signedIn) setAiOpen(false);
-    });
-    return () => { data.subscription.unsubscribe(); setAiOpen(false); };
-  }, [setAiOpen]);
-
   const [pendingRestore, setPendingRestore] = useState<ExportBundle | null>(null);
   const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
   const [busy, setBusy] = useState(false);
@@ -38,7 +21,7 @@ export function SettingsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (hash === '#profil' || hash === '#yedekleme' || hash === '#evren-asistani') document.getElementById(hash.slice(1))?.scrollIntoView();
+    if (hash === '#profil' || hash === '#yedekleme') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
   const run = async (action: () => Promise<void>) => {
@@ -103,16 +86,6 @@ export function SettingsPage() {
       <div id="yedekleme" className="scroll-mt-20 space-y-3">
         <CloudBackupPanel />
 
-        <section id="evren-asistani" aria-labelledby="evren-asistani-title" className={panel + ' scroll-mt-20 space-y-2'}>
-          <h2 id="evren-asistani-title" className="flex items-center gap-2 text-lg font-semibold">
-            <Sparkles aria-hidden="true" className="size-5 shrink-0" /> Evren Asistanı
-          </h2>
-          <p className="text-sm opacity-80">Yalnızca izinli bulut hesabıyla kullanılabilir. Kayıtların, sen seçmedikçe soruya eklenmez.</p>
-          {cloudSignedIn
-            ? <button type="button" className={button} aria-haspopup="dialog" onClick={() => setAiOpen(true)}>Asistanı aç</button>
-            : <p className="text-sm">Kullanmak için yukarıdaki Bulut hesabı bölümünde oturum aç.</p>}
-        </section>
-        {cloudSignedIn && aiOpen && <Suspense fallback={<p role="status" className="text-sm">Asistan açılıyor…</p>}><EvrenAssistantDrawer /></Suspense>}
         <details className={panel} open={hash === '#uygulama-yedekleri' || undefined}>
           <summary className="cursor-pointer py-2 font-semibold">Dosya yedekleri</summary>
           <div className="mt-3 space-y-4">

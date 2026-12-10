@@ -22,12 +22,6 @@ GitHub deposu `ahmedozdemir99/Dijital-evren`, üretim dalı `main`. Proje kökü
 3. Ayarlar üzerinden bir test hesabıyla yükleme ve indirmeyi, ikinci hesapla yedeklere erişimin engellendiğini doğrulayın. Satır düzeyi erişim kullanıcı kimliğine dayanır. Bulut eşitleme yeni kayıtları ve daha yakın tarihli düzenlemeleri birleştirir. Yerel silmeler, profil, uygulama ayarları ve geçici işlem geçmişi cihazlar arasında birleştirilmez. Tam kapsam bu sürümün JSON yedeğinde bulunur.
 4. Bulut kaydı kullanıcı isteğiyle yürütülür. Her başarılı yükleme bir sürüm oluşturur. Arayüz en son 20 sürümü listeler. İndirilen eski bir sürümü Ayarlar’dan geri yükleyebilirsiniz.
 
-## Evren Asistanı
-
-`dijital-evren.pages.dev` yayını, uygulamanın mevcut Supabase projesini kullanır. Cloudflare Pages projesindeki **Settings → Variables and Secrets → Production** bölümüne mevcut ücretsiz Google AI Studio projesinin `GEMINI_API_KEY` değerini şifreli secret olarak ekleyin. `AI_ALLOWED_USER_IDS` değişkenine erişmesine izin verilen Supabase kullanıcı UUID’lerini virgülle ayırarak yazın. Gerekirse `GEMINI_MODEL` ile ücretsiz kotası bulunan modeli seçin ve üretimi yeniden dağıtın.
-
-Yerel ve diğer yayın ortamlarında ayrıca `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` sağlanır. Asistan Supabase oturumunu ve izin listesini doğrular. Anahtarları istemciye göndermeyin veya depoya eklemeyin. İstemci kayıt özeti eklemek için soru başına açık seçim sunar.
-
 ## Doğrulama
 
-`bun run lint`, `bun run test`, `bun run build`. Canlı HTTPS adresinde doğrudan modül adresini, `/api/health`, manifesti ve çevrimdışı açılışı kontrol edin. Kaynak kodu ve paket testleri canlı Supabase, Gemini veya cihazda kuruluma ilişkin doğrulamanın yerine geçmez.
+`bun run lint`, `bun run test`, `bun run build`. Canlı HTTPS adresinde doğrudan modül adresini, `/api/health`, manifesti ve çevrimdışı açılışı kontrol edin. Kaynak kodu ve paket testleri canlı Supabase veya cihazda kuruluma ilişkin doğrulamanın yerine geçmez.

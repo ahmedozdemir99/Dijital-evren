@@ -54,10 +54,8 @@ interface AppState {
   notifications: NotificationItem[];
 
   searchOpen: boolean;
-  aiDrawerOpen: boolean;
 
   setSearchOpen: (open: boolean) => void;
-  setAiDrawerOpen: (open: boolean) => void;
   init: () => Promise<void>;
   refreshAll: () => Promise<void>;
 
@@ -212,10 +210,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   notifications: [],
 
   searchOpen: false,
-  aiDrawerOpen: false,
 
   setSearchOpen: (open) => set({ searchOpen: open }),
-  setAiDrawerOpen: (open) => set({ aiDrawerOpen: open }),
 
   init: async () => {
     try {

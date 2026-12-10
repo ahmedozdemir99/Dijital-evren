@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { onRequestGet } from './functions/api/health.ts';
-import { onRequestPost } from './functions/api/ai/assist.ts';
+import { onRequest as retiredAssistant } from './functions/api/ai/assist.ts';
 
 dotenv.config();
 
@@ -26,21 +26,8 @@ async function sendResponse(res: express.Response, response: Response) {
   res.status(response.status).send(await response.text());
 }
 
-app.get('/api/health', (_req, res) => sendResponse(res, onRequestGet({ env: process.env })));
-app.post('/api/ai/assist', express.raw({ type: '*/*', limit: '48kb' }), async (req, res, next) => {
-  try {
-    const headers = new Headers();
-    for (const [name, value] of Object.entries(req.headers)) {
-      if (typeof value === 'string') headers.set(name, value);
-    }
-    const request = new Request('http://localhost/api/ai/assist', {
-      method: 'POST', headers, body: Buffer.isBuffer(req.body) ? Uint8Array.from(req.body) : undefined,
-    });
-    await sendResponse(res, await onRequestPost({ request, env: process.env }));
-  } catch (error) {
-    next(error);
-  }
-});
+app.get('/api/health', (_req, res) => sendResponse(res, onRequestGet()));
+app.all('/api/ai/assist', (_req, res) => sendResponse(res, retiredAssistant()));
 
 async function startServer() {
   const httpServer = http.createServer(app);

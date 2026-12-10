@@ -14,7 +14,7 @@ Edebiyat, şiir, tarih, felsefe, mantık, matematik, bilim, sanat, maneviyat, ki
   - IndexedDB (`DijitalEvrenimDB`, Şema v3) tabanlı kalıcı depolama; Kapsam dışı modüllerin kullanıcı kayıtları, Ayarlar’daki arşiv yedeği veya tam yedek üzerinden JSON olarak indirilebilir.
   - Gerçek kullanıcı kayıtları ile örnek başlangıç (`isDemo: true`) kayıtları ayrılmıştır.
 - **Ortak Servisler ve Sunucu Katmanı (`server.ts`):**
-  - Evrensel Arama (`Ctrl+K`), Ortak Takvim (`/takvim`), Koleksiyonlar (`/koleksiyonlar`), Medya Merkezi (`/medya`), Bildirimler, Tema Yönetimi (Koyu / Açık / Sistem), Ayarlar, 10 bağımsız uygulama için Entegrasyon Yönetimi (`/entegrasyonlar`) ve isteğe bağlı sunucu taraflı **Evren Asistanı** (`/api/ai/assist`).
+  - Evrensel Arama (`Ctrl+K`), Ortak Takvim (`/takvim`), Koleksiyonlar (`/koleksiyonlar`), Medya Merkezi (`/medya`), Bildirimler, Tema Yönetimi (Koyu / Açık / Sistem), Ayarlar, 10 bağımsız uygulama için Entegrasyon Yönetimi (`/entegrasyonlar`).
 
 ## Kurulum ve Çalıştırma
 

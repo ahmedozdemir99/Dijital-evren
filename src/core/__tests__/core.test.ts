@@ -460,70 +460,16 @@ test('external source adapters preserve native formats and repeatable identities
   }
 });
 
-test('assistant shares production Supabase configuration while requiring a key and user allowlist', async () => {
-  const { getAssistantConfig, onRequestGet } = await import('../../../functions/api/health.ts');
-  const { productionSupabase } = await import('../services/productionSupabase.ts');
-  const request = new Request('https://dijital-evren.pages.dev/api/health');
-  const preview = new Request('https://preview.dijital-evren.pages.dev/api/health');
-  const env = { GEMINI_API_KEY: 'example-secret', AI_ALLOWED_USER_IDS: 'owner' };
-  const config = getAssistantConfig(env, request);
-  assert.equal(config?.authUrl.origin, productionSupabase.url);
-  assert.equal(config?.publishableKey, productionSupabase.publishableKey);
-  assert.equal(getAssistantConfig(env, preview), null);
-  assert.equal(getAssistantConfig({ ...env, SUPABASE_URL: 'https://override.example' }, request), null);
-  assert.equal(getAssistantConfig({ ...env, AI_ALLOWED_USER_IDS: ' , ' }, request), null);
-  const body = await onRequestGet({ env, request }).json();
-  assert.deepEqual(body, { status: 'ok', app: 'Dijital Evrenim', aiConfigured: true });
-});
-
-test('assistant rejects unsigned and unauthorized requests before contacting Gemini', async (t) => {
-  const { onRequestPost } = await import('../../../functions/api/ai/assist.ts');
-  const env = { GEMINI_API_KEY: 'test', SUPABASE_URL: 'https://example.invalid',
-    SUPABASE_PUBLISHABLE_KEY: 'test', AI_ALLOWED_USER_IDS: 'allowed' };
-  const url = 'https://local.invalid/api/ai/assist';
-  const noToken = await onRequestPost({ request: new Request(url, { method: 'POST' }), env });
-  assert.equal(noToken.status, 401);
-  assert.equal(noToken.headers.get('cache-control'), 'no-store');
-  assert.equal((await onRequestPost({ request: new Request(url, { method: 'POST' }), env: {} })).status, 503);
-  const stub = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'another-user' }));
-  const denied = await onRequestPost({ request: new Request(url, {
-    method: 'POST', headers: { Authorization: 'Bearer test' },
-  }), env });
-  assert.equal(denied.status, 403);
-  assert.equal(stub.mock.callCount(), 1);
-});
-
-test('assistant validates a Supabase session and forwards only bounded, text-only context', async (t) => {
-  const { onRequestPost } = await import('../../../functions/api/ai/assist.ts');
-  const env = { GEMINI_API_KEY: 'provider-key', SUPABASE_URL: 'https://project.example.invalid',
-    SUPABASE_PUBLISHABLE_KEY: 'publishable-key', AI_ALLOWED_USER_IDS: 'owner' };
-  const seen: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string | URL, options: RequestInit) => {
-    seen.push(String(input));
-    if (seen.length === 1) {
-      assert.equal(new Headers(options.headers).get('Authorization'), 'Bearer session');
-      return Response.json({ id: 'owner' });
-    }
-    assert.equal(new Headers(options.headers).get('Authorization'), null);
-    const sent = JSON.parse(String(options.body));
-    assert.equal(sent.contents.length, 7);
-    assert.equal(sent.contents[0].parts[0].text.length, 1500);
-    assert.ok(sent.contents.at(-1).parts[0].text.endsWith('Bir soru'));
-    return Response.json({ candidates: [{ content: { parts: [
-      { text: 'internal thought', thought: true }, { text: 'Türkçe yanıt' },
-    ] } }] });
-  });
-  const request = new Request('https://local.invalid/api/ai/assist', {
-    method: 'POST', headers: { Authorization: 'Bearer session', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt: 'Bir soru', history: Array.from({ length: 8 }, () => ({ role: 'user', text: 'x'.repeat(1700) })) }),
-  });
-  const response = await onRequestPost({ request, env });
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).reply, 'Türkçe yanıt');
-  assert.deepEqual(seen, [
-    'https://project.example.invalid/auth/v1/user',
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
-  ]);
+test('portal health works and the retired assistant cannot contact an AI provider', async (t) => {
+  const { onRequestGet } = await import('../../../functions/api/health.ts');
+  const { onRequest } = await import('../../../functions/api/ai/assist.ts');
+  const outbound = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected network call'); });
+  const health = onRequestGet();
+  assert.deepEqual(await health.json(), { status: 'ok', app: 'Dijital Evrenim' });
+  const retired = onRequest();
+  assert.equal(retired.status, 410);
+  assert.equal(retired.headers.get('Cache-Control'), 'no-store');
+  assert.equal(outbound.mock.callCount(), 0);
 });
 
 test('retired module data and derived records stay in raw backups and leave the active knowledge network', async () => {
