@@ -25,6 +25,7 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'ogretmen-dosyasi': { color: 'amber', icon: FolderOpen },
   'yazili-asistani': { color: 'indigo', icon: FilePenLine },
   'carpim-adasi': { color: 'teal', icon: X },
+  'konu-kartlari': { color: 'violet', icon: BookOpen },
 };
 
 const applications = [
@@ -37,6 +38,7 @@ const applications = [
   { appId: 'ogretmen-dosyasi', name: 'Öğretmen Dosyası' },
   { appId: 'yazili-asistani', name: 'Yazılı Asistanı' },
   { appId: 'carpim-adasi', name: 'Çarpım Adası' },
+  { appId: 'konu-kartlari', name: 'Konu Kartları' },
 ];
 
 export function ApplicationLauncher() {
