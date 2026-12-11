@@ -1,5 +1,5 @@
-import { Cloud, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { CalendarDays, Cloud, UserRound } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
 import { OfflineIndicator } from '../pwa/PWAInstallButton';
 
 const utilityLink = 'inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10 sm:px-3 sm:text-sm';
@@ -13,7 +13,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <img src="/icons/evrenim-orbit.svg" alt="" width={28} height={28} className="size-7 shrink-0 sm:size-9" />
             <span className="leading-tight min-[360px]:truncate">Dijital Evrenim</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-0.5" aria-label="Hesap ve yedekleme">
+          <div className="flex shrink-0 items-center gap-0.5" aria-label="Ajanda, hesap ve yedekleme">
+            <NavLink to="/ajanda" className={utilityLink + ' aria-[current=page]:bg-[#EDE5D5] dark:aria-[current=page]:bg-[#34302C]'}><CalendarDays aria-hidden="true" className="hidden size-4 shrink-0 min-[390px]:block" /> Ajanda</NavLink>
             <Link to="/ayarlar#profil" className={utilityLink}><UserRound aria-hidden="true" className="size-4 shrink-0" /> Profil</Link>
             <Link to="/ayarlar#yedekleme" className={utilityLink}><Cloud aria-hidden="true" className="size-4 shrink-0" /> Yedekleme</Link>
           </div>
