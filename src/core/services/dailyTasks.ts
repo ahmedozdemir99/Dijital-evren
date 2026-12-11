@@ -20,7 +20,7 @@ export const dailyTasks: readonly DailyTask[] = [
   { appId: 'mihrap-ve-minber', appName: 'Mihrap ve Minber', group: 'Oku ve dinle', title: 'Kısa bir ders', steps: ['Akademiden bir ders aç ve önemli gördüğün bir noktayı not al.', 'Son çalıştığın derse dön ve bir kavramı kendi sözlerinle anlat.', 'Akademideki bir dersten kısa bir bölüm tekrar et.'] },
   { appId: 'namaz-yolculugum', appName: 'Namaz Yolculuğum', group: 'Oku ve dinle', title: 'Bugünün ezber tekrarı', steps: ['Ezber bölümünden zamanı gelen bir tekrarı tamamla. Kuyruk boşsa bildiğin kısa bir duayı tekrar et.'] },
   { appId: 'tekamul-yolunda', appName: 'Şahsiyet ve Tekâmül', group: 'Oku ve dinle', title: 'Bugünün küçük adımı', steps: ['Bugün ekranındaki alışkanlıklarından birini uygula ve mevcut çetelende işaretle.'] },
-  { appId: 'oyun-kulubu', appName: 'Oyun Kulübü', group: 'Öğren ve oyna', title: 'Günün oyunu', steps: ['Oyun Kulübü’nde Mangala’dan bir tur oyna.', 'Oyun Kulübü’nde kısa bir satranç oyunu oyna; acele etmeden bir hamle planla.', 'Oyun Kulübü’nden bir oyun seç ve bir tur tamamla.'] },
+  { appId: 'oyun-kulubu', appName: 'Oyun Kulübü', group: 'Öğren ve oyna', title: 'Günün oyunu', steps: ['Bugün önerilen oyunu aç ve bir tur tamamla.'] },
   { appId: 'carpim-adasi', appName: 'Çarpım Adası', group: 'Öğren ve oyna', title: 'Günün çarpım turu', steps: ['Bir modül aç ve kısa bir çarpım turu tamamla.', 'Zorlandığın bir çarpım tablosunu seç ve bir tur tekrar et.', 'Bir tur oyna; zorlandığın bir işlemi parçalayarak yeniden çöz.'] },
   { appId: 'zeka-pro-ligi', appName: 'Zekâ Pro Ligim', group: 'Öğren ve oyna', title: 'Günün zihin egzersizi', steps: ['Bir soru çöz, sonra çözümünün neden işe yaradığını açıkla.', 'Soru havuzundan bir soru çöz ve çözümle kendi yöntemin arasındaki farkı bul.', 'Bir mantık sorusu seç ve önce tek başına çözmeyi dene.'] },
   { appId: 'bilge-akademi', appName: 'Bilge Akademi', group: 'Öğren ve oyna', title: 'Günlük alıştırma', steps: ['Ana ekrandaki Günlük Alıştırma’yı çöz; sonra cevabını kontrol et.'] },
@@ -39,9 +39,26 @@ export function istanbulDay(date = new Date()): string {
   return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
 }
 
+// Same catalogue order and Turkey day as the Oyun Kulübü daily card.
+const clubGames = [
+  ['chess', 'Satranç'], ['mangala', 'Mangala'], ['dama', 'Türk Daması'],
+  ['dokuz-tas', 'Dokuz Taş'], ['nim', 'Nim'], ['reversi', 'Reversi'], ['uc-tas', 'Üç Taş'],
+  ['nokta-kutu', 'Nokta ve Kutu'], ['orbit', 'Döner Sıra'], ['path', 'Yol Yarışı'],
+  ['sudoku', 'Sudoku'], ['kendoku', 'Kendoku'], ['apartman', 'Apartmanlar'], ['rebus', 'Resfebe'],
+] as const;
+
+function calendarIndex(day: string, length: number): number {
+  const number = Math.floor(Date.parse(day + 'T00:00:00Z') / 86_400_000);
+  return Number.isFinite(number) ? ((number % length) + length) % length : 0;
+}
+
+export function dailyClubGame(day: string) {
+  const [id, name] = clubGames[calendarIndex(day, clubGames.length)];
+  return { name, search: id === 'chess' ? '?satranc=oyna' : '?oyun=' + id };
+}
+
 export function dailyStep(task: DailyTask, day: string): string {
-  const dayNumber = Math.floor(Date.parse(day + 'T00:00:00Z') / 86_400_000);
-  return task.steps[((dayNumber % task.steps.length) + task.steps.length) % task.steps.length] ?? task.steps[0];
+  return task.steps[calendarIndex(day, task.steps.length)];
 }
 
 export function readDailyChecks(raw: string | null, day: string): string[] {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Target } from 'lucide-react';
-import { DAILY_TASK_KEY, dailyStep, dailyTaskGroups, dailyTasks, istanbulDay, readDailyChecks } from '../../core/services/dailyTasks';
+import { DAILY_TASK_KEY, dailyClubGame, dailyStep, dailyTaskGroups, dailyTasks, istanbulDay, readDailyChecks } from '../../core/services/dailyTasks';
 import { independentApplicationHref } from '../../integrations/shared/liveApplications';
 import { IndependentApplicationLink } from '../../integrations/shared/IndependentApplicationLink';
 
@@ -73,6 +73,8 @@ export function DailyTasksPanel() {
             <ul className="grid gap-2 sm:grid-cols-2">
               {visible.filter((task) => !group || task.group === group).map((task) => {
                 const done = checks.includes(task.appId);
+                const game = task.appId === 'oyun-kulubu' ? dailyClubGame(day) : undefined;
+                const suffix = game?.search ?? task.section;
                 return (
                   <li key={task.appId} className="flex min-w-0 items-start gap-2 rounded-2xl border border-current/10 p-3 sm:p-4">
                     <button type="button" onClick={() => toggle(task.appId)} aria-pressed={done} aria-label={task.title + ' tamamlandı'}
@@ -82,8 +84,8 @@ export function DailyTasksPanel() {
                       </span>
                     </button>
                     <div className="min-w-0 flex-1">
-                      <IndependentApplicationLink appId={task.appId} href={task.section ? independentApplicationHref(task.appId) + task.section : undefined} className="inline-flex max-w-full items-start gap-1 rounded-sm text-sm font-semibold hover:underline focus-visible:outline-2 sm:text-base">
-                        <span>{task.title}</span><ArrowUpRight aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span className="sr-only"> ({task.appName}, yeni sekme)</span>
+                      <IndependentApplicationLink appId={task.appId} href={suffix ? independentApplicationHref(task.appId) + suffix : undefined} className="inline-flex max-w-full items-start gap-1 rounded-sm text-sm font-semibold hover:underline focus-visible:outline-2 sm:text-base">
+                        <span>{task.title}{game && `: ${game.name}`}</span><ArrowUpRight aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span className="sr-only"> ({task.appName}, yeni sekme)</span>
                       </IndependentApplicationLink>
                       <p className="mt-1 text-xs leading-relaxed text-[#546070] dark:text-[#A9B4C1] sm:text-sm">{dailyStep(task, day)}</p>
                     </div>

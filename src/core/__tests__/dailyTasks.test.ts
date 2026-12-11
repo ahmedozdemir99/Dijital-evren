@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyStep, dailyTasks, istanbulDay, readDailyChecks } from '../services/dailyTasks';
+import { dailyClubGame, dailyStep, dailyTasks, istanbulDay, readDailyChecks } from '../services/dailyTasks';
 import { INDEPENDENT_APPLICATIONS } from '../../integrations/shared/liveApplications';
 
 test('Türkiye günü tam gece yarısında ve yıl geçişinde yenilenir', () => {
@@ -24,4 +24,11 @@ test('her görev tek bir kayıt ve mevcut bir bağımsız uygulama kullanır', (
     assert.ok(Object.hasOwn(INDEPENDENT_APPLICATIONS, task.appId), task.appId);
     assert.ok(task.steps.every(Boolean));
   }
+});
+
+test('Günün Oyunu, kulüp sırasındaki oyunu gerçek açılış bağlantısına bağlar', () => {
+  assert.deepEqual(dailyClubGame('2026-12-11'), { name: 'Döner Sıra', search: '?oyun=orbit' });
+  assert.deepEqual(dailyClubGame('2026-12-12'), { name: 'Yol Yarışı', search: '?oyun=path' });
+  assert.deepEqual(dailyClubGame('1970-01-01'), { name: 'Satranç', search: '?satranc=oyna' });
+  assert.equal(new Set(Array.from({ length: 14 }, (_, i) => dailyClubGame(`2026-12-${String(i + 1).padStart(2, '0')}`).search)).size, 14);
 });
