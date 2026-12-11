@@ -29,6 +29,6 @@ test('her görev tek bir kayıt ve mevcut bir bağımsız uygulama kullanır', (
 test('Günün Oyunu, kulüp sırasındaki oyunu gerçek açılış bağlantısına bağlar', () => {
   assert.deepEqual(dailyClubGame('2026-12-11'), { name: 'Döner Sıra', search: '?oyun=orbit' });
   assert.deepEqual(dailyClubGame('2026-12-12'), { name: 'Yol Yarışı', search: '?oyun=path' });
-  assert.deepEqual(dailyClubGame('1970-01-01'), { name: 'Satranç', search: '?satranc=oyna' });
+  assert.deepEqual(dailyClubGame('1970-01-01'), { name: 'Satranç bulmacası', search: '?satranc=bulmaca' });
   assert.equal(new Set(Array.from({ length: 14 }, (_, i) => dailyClubGame(`2026-12-${String(i + 1).padStart(2, '0')}`).search)).size, 14);
 });
