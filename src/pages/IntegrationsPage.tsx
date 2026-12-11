@@ -53,7 +53,7 @@ const localLogos = new Set([
   'zeka-pro-ligi',
 ]);
 
-export const applications = [
+const applications = [
   ...EXISTING_APPS_LIST,
   { appId: 'bilge-akademi', name: 'Bilge Akademi' },
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim' },
