@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { DailyTasksPanel } from '../components/shared/DailyTasksPanel';
 import { ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { EXISTING_APPS_LIST } from '../core/registry/modules';
@@ -22,6 +23,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-10">
       <ApplicationLauncher />
+      <DailyTasksPanel />
       {summaries.length > 0 && (
         <section aria-labelledby="progress-title" className="space-y-3 border-t border-current/10 pt-6">
           <div>
