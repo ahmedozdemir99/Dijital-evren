@@ -31,6 +31,8 @@ export function TekamulPanel({
   const { online, state, host } = useConnection();
   const showPermission = !online && (state === 'permission' || state === 'blocked');
   const [warning, warn] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [sent, setSent] = useState(false);
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
     window.addEventListener('tekamul-storage-error', error);
@@ -50,17 +52,20 @@ export function TekamulPanel({
           <button
             key={n}
             className="cm-soft min-w-11 min-h-11"
-            disabled={n < 0 && count <= 0}
+            disabled={saving || (n < 0 && count <= 0)}
             aria-label={
               name + ' ' + Math.abs(n) + (n > 0 ? ' artır' : ' azalt')
             }
-            onClick={() =>
-              warn(
-                stepTek(day, slot, name, n)
-                  ? ''
-                  : 'Tekâmül Yolunda’yı yeniden aç.',
-              )
-            }
+            onClick={async () => {
+              if (saving) return;
+              setSaving(true);
+              setSent(false);
+              warn('');
+              try {
+                if (await stepTek(day, slot, name, n)) setSent(true);
+                else warn('Tekâmül kaydı doğrulanamadı. Tekrar artırmadan önce sayının güncellenmesini bekle veya Tekâmül’ü aç.');
+              } finally { setSaving(false); }
+            }}
           >
             {n > 0 ? '+' + n : '−1'}
           </button>
@@ -117,13 +122,15 @@ export function TekamulPanel({
       <div ref={host} hidden={!showPermission} />
       {!online && day === today && (
         <p aria-live="polite">{
-          showPermission ? 'Tarayıcı isterse eşitlemeye bir kez izin ver. Sonraki açılışlarda otomatik bağlanır.' :
+          state === 'blocked' ? 'Tarayıcı arka plan erişimini vermedi. İzni yeniden deneyebilir veya Tekâmül’ü açıkken burada kullanabilirsin.' :
+          showPermission ? 'Bu tarayıcı izin istiyor. İzin saklandığı sürece yeniden sormadan bağlanır.' :
           state === 'visit' ? 'Önce Tekâmül Yolunda’yı bu tarayıcıda bir kez aç, sonra buraya dön.' :
           state === 'unsupported' ? 'Bu tarayıcı arka planda eşitlemeye izin vermiyor. Tekâmül sekmesi açıkken sayaçları buradan da kullanabilirsin.' :
           'Komuta Merkezi bağlantıyı kendisi yeniden deniyor.'
         }</p>
       )}
       {warning && <p role="alert">{warning}</p>}
+      <div aria-live="polite" className="sr-only">{saving ? 'Tekâmül’e kaydediliyor.' : sent ? 'Sayaç Tekâmül’e kaydedildi.' : ''}</div>
       <div className="tek-grid">
         <div>
           <button className="tek-title" onClick={() => launch('zikir')}>

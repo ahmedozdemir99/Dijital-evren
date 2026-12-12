@@ -34,6 +34,7 @@ import { readTek, TEK_EVENT } from '../core/services/tekamul';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
+import { readyCommandTasks } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
 import { useTek } from '../core/services/tekamulLink';
@@ -65,6 +66,9 @@ export default function CommandPage() {
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
   const [restoreStatus, setRestoreStatus] = useState('');
+  const [picked, setPicked] = useState<{day: string; id: string}>({day: '', id: ''});
+  const [added, setAdded] = useState<{day: string; title: string}>({day: '', title: ''});
+  const [addError, setAddError] = useState<{day: string; message: string}>({day: '', message: ''});
   const [today, clock] = useState(() => iso()),
     [day, setDay] = useState(() => iso()),
     [log, setLog] = useState(read);
@@ -98,15 +102,17 @@ export default function CommandPage() {
   const entry = log[day] || { items: [], note: '' };
   const { items: savedItems, note } = entry;
   const items = savedItems.map(commandTaskLink).map(syncPoem);
-  function save(list: Task[], memo = note) {
+  function save(list: Task[], memo = note, onError: (message: string) => void = warn) {
     const current = read();
     const all = { ...current, [day]: { ...current[day], items: list, note: memo } };
     try {
       localStorage.setItem(key, JSON.stringify(all));
       setLog(all);
       warn('');
+      return true;
     } catch {
-      warn('Kayıt için tarayıcıda yeterli alan yok.');
+      onError('Görev kaydedilemedi. Tarayıcı depolamasını kontrol et.');
+      return false;
     }
   }
   useEffect(() => {
@@ -161,7 +167,24 @@ export default function CommandPage() {
       'Okuduğun kitaptan bir cümle seç',
       path('alinti-defterim'),
     ),
-  ].filter((t) => !present(t));
+  ].filter((t) => !present(t) && enabled('alinti-defterim'));
+  const ready = readyCommandTasks([...suggestions, ...extras], items, enabled);
+  const selectedReady = picked.day === day ? ready.find(task => task.id === picked.id) : undefined;
+  function addTask(task: Task) {
+    setAdded({day, title: ''});
+    setAddError({day, message: ''});
+    const latest = read()[day];
+    const latestItems = latest?.items ?? savedItems;
+    if (latestItems.some(existing => existing.id === task.id)) {
+      setLog(read());
+      setAddError({day, message: 'Bu görev zaten çetelede.'});
+      return false;
+    }
+    if (!save([...latestItems, task], latest?.note ?? note, message => setAddError({day, message}))) return false;
+    setAdded({day, title: task.title});
+    show(false);
+    return true;
+  }
   function change(t: Task, patch: Partial<Task>) {
     save(items.map((x) => (x === t ? { ...x, ...patch } : x)));
   }
@@ -211,8 +234,7 @@ export default function CommandPage() {
         key={t.id}
         className="cm-add"
         onClick={() => {
-          save([...items, t]);
-          show(false);
+          addTask(t);
         }}
       >
         <Plus size={16} />
@@ -369,19 +391,16 @@ export default function CommandPage() {
               className="cm-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (text.trim()) {
-                  save([
-                    ...items,
-                    make(
-                      crypto.randomUUID(),
-                      modules.find((m) => m.id === mod)?.name || 'Kişisel',
-                      text.trim(),
-                      mod ? path(mod) : '',
-                    ),
-                  ]);
-                  write('');
-                  show(false);
-                }
+                const title = text.trim();
+                if (!title) return;
+                if (addTask(make(
+                  typeof crypto.randomUUID === 'function'
+                    ? crypto.randomUUID()
+                    : 'personal-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
+                  modules.find((m) => m.id === mod)?.name || 'Kişisel',
+                  title,
+                  mod ? path(mod) : '',
+                ))) write('');
               }}
             >
               <input
@@ -403,10 +422,29 @@ export default function CommandPage() {
                   </option>
                 ))}
               </select>
-              <button className="cm-gold" aria-label="Görev ekle">
+              <button type="submit" disabled={!text.trim()} className="cm-gold disabled:opacity-50" aria-label="Görev ekle">
                 <Plus size={18} /> Ekle
               </button>
             </form>
+            {ready.length > 0 && (
+              <form className="cm-form" aria-label="Hazır görev ekleme" onSubmit={(e) => {
+                e.preventDefault();
+                if (selectedReady && addTask(selectedReady)) setPicked({day, id: ''});
+              }}>
+                <select className="!max-w-none min-w-0 flex-1" aria-label="Hazır görev seç"
+                  value={selectedReady?.id ?? ''}
+                  onChange={(e) => setPicked({day, id: e.target.value})}>
+                  <option value="">Hazır görev seç…</option>
+                  {ready.map((task) => <option key={task.id} value={task.id}>{task.label} · {task.title}</option>)}
+                </select>
+                <button type="submit" className="cm-soft disabled:opacity-50"
+                  aria-label="Seçilen hazır görevi ekle" disabled={!selectedReady}>
+                  <Plus size={16} /> Ekle
+                </button>
+              </form>
+            )}
+            <p role="status">{added.day === day && added.title ? 'Çeteleye eklendi: ' + added.title : ''}</p>
+            {addError.day === day && addError.message && <p role="alert">{addError.message}</p>}
             {!items.length && (
               <button className="cm-soft" onClick={() => save(defaults())}>
                 Günlük önerilerle başla
@@ -531,14 +569,6 @@ export default function CommandPage() {
             <p className="mt-2">Günlük çetele ve buraya aktarılmış Tekâmül özetleri dahildir. Geri yükleme kayıtları birleştirir; Tekâmül uygulamasındaki sayaçları değiştirmez. Kitap dosyaları dahil değildir.</p>
             {restoreStatus && <p role="status">{restoreStatus}</p>}
           </section>
-          {!!suggestions.length && (
-            <section className="cm-box">
-              <h2>
-                <BookOpen /> Günün önerileri
-              </h2>
-              {suggestions.map(addRow)}
-            </section>
-          )}
           <section className="cm-box">
             <h2>
               <CalendarDays /> Tarihli kayıtlar
@@ -549,14 +579,6 @@ export default function CommandPage() {
               <p>Çeteleye eklenecek başka kayıt yok.</p>
             )}
           </section>
-          {extras.length > 0 && (
-            <section className="cm-box">
-              <h2>
-                <Plus /> Planı genişlet
-              </h2>
-              {extras.map(addRow)}
-            </section>
-          )}
         </aside>
       </fieldset>
     </div>

@@ -12,8 +12,17 @@ const peers = new Set<Window>();
 let tab: Window | null = null;
 let embedded: Window | null = null;
 const seen = new Map<Window, number>();
-const lifetime = 15000;
+const lifetime = 28000;
 const event = 'tekamul-link-state';
+let pending: {id: string; target: Window; timer: ReturnType<typeof setTimeout>; finish: (value:boolean)=>void} | undefined;
+function settle(success: boolean) {
+  const step = pending;
+  if (!step) return;
+  pending = undefined;
+  clearTimeout(step.timer);
+  step.finish(success);
+}
+let sequence = 0;
 type BridgeState = 'checking' | 'permission' | 'visit' | 'blocked' | 'unsupported';
 let state: BridgeState = 'checking';
 const connected = (peer: Window | null): peer is Window =>
@@ -49,17 +58,22 @@ export function useConnection() {
     state = 'checking';
     window.addEventListener(event, update);
     const timer = setInterval(update, 1200);
-    const reconnect = setInterval(() => { if (!active()) refresh(); }, 4500);
+    const reconnect = setInterval(() => { if (document.visibilityState === 'visible' && !active()) refresh(); }, 4500);
     const visibility = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
     document.addEventListener('visibilitychange', visibility);
     const frame = document.createElement('iframe');
     frame.title = 'Tekâmül sayaç eşitleme izni';
-    frame.className = 'block w-full h-20 border-0';
+    frame.className = 'block w-full h-12 border-0 bg-transparent [color-scheme:normal]';
     frame.setAttribute('allow', 'storage-access');
-    frame.src = TEK_ORIGIN + '/sync.html?v=2';
-    frame.addEventListener('load', refresh);
+    const theme = () => {
+      if (embedded) embedded.postMessage({ type:'evren.theme.v1', dark: document.documentElement.classList.contains('dark') }, TEK_ORIGIN);
+    };
+    const themeObserver = new MutationObserver(theme);
+    themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    frame.src = TEK_ORIGIN + '/sync.html?v=3';
+    frame.addEventListener('load', () => { theme(); refresh(); });
     host.current?.appendChild(frame);
     embedded = frame.contentWindow;
     update();
@@ -67,6 +81,7 @@ export function useConnection() {
       if (embedded) seen.delete(embedded);
       embedded = null;
       frame.remove();
+      themeObserver.disconnect();
       clearInterval(timer);
       clearInterval(reconnect);
       window.removeEventListener(event, update);
@@ -84,12 +99,16 @@ export function stepTek(
   delta: number,
 ) {
   const dest = active();
-  if (!dest || day !== localDateIso()) return false;
-  dest.postMessage(
-    { type: 'evren.step.v1', day, slot, name, delta },
-    TEK_ORIGIN,
-  );
-  return true;
+  if (!dest || pending || day !== localDateIso()) return Promise.resolve(false);
+  return new Promise<boolean>((finish) => {
+    const id = Date.now().toString(36) + '-' + (++sequence);
+    const timer = setTimeout(() => {
+      settle(false);
+      request(dest);
+    }, 6500);
+    pending = { id, target: dest, timer, finish };
+    dest.postMessage({ type: 'evren.step.v1', day, slot, name, delta, requestId: id }, TEK_ORIGIN);
+  });
 }
 
 export function openTek(section = 'today') {
@@ -114,6 +133,10 @@ export function installTek() {
       if (e.data?.type !== 'tekamul.ready.v1' || peer.opener !== window) return;
       peers.add(peer);
       tab = peer;
+    }
+    if (e.data?.type === 'tekamul.step-result.v1') {
+      if (pending?.target === peer && pending.id === e.data.requestId) settle(e.data.ok === true);
+      return;
     }
     if (e.data?.type === 'tekamul.storage.v1' && peer === embedded) {
       if (e.data.state === 'write-error') {
@@ -149,7 +172,7 @@ export function installTek() {
     data.include = !!readTek()[data.day]?.include;
     try {
       saveTek(data);
-      if (data.targets.length === 3 && e.data.canStep===true) touch(peer);
+      if (e.data.canStep === true) touch(peer);
       peer.postMessage({ type: 'evren.saved.v1' }, TEK_ORIGIN);
     } catch {
       window.dispatchEvent(new Event('tekamul-storage-error'));
