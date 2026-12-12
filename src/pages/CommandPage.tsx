@@ -22,7 +22,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { applications } from './IntegrationsPage';
 import { independentApplicationHref as path } from '../integrations/shared/liveApplications';
-import { readLibraryFile } from '../core/services/readingImport';
+import { useLibraryCloud, recordPages } from '../core/services/libraryCloud';
 import {
   localDateIso as iso,
   buildCalendarEvents,
@@ -41,11 +41,13 @@ type Task = {
   done: boolean;
   book?: string;
   pages?: number;
+  startPage?: number;
 };
 type Log = Record<string, { items: Task[]; note: string; excluded?: string[] }>;
 function read(): Log {
   const log: Log = JSON.parse(localStorage.getItem(key) || '{}');
-  for (const entry of Object.values(log)) entry.items = activeTasks(entry.items);
+  for (const entry of Object.values(log))
+    entry.items = activeTasks(entry.items);
   return log;
 }
 const shelf = 'dijital-kutuphanem';
@@ -110,9 +112,16 @@ export default function CommandPage() {
   const modules = applications
     .map((m) => ({ id: m.appId, name: m.name }))
     .filter((m) => enabled(m.id));
-  const active = books.filter(
-    (b) => enabled(shelf) && !b.isArchived && b.status === 'okunuyor',
+  const cloud = useLibraryCloud();
+  const active = cloud.books.filter(
+    (b) => b.status === 'reading' && b.currentPage < b.totalPages,
   );
+  function findBook(t: Task) {
+    return (
+      cloud.books.find((b) => b.id === t.book) ??
+      books.find((b) => b.id === t.book)
+    );
+  }
   const records = moduleRecords.filter(
     (r) => !r.isArchived && r.privacyDomain === 'genel' && enabled(r.moduleId),
   );
@@ -156,17 +165,11 @@ export default function CommandPage() {
       );
     return tasks;
   }
-  const reading = active
-    .filter((b) => !b.isDemo)
-    .map((b) => ({
-      ...make(
-        'book-' + b.id,
-        'Günün okuması',
-        b.title + (b.isDemo ? ' · Demo' : ''),
-        getRecordRoute(shelf, b.id),
-      ),
-      book: b.id,
-    }));
+  const reading: Task[] = active.map((b) => ({
+    ...make('book-' + b.id, 'Günün okuması', b.title),
+    book: b.id,
+    startPage: b.currentPage,
+  }));
   const entry = log[day] || { items: [], note: '' };
   const { items, note } = entry;
   function save(list: Task[], memo = note) {
@@ -201,16 +204,51 @@ export default function CommandPage() {
     };
   }, [today]);
   useEffect(() => {
-    if (!initialized || day !== today) return;
-    if (!log[day]) save([...defaults(), ...reading]);
-    else {
-      const more = reading.filter(
-        (t) =>
-          !entry.excluded?.includes(t.id) && !items.some((x) => x.id === t.id),
-      );
-      if (more.length) save([...items, ...more]);
+    if (!initialized || day !== today || busy) return;
+    if (!log[day]) {
+      save([...defaults(), ...reading]);
+      return;
     }
-  }, [initialized, today, day, books]);
+    if (cloud.status !== 'ready') return;
+    const next = items.flatMap((t): Task[] => {
+      if (!t.book) return [t];
+      if (!t.book.startsWith('cloud:')) {
+        const local = books.find((b) => b.id === t.book);
+        const match =
+          local &&
+          active.find(
+            (b) =>
+              b.title.trim() === local.title.trim() &&
+              b.totalPages === local.totalPages,
+          );
+        if (!match) return [t];
+        if (items.some((other) => other.book === match.id))
+          return t.done ? [t] : [];
+        return [
+          {
+            ...t,
+            id: 'book-' + match.id,
+            book: match.id,
+            title: match.title,
+            url: '',
+            startPage: match.currentPage - (t.pages || 0),
+          },
+        ];
+      }
+      const b = cloud.books.find((b) => b.id === t.book);
+      if (!b) return t.done ? [t] : [];
+      const pages = Math.max(0, b.currentPage - (t.startPage ?? b.currentPage));
+      if (pages > (t.pages || 0)) return [{ ...t, pages, done: true }];
+      if (b.status === 'completed' && !t.done) return [];
+      return [t];
+    });
+    for (const t of reading) {
+      if (!entry.excluded?.includes(t.id) && !next.some((x) => x.id === t.id))
+        next.push(t);
+    }
+    if (next.length !== items.length || next.some((t, i) => t !== items[i]))
+      save(next);
+  }, [initialized, today, day, cloud.books, busy, books]);
   const total = stats(items),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));
@@ -245,63 +283,6 @@ export default function CommandPage() {
       path('alinti-defterim'),
     ),
   ].filter((t) => !present(t));
-  const [report, describe] = useState('');
-  async function importBooks(file: File) {
-    lock(true);
-    try {
-      const incoming = (await readLibraryFile(file)).books.filter(
-        (b) => b.reading && b.total > b.page,
-      );
-      if (!incoming.length) {
-        describe(
-          'Yedekte sayfa bilgisi olan ve okunmakta olan kitap bulunamadı.',
-        );
-        return;
-      }
-      if (
-        !confirm(
-          incoming.length +
-            ' kitap yerel kütüphaneyle birleştirilsin mi? Mevcut sayfalar geriye alınmaz.',
-        )
-      )
-        return;
-      for (const b of incoming) {
-        const existing = useAppStore
-          .getState()
-          .books.find(
-            (x) =>
-              !x.isDemo &&
-              !x.isArchived &&
-              x.title.trim() === b.title.trim() &&
-              x.totalPages === b.total,
-          );
-        if (existing) {
-          if (existing.status !== 'okundu')
-            await updateBook(existing.id, {
-              currentPage: Math.max(b.page, existing.currentPage),
-              status: 'okunuyor',
-            });
-        } else
-          await store.addBook({
-            title: b.title,
-            author: '',
-            category: 'Dijital Kütüphanem',
-            currentPage: b.page,
-            totalPages: b.total,
-            status: 'okunuyor',
-          });
-      }
-      describe(
-        'Aktarım tamamlandı. Günün okuması bugünkü çetelede yer alıyor.',
-      );
-    } catch {
-      describe(
-        'Aktarım tamamlanamadı. Dijital Kütüphanem JSON veya ZIP yedeğini kontrol et.',
-      );
-    } finally {
-      lock(false);
-    }
-  }
   function change(t: Task, patch: Partial<Task>) {
     save(items.map((x) => (x === t ? { ...x, ...patch } : x)));
   }
@@ -318,7 +299,11 @@ export default function CommandPage() {
     warn('Başka şiir seçmek için Şiir Deryası’na yeni bir şiir ekle.');
   }
   async function advance(t: Task, form: HTMLFormElement) {
-    const b = books.find((b) => b.id === t.book);
+    const b = findBook(t);
+    if (day !== iso()) {
+      warn('Bugünün çetelesini aç.');
+      return;
+    }
     if (!b || busy) return;
     const data = new FormData(form),
       amount = Number(data.get('pages'));
@@ -340,11 +325,14 @@ export default function CommandPage() {
     }
     lock(true);
     try {
-      await updateBook(b.id, { currentPage: last });
+      if ('remoteId' in b) await recordPages(b, last, day);
+      else await updateBook(b.id, { currentPage: last });
       change(t, { pages: (t.pages || 0) + last - b.currentPage, done: true });
       form.reset();
     } catch {
-      warn('Sayfa kaydedilemedi. Kütüphaneyi kontrol et.');
+      warn(
+        'Sayfa kaydedilemedi. Bağlantıyı ve kitabın güncel sayfasını kontrol et.',
+      );
     } finally {
       lock(false);
     }
@@ -467,6 +455,60 @@ export default function CommandPage() {
           {error}
         </p>
       )}
+      <section className="cm-box">
+        <div className="cm-line flex-wrap">
+          <h2>
+            <BookOpen /> Okumakta olduğum kitaplar
+          </h2>
+          {cloud.signedIn ? (
+            <button
+              className="cm-soft"
+              disabled={busy}
+              onClick={cloud.disconnect}
+            >
+              Bağlantıyı kes
+            </button>
+          ) : (
+            cloud.status !== 'loading' && (
+              <button className="cm-gold" onClick={cloud.connect}>
+                Google ile bağlan
+              </button>
+            )
+          )}
+        </div>
+        <p className="mt-2" role="status">
+          {cloud.message}
+        </p>
+        {cloud.status === 'out' && (
+          <p className="mt-2">
+            Buluttaki kitap adları ve günlük ilerlemen bu tarayıcıdaki çeteleye
+            kaydedilir.
+          </p>
+        )}
+        {cloud.signedIn && cloud.status === 'error' && (
+          <button className="cm-soft" onClick={cloud.connect}>
+            Yeniden dene
+          </button>
+        )}
+        {active.map((b) => (
+          <div className="cm-stat" key={b.id}>
+            <div className="cm-line flex-wrap">
+              <strong className="break-words min-w-0">{b.title}</strong>
+              <span>
+                {b.currentPage} / {b.totalPages} sayfa ·{' '}
+                <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
+              </span>
+            </div>
+            <progress value={b.currentPage} max={b.totalPages} />
+          </div>
+        ))}
+        {active.length > 0 && (
+          <p className="mt-3">
+            Bugünkü çeteleye okuduğun sayfa sayısını gir. Kaydettiğinde Dijital
+            Kütüphanem’deki bulut kaydı da güncellenir.
+          </p>
+        )}
+      </section>
       <fieldset disabled={busy} className="cm-cols">
         <div>
           <section className="cm-box">
@@ -538,7 +580,7 @@ export default function CommandPage() {
                 const Icon =
                   icons[t.id as keyof typeof icons] ||
                   (t.book ? BookOpen : PenLine);
-                const b = books.find((b) => b.id === t.book);
+                const b = findBook(t);
                 const link = (
                   <>
                     {t.title} {t.url && <ArrowUpRight size={15} />}
@@ -559,6 +601,9 @@ export default function CommandPage() {
                       <div className="cm-tag">
                         <Icon size={15} />
                         {t.label}
+                        {t.book && !t.book.startsWith('cloud:')
+                          ? ' · Yerel'
+                          : ''}
                       </div>
                       {t.url.startsWith('https:') ? (
                         <a href={t.url} target="_blank" rel="noreferrer">
@@ -604,7 +649,9 @@ export default function CommandPage() {
                                 placeholder="Sayı"
                                 aria-label={b.title + ' sayfa sayısı'}
                               />
-                              <button className="cm-soft">Kaydet</button>
+                              <button className="cm-soft">
+                                {busy ? 'Kaydediliyor…' : 'Kaydet'}
+                              </button>
                             </form>
                           )}
                         </div>
@@ -646,7 +693,6 @@ export default function CommandPage() {
                 );
               })}
             <div className="cm-foot">
-              <Link to="/modul/dijital-kutuphanem">Yerel kitaplık ↗</Link>
               <a href={path(shelf)} target="_blank" rel="noreferrer">
                 Dijital Kütüphanem ↗
               </a>
@@ -654,36 +700,6 @@ export default function CommandPage() {
                 Sohbet Arşivi ↗
               </a>
             </div>
-            <details className="mt-4">
-              <summary className="cursor-pointer font-semibold">
-                Kitap ekle veya yedekten aktar
-              </summary>
-              <p className="my-3">
-                Yerel kitaplıkta “Okunuyor” olarak işaretlediğin kitaplar burada
-                görünür. Sayfalar bu sitedeki kitaplığa kaydedilir. Ayrı açılan
-                Dijital Kütüphanem ile otomatik eşitleme yoktur.
-              </p>
-              <Link
-                className="cm-soft inline-block"
-                to="/modul/dijital-kutuphanem"
-              >
-                Kitaplığa git
-              </Link>
-              <label className="block mt-3">
-                Dijital Kütüphanem yedeği (JSON veya ZIP)
-                <input
-                  type="file"
-                  className="block w-full mt-2"
-                  accept=".zip,.json"
-                  onChange={(e) => {
-                    let f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) importBooks(f);
-                  }}
-                />
-              </label>
-              <p role="status">{report}</p>
-            </details>
           </section>
         </div>
         <aside>
