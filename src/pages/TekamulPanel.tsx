@@ -7,7 +7,7 @@ import {
   saveTek,
   type Summary,
 } from '../core/services/tekamul';
-import { openTek } from '../core/services/tekamulLink';
+import { openTek, stepTek, useConnection } from '../core/services/tekamulLink';
 const prayers = [
   'Sabah',
   'Öğle',
@@ -28,6 +28,7 @@ export function TekamulPanel({
   day: string;
   today: string;
 }) {
+  const online = useConnection();
   const [warning, warn] = useState('');
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
@@ -41,6 +42,30 @@ export function TekamulPanel({
         : 'Tekâmül Yolunda için yeni sekme açılmasına izin ver.',
     );
   const friday = new Date(day + 'T12:00:00').getDay() === 5;
+  const controls = (slot: number, name: string, count: number) =>
+    day === today && online ? (
+      <div className="flex gap-2 mt-2 flex-wrap">
+        {[-1, 1, 10, 100].map((n) => (
+          <button
+            key={n}
+            className="cm-soft min-w-11 min-h-11"
+            disabled={n < 0 && count <= 0}
+            aria-label={
+              name + ' ' + Math.abs(n) + (n > 0 ? ' artır' : ' azalt')
+            }
+            onClick={() =>
+              warn(
+                stepTek(day, slot, name, n)
+                  ? ''
+                  : 'Tekâmül Yolunda’yı yeniden aç.',
+              )
+            }
+          >
+            {n > 0 ? '+' + n : '−1'}
+          </button>
+        ))}
+      </div>
+    ) : null;
   const counts = s ? dailyCounts(s) : null;
   const full = s?.targets.length === 3;
   const items =
@@ -60,7 +85,7 @@ export function TekamulPanel({
       : s?.targets || [];
   const goalList = goals(s);
   const tiles = [
-    ['Vird', counts?.vird, 'adet'],
+    ['Farz', s?.amounts.slice(0, 5).filter(Boolean).length, 'vakit'],
     ['Salavat', counts?.salavat, 'adet'],
     ['Esmâ', counts?.esma, 'adet'],
     ['Kur’an', counts?.quran, 'sayfa'],
@@ -73,23 +98,29 @@ export function TekamulPanel({
         <h2>
           <Sprout /> Tekâmül Yolunda
         </h2>
-        <button className="cm-soft" onClick={() => launch('today')}>
-          Uygulamayı aç <ArrowUpRight size={16} />
+        <button className="cm-soft" onClick={() => launch('zikir')}>
+          {online ? 'Zikir ekranı' : 'Sayaçları bağla'}{' '}
+          <ArrowUpRight size={16} />
         </button>
       </div>
       <p className="mt-2">
-        {s
-          ? 'Son aktarım · ' +
-            new Date(s.saved).toLocaleString('tr-TR', {
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : day === today
-            ? 'Bugünün sayaçlarını almak için Tekâmül Yolunda’yı buradan aç. İki sekme açıkken ilerlemen otomatik güncellenir.'
-            : 'Bu tarih için aktarılmış kayıt yok.'}
+        {online && day === today
+          ? 'Sayaçlar bağlı · Değişiklikler iki uygulamaya da kaydedilir.'
+          : s
+            ? 'Son aktarım · ' +
+              new Date(s.saved).toLocaleString('tr-TR', {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : day === today
+              ? '“Sayaçları bağla”ya dokun ve açılan Tekâmül Yolunda sekmesini kapatmadan buraya dön.'
+              : 'Bu tarih için aktarılmış kayıt yok.'}
       </p>
+      {!online && s && day === today && (
+        <p>Güncel sayıları almak için “Sayaçları bağla”ya dokun.</p>
+      )}
       {warning && <p role="alert">{warning}</p>}
       <div className="tek-grid">
         <div>
@@ -108,7 +139,7 @@ export function TekamulPanel({
                     · {t.name}
                   </strong>
                   {t.count === null ? (
-                    <span>Öneri · Sayaç bağlı değil</span>
+                    <span>Günün önerisi</span>
                   ) : (
                     <span>
                       {t.count.toLocaleString('tr-TR')}{' '}
@@ -136,11 +167,23 @@ export function TekamulPanel({
                     </p>
                   </>
                 )}
+                {t.count !== null &&
+                  items.length === 3 &&
+                  controls(i, t.name, t.count)}
               </div>
             ))
           ) : (
             <p className="mt-3">Bu tarih için sayaç kaydı yok.</p>
           )}
+          <div className="cm-stat">
+            <div className="cm-line flex-wrap">
+              <strong>Günlük vird</strong>
+              <span>
+                {counts ? counts.vird.toLocaleString('tr-TR') + ' adet' : '—'}
+              </span>
+            </div>
+            {counts && controls(3, 'Vird', counts.vird)}
+          </div>
         </div>
         <div>
           <button className="tek-title" onClick={() => launch('checklist')}>
@@ -184,7 +227,9 @@ export function TekamulPanel({
               launch(
                 ['Kur’an', 'Ezber', 'Tekrar'].includes(String(label))
                   ? 'progress'
-                  : 'checklist',
+                  : label === 'Salavat' || label === 'Esmâ'
+                    ? 'zikir'
+                    : 'checklist',
               )
             }
           >
