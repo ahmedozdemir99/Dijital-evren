@@ -46,17 +46,20 @@ function touch(w: Window) {
 const request = (peer: Window | null) => {
   if (peer && !peer.closed) peer.postMessage({ type: 'evren.read.v1' }, TEK_ORIGIN);
 };
+export function refreshTekConnection() {
+  request(embedded);
+  for (const peer of peers) {
+    if (peer.closed) peers.delete(peer);
+    else if (peer !== embedded) request(peer);
+  }
+}
 export function useConnection() {
   const host = useRef<HTMLDivElement>(null);
   const [connection, set] = useState(() => ({ online: !!active(), state }));
   useEffect(() => {
     const update = () => set({ online: !!active(), state });
     const refresh = () => {
-      request(embedded);
-      for (const peer of peers) {
-        if (peer.closed) peers.delete(peer);
-        else request(peer);
-      }
+      refreshTekConnection();
       update();
     };
     state = 'checking';

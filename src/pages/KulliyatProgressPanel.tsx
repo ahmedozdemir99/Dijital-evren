@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, BookMarked } from 'lucide-react';
+import { ArrowUpRight, BookMarked, RefreshCw } from 'lucide-react';
 import { independentApplicationHref } from '../integrations/shared/liveApplications';
 
 const root = independentApplicationHref('kulliyat-gunlugum');
@@ -98,6 +98,13 @@ export function KulliyatProgressPanel({ today }:{today:string}) {
         <iframe ref={frame} title="Külliyat okuma ilerlemesini eşitle. Notlar ve yer imleri paylaşılmaz."
           src={compactLink} allow="storage-access" className="cm-sync-frame" onLoad={()=>request(frame.current?.contentWindow)} />
       </div>
+      {!permission && (
+        <button type="button" className="cm-soft cm-sync-icon cm-sync-refresh"
+          aria-label="Külliyat okuma ilerlemesini yenile" title="Okuma ilerlemesini yenile"
+          onClick={() => { request(frame.current?.contentWindow); request(popup.current); }}>
+          <RefreshCw size={18} aria-hidden="true" />
+        </button>
+      )}
     </div>
     {status==='blocked' && <p className="mt-1">İzin verilmiyorsa Külliyat’ı bu tarayıcıda açık tut.</p>}
     {status!=='online' && !permission && <p className="mt-1">

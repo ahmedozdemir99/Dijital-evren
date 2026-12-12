@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
-import { ArrowUpRight, Check, Focus, Moon, Sprout } from 'lucide-react';
+import { ArrowUpRight, Check, Focus, Moon, RefreshCw, Sprout } from 'lucide-react';
 import {
   dailyCounts,
   suggestions,
@@ -8,7 +8,7 @@ import {
   saveTek,
   type Summary,
 } from '../core/services/tekamul';
-import { openTek, stepTek, useConnection } from '../core/services/tekamulLink';
+import { openTek, refreshTekConnection, stepTek, useConnection } from '../core/services/tekamulLink';
 import { TekamulFocusCounter, type FocusTarget } from './TekamulFocusCounter';
 const prayers = [
   'Sabah',
@@ -134,6 +134,12 @@ export function TekamulPanel({
             : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
         </p>
         <div ref={host} hidden={!showPermission} className="cm-sync-icon" />
+        {!showPermission && (
+          <button type="button" className="cm-soft cm-sync-icon cm-sync-refresh"
+            aria-label="Tekâmül sayaçlarını yenile" title="Tekâmül sayaçlarını yenile" onClick={refreshTekConnection}>
+            <RefreshCw size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {showPermission && state === 'blocked' && <p className="mt-1">İzin verilmiyorsa Tekâmül’ü bu tarayıcıda açık tut.</p>}
       {focusDay === day && day === today && <TekamulFocusCounter day={day} targets={focusTargets}

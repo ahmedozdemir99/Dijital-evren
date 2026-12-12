@@ -550,7 +550,10 @@
   margin-block-start: 8px;
 }
 .cm .cm-sync-row p { min-width: 0; }
-.cm .cm-sync-icon { flex: 0 0 44px; height: 44px; }
+.cm .cm-sync-icon { flex: 0 0 44px; width: 44px; height: 44px; margin-inline-start: auto; }
+.cm .cm-sync-refresh { padding: 0; }
+.cm .cm-sync-refresh:hover { color: var(--mint); }
+.cm .cm-sync-refresh:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 .cm .cm-sync-icon[hidden] { display: none; }
 .cm .cm-sync-frame {
   display: block;

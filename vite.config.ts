@@ -46,9 +46,20 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/komuta(?:\/?)(?:\?|$)/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
+            {
+              // Komuta Merkezi should open the current online release, not a
+              // previously installed app shell. Keep the shell for offline use.
+              urlPattern: ({ request, url, sameOrigin }) =>
+                sameOrigin && request.mode === 'navigate' && /^\/komuta\/?$/.test(url.pathname),
+              handler: 'NetworkOnly',
+              options: {
+                fetchOptions: { cache: 'no-cache' },
+                precacheFallback: { fallbackURL: '/index.html' },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
