@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progressPatch, projectBook } from '../services/readingProgress.ts';
+import { projectBook } from '../services/readingProgress.ts';
 const owned = {
   id: 'a',
   userId: 'owner',
@@ -12,8 +12,6 @@ const owned = {
   notes: 'koru',
 };
 const [book] = projectBook(owned, 'owner', 'snapshot');
-const patch = (rows: (typeof owned)[], n: number) =>
-  progressPatch(rows, book, n, '2026-12-12', '2026-12-12T14:00:00Z', 'session');
 test('Kitaplık görünümüne yalnızca geçerli, kullanıcıya ait kitaplar girer', () => {
   assert.equal(projectBook(owned, 'another', 'individual').length, 0);
   for (const diff of [
@@ -28,18 +26,13 @@ test('Kitaplık görünümüne yalnızca geçerli, kullanıcıya ait kitaplar gi
     );
   assert.ok(!('notes' in book));
 });
-test('Sayfa artışı oturuma işlenir ve diğer kayıtlar korunur', () => {
-  const other = { ...owned, id: 'b' };
-  const { updated, session } = patch([owned, other], 47);
-  assert.equal(session.pagesRead, 15);
-  assert.equal(updated[0].currentPage, 47);
-  assert.equal(updated[0].notes, 'koru');
-  assert.equal(updated[1], other);
-  assert.equal(owned.currentPage, 32);
-  assert.equal(patch([owned], 90).updated[0].status, 'completed');
-});
-test('Güncel olmayan, yinelenen ve sınır dışı girişler reddedilir', () => {
-  assert.throws(() => patch([{ ...owned, currentPage: 55 }], 49));
-  assert.throws(() => patch([owned, owned], 45));
-  for (const n of [31, 32, 93, 44.2]) assert.throws(() => patch([owned], n));
+test('Her iki bulut biçiminde yeni sayfa değeri doğrudan görüntülenir', () => {
+  for (const source of ['snapshot', 'individual'] as const) {
+    const [first] = projectBook(owned, 'owner', source);
+    const [next] = projectBook({ ...owned, currentPage: 47 }, 'owner', source);
+    assert.equal(first.currentPage, 32);
+    assert.equal(next.currentPage, 47);
+    assert.equal(next.id, first.id);
+    assert.equal(next.totalPages, 90);
+  }
 });

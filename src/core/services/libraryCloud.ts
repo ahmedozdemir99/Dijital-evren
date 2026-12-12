@@ -12,15 +12,10 @@ import {
   getFirestore,
   onSnapshot,
   query,
-  runTransaction,
   where,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import {
-  projectBook,
-  progressPatch,
-  type ReadingBook,
-} from './readingProgress';
+import { projectBook, type ReadingBook } from './readingProgress';
 
 // Public web client settings shared with Dijital Kütüphanem. Firestore enforces ownership.
 const options = {
@@ -71,7 +66,7 @@ export function useLibraryCloud() {
           ...empty,
           status: 'out',
           message:
-            'Okuduğun kitapları görmek ve sayfa kaydetmek için Dijital Kütüphanem ile aynı Google hesabını seç.',
+            'Okuduğun kitapları görmek için Dijital Kütüphanem ile aynı Google hesabını seç.',
         });
         return;
       }
@@ -86,7 +81,7 @@ export function useLibraryCloud() {
           status: 'ready',
           books,
           message: books.some((b) => b.status === 'reading')
-            ? 'Bulut bağlantısı açık'
+            ? 'Dijital Kütüphanem’deki ilerlemen buluta ulaştığında burada otomatik güncellenir.'
             : 'Bulutta okunmakta olan kitap yok. Cihazındaki kitaplar için önce kütüphanenin bulut eşitlemesini çalıştır.',
         });
       };
@@ -169,51 +164,4 @@ export function useLibraryCloud() {
     disconnect: () => signOut(auth),
     signedIn: !!auth.currentUser,
   };
-}
-export async function recordPages(
-  book: ReadingBook,
-  last: number,
-  day: string,
-) {
-  const uid = auth.currentUser?.uid;
-  if (!uid || uid !== book.owner) throw Error('Kütüphane hesabını tekrar seç.');
-  const combined = book.source === 'snapshot';
-  const ref = combined
-    ? doc(db, 'users', uid)
-    : doc(db, 'userBooks', book.remoteId);
-  const sessionRef = doc(collection(db, 'readingSessions'));
-  await runTransaction(db, async (tx) => {
-    const data = (await tx.get(ref)).data();
-    if (!data || auth.currentUser?.uid !== uid)
-      throw Error('Kayıt bulunamadı.');
-    const rows = combined ? data.customBooks : [{ ...data, id: book.remoteId }];
-    if (!Array.isArray(rows)) throw Error('Kayıt biçimi değişmiş.');
-    const now = new Date().toISOString();
-    const { updated, session } = progressPatch(
-      rows,
-      book,
-      last,
-      day,
-      now,
-      sessionRef.id,
-    );
-    if (combined) {
-      if (data.readingSessions != null && !Array.isArray(data.readingSessions))
-        throw Error('Okuma geçmişi değişti.');
-      tx.update(ref, {
-        customBooks: updated,
-        readingSessions: [session, ...(data.readingSessions ?? [])],
-        updatedAt: now,
-      });
-    } else {
-      const { currentPage, status, updatedAt } = updated[0];
-      tx.update(ref, {
-        currentPage,
-        status,
-        updatedAt,
-        ...(status === 'completed' ? { endDate: day } : {}),
-      });
-      tx.set(sessionRef, session);
-    }
-  });
 }

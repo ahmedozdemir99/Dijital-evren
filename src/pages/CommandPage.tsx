@@ -28,9 +28,8 @@ import {
   getRecordRoute,
 } from '../core/services/integrationService';
 import { key } from './CommandShortcut';
-import { useLibraryCloud, recordPages } from '../core/services/libraryCloud';
-import type { ReadingBook } from '../core/services/readingProgress';
-import { stats, activeTasks, lastPage } from '../core/services/tally';
+import { useLibraryCloud } from '../core/services/libraryCloud';
+import { stats, activeTasks } from '../core/services/tally';
 import { talks } from './talks';
 import './command.css';
 
@@ -90,8 +89,6 @@ const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
   const cloud = useLibraryCloud();
-  const [busy, lock] = useState(false),
-    [result, notify] = useState('');
   const active = cloud.books.filter(
     (b) => b.status === 'reading' && b.currentPage < b.totalPages,
   );
@@ -225,40 +222,6 @@ export default function CommandPage() {
     }
     warn('Başka şiir seçmek için Şiir Deryası’na yeni bir şiir ekle.');
   }
-  async function advance(b: ReadingBook, form: HTMLFormElement) {
-    if (busy) return;
-    const data = new FormData(form),
-      amount = Number(data.get('pages'));
-    const last = lastPage(
-      b.currentPage,
-      b.totalPages,
-      amount,
-      data.get('mode') === 'add',
-    );
-    if (last === null) {
-      notify(
-        'Son sayfa ' +
-          (b.currentPage + 1) +
-          ' ile ' +
-          b.totalPages +
-          ' arasında olmalı.',
-      );
-      return;
-    }
-    lock(true);
-    notify('Kaydediliyor…');
-    try {
-      await recordPages(b, last, iso());
-      notify(b.title + ' · ' + last + '. sayfa kaydedildi.');
-      form.reset();
-    } catch {
-      notify(
-        'Sayfa kaydedilemedi. Bağlantıyı ve kitabın güncel sayfasını kontrol et.',
-      );
-    } finally {
-      lock(false);
-    }
-  }
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
@@ -383,11 +346,7 @@ export default function CommandPage() {
             <BookOpen /> Okumakta olduğum kitaplar
           </h2>
           {cloud.signedIn ? (
-            <button
-              className="cm-soft"
-              disabled={busy}
-              onClick={cloud.disconnect}
-            >
+            <button className="cm-soft" onClick={cloud.disconnect}>
               Bağlantıyı kes
             </button>
           ) : (
@@ -416,41 +375,8 @@ export default function CommandPage() {
               </span>
             </div>
             <progress value={b.currentPage} max={b.totalPages} />
-            <div className="cm-book">
-              <form
-                className="cm-form"
-                key={b.currentPage}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  advance(b, e.currentTarget);
-                }}
-              >
-                <select name="mode" aria-label="Sayfa giriş türü">
-                  <option value="add">Okuduğum sayfa</option>
-                  <option value="last">Son sayfam</option>
-                </select>
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max={b.totalPages}
-                  name="pages"
-                  placeholder="Sayı"
-                  aria-label={b.title + ' sayfa sayısı'}
-                />
-                <button className="cm-soft" disabled={busy}>
-                  Kaydet
-                </button>
-              </form>
-            </div>
           </div>
         ))}
-        {active.length > 0 && (
-          <p className="mt-3">
-            Sayfa kaydı yalnızca Dijital Kütüphanem’deki ilerlemeyi günceller.
-          </p>
-        )}
-        {result && <p role="status">{result}</p>}
       </section>
       <fieldset className="cm-cols">
         <div>
