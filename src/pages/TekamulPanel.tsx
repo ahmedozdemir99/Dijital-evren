@@ -140,7 +140,7 @@ export function TekamulPanel({
             <Moon size={16} />
             Günün Esmâları ve salavatı <ArrowUpRight size={14} />
           </button>
-          <p className="mt-2">1 tam tesbih = 100 tekrar. Örneğin 5 tam tesbih, seçili zikri 500 kez söylemek demek.</p>
+          <p className="mt-2">Her kart kendi zikrini sayar. 1 tesbih, o zikri 100 kez söylemektir.</p>
           {items.length ? (
             items.map((t, i) => (
               <div className="cm-stat" key={i}>
@@ -176,8 +176,9 @@ export function TekamulPanel({
                       max={t.goal}
                     />
                     <p className="mt-1">
-                      Hedef: {tesbihDisplay(t.goal).rounds} ·{' '}
-                      {t.count >= t.goal ? 'Tamamlandı' : tesbihDisplay(t.goal - t.count).repeats + ' kaldı'}
+                      <span>Hedef: {tesbihDisplay(t.goal).rounds} = {t.goal.toLocaleString('tr-TR')} kez {t.name}</span>
+                      {' · '}
+                      <span>{t.count >= t.goal ? 'Tamamlandı' : tesbihDisplay(t.goal - t.count).repeats + ' kaldı'}</span>
                     </p>
                   </>
                 )}
