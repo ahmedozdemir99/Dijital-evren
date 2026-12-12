@@ -25,7 +25,7 @@ test('an absent, invalid or elapsed date produces no card', () => {
 
 test('Riders request confines the credential to the intended origin and handles revocation', async t => {
   let status = 200;
-  const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
     assert.equal(url, RIDERS_COMMAND_ENDPOINT);
     assert.equal(init?.method, 'GET');
     assert.deepEqual(init?.headers, { Authorization: 'Bearer ' + token });
