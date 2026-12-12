@@ -50,9 +50,6 @@ const AutoMusicProModule = lazy(() =>
 );
 
 // Tekâmül (3 Modules)
-const SelfGrowthModule = lazy(() =>
-  import('./modules/tekamul/SelfGrowthModule').then((m) => ({ default: m.SelfGrowthModule }))
-);
 const PrayerJourneyModule = lazy(() =>
   import('./modules/tekamul/PrayerJourneyModule').then((m) => ({ default: m.PrayerJourneyModule }))
 );
@@ -171,7 +168,6 @@ export default function App() {
 
             <Route path="/modul/automusicpro" element={wrap('AutoMusicPro', <AutoMusicProModule />)} />
 
-            <Route path="/modul/tekamul-yolunda" element={wrap('Şahsiyet ve Tekâmül', <SelfGrowthModule />)} />
             <Route path="/modul/mihrap-ve-minber/akademi" element={<MihrapApplicationRedirect />} />
             <Route path="/modul/mihrap-ve-minber" element={<MihrapApplicationRedirect />} />
             <Route path="/modul/namaz-yolculugum" element={wrap('Namaz Yolculuğum', <PrayerJourneyModule />)} />
@@ -179,6 +175,7 @@ export default function App() {
             <Route path="/modul/karadeniz-asistani" element={wrap('Karadeniz Asistanı', <KaradenizAssistantModule />)} />
             <Route path="/modul/bugun-ne-yesem" element={wrap('Bugün Ne Yesem', <WhatToEatModule />)} />
 
+            <Route path="/modul/tekamul-yolunda/*" element={<Navigate to="/#uygulamalar" replace />} />
             <Route path="/modul/:moduleId/calisma" element={wrap('Çalışma defteri', <ModuleWorkspacePage />)} />
             <Route path="/modul/*" element={<Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />

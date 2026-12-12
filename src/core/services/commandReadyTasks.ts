@@ -21,7 +21,6 @@ const templates = [
   ['ready-hatim', 'tekamul-yolunda-v4', 'Hatim', 'Hatimden planladığın sayfaları oku', '#progress'],
   ['ready-zikir', 'tekamul-yolunda-v4', 'Zikir', 'Günün Esmâ ve salavat hedefini tamamla', '#zikir'],
   ['ready-prayer', 'tekamul-yolunda-v4', 'Namaz', 'Bugünkü namaz takibini güncelle', '#checklist'],
-  ['ready-self-growth', 'tekamul-yolunda', 'Muhasebe', 'Bugünün amel takibini gözden geçir', ''],
   ['ready-prayer-review', 'namaz-yolculugum', 'Ezber tekrarı', 'Yarım kalan ezberine veya sıradaki tekrarına dön', '#ezbere-devam'],
   ['ready-risale', 'kulliyat-gunlugum', 'Risale', 'Bugünün Risale veya Mektubat okumasını yap', ''],
   ['ready-mihrap-lesson', 'mihrap-ve-minber', 'Ders', 'Akademideki ders ilerlemeni gözden geçir', ''],

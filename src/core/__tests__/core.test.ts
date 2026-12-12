@@ -28,13 +28,13 @@ import { evaluateMathExpression } from '../../modules/kozmos/MathLabModule.tsx';
 import { computeSolarReferenceTimes } from '../../modules/tekamul/PrayerJourneyModule.tsx';
 import type { Book, KnowledgeNode, ModuleRecord, Quote } from '../types/entities.ts';
 
-test('the module registry contains exactly the ten integrated applications', () => {
+test('the module registry contains exactly the nine integrated applications', () => {
   assert.equal(DOMAINS.length, 3);
   assert.equal(CENTERS.length, 6);
-  assert.equal(MODULES.length, 10);
+  assert.equal(MODULES.length, 9);
   const ids = new Set(MODULES.map((m) => m.id));
-  assert.equal(ids.size, 10);
-  assert.equal(EXISTING_APPS_LIST.length, 10);
+  assert.equal(ids.size, 9);
+  assert.equal(EXISTING_APPS_LIST.length, 9);
   assert.deepEqual(ids, new Set(EXISTING_APPS_LIST.map((app) => app.targetModuleId)));
   assert.ok(MODULES.every((m) => m.status === 'active'));
 
@@ -44,12 +44,12 @@ test('the module registry contains exactly the ten integrated applications', () 
   assert.equal(getCentersByDomain('yasam').length, 2);
   assert.equal(getModulesByDomain('zihin').length, 4);
   assert.equal(getModulesByDomain('kesif').length, 1);
-  assert.equal(getModulesByDomain('yasam').length, 5);
+  assert.equal(getModulesByDomain('yasam').length, 4);
   assert.equal(getModulesByCenter('irfan').length, 1);
   assert.equal(getModulesByCenter('idrak').length, 3);
   assert.equal(getModulesByCenter('kozmos').length, 0);
   assert.equal(getModulesByCenter('atolye').length, 1);
-  assert.equal(getModulesByCenter('tekamul').length, 3);
+  assert.equal(getModulesByCenter('tekamul').length, 2);
   assert.equal(getModulesByCenter('hayat').length, 2);
 
   // Removed modules and merged tarih-simulatoru must not appear in active registry or feedsInto
@@ -440,7 +440,6 @@ test('external source adapters preserve native formats and repeatable identities
     'sohbet-arsivi': { SA_FAVS: ['one'] },
     'siir-deryasi': { app: 'siir-deryasi', ownPoems: [{ id: 'own', title: 'Şiir', text: 'Bir dize' }] },
     automusicpro: { app: 'AutoMusic Pro 4', data: { playlists: [{ name: 'Akşam' }] } },
-    'tekamul-yolunda': { version: 5, tasks: {}, journal: [{ id: 'a', title: 'Gün', content: 'Not' }] },
     'mihrap-ve-minber': { version: 5, completed: { a: true } },
     'namaz-yolculugum': { fatiha: 'done' },
     'bugun-ne-yesem': { version: 1, staples: false, selected: ['limon'], custom: [], favorites: [], shopping: [] },
@@ -495,7 +494,7 @@ test('retired module data and derived records stay in raw backups and leave the 
   };
   const active = activeSnapshot(snapshot);
   assert.deepEqual(active.moduleRecords.map((record) => [record.id, record.moduleId]), [
-    ['ext-alinti-defterim-imported-word', 'alinti-defterim'], ['other', 'tekamul-yolunda'],
+    ['ext-alinti-defterim-imported-word', 'alinti-defterim'],
   ]);
   assert.deepEqual(active.knowledgeNodes, []);
   assert.ok(active.retiredEntityIds.has('derived-node'));
@@ -527,7 +526,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 11);
   assert.equal(independentApplicationHref('dijital-kutuphanem'), 'https://dijital-k-t-phanem.ai.studio/');
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusicprofinal.pages.dev/');
-  assert.equal(independentApplicationHref('tekamul-yolunda'), 'https://tek-mul-yolunda.pages.dev/');
+  assert.equal(independentSourceUrl('tekamul-yolunda'), undefined);
   assert.equal(independentApplicationHref('tekamul-yolunda-v4'), 'https://tekamul-yolunda.vercel.app/');
   assert.equal(independentApplicationHref('bilge-akademi'), 'https://bilge-akademi4.pages.dev/');
   assert.equal(independentApplicationHref('zeka-pro-ligi'), 'https://zeka-pro-ligim.pages.dev/');
@@ -581,7 +580,7 @@ test('the application panel snapshots source imports and ignores local records',
   assert.deepEqual(summarizeApplicationProgress('bilge-akademi', library).metrics, []);
 });
 
-test('independent library, quote, poetry and habit backups produce usable local records', async () => {
+test('independent library, quote and poetry backups produce usable local records', async () => {
   const { prepareExternalImport } = await import('../services/externalImports.ts');
   const parse = (id: string, data: object) => prepareExternalImport(EXISTING_APPS_LIST.find((app) => app.appId === id)!, JSON.stringify(data));
   const words = await parse('alinti-defterim', { dictionary: [{ id: 't', word: 'Söz', meaning: 'Kelam' }] });
@@ -599,11 +598,7 @@ test('independent library, quote, poetry and habit backups produce usable local 
   assert.equal(poetry.records[0].isFavorite, true);
   assert.equal((poetry.records[0].payload as { importedPercent: number }).importedPercent, 55);
   assert.equal((poetry.records[0].payload as { notes: string }).notes, 'Kendi notum');
-  const habits = await parse('tekamul-yolunda', {
-    version: 5, tasks: {}, dailyHabits: { '2026-11-14-quran': true, '2026-11-13-quran': true, '2026-11-15-quran': false },
-  });
-  const habit = habits.records.find((record) => record.entityType === 'habit')!;
-  assert.deepEqual((habit.payload as { completedDates: string[] }).completedDates, ['2026-11-13', '2026-11-14']);
+
 });
 
 test('source playlist, kitchen, video and prayer backup values drive the integrated views', async () => {

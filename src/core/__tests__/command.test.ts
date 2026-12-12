@@ -50,3 +50,12 @@ test('Eski öneriler işaretlerini koruyarak doğru içeriğe açılır', () => 
   assert.equal(fix('poem','Arşivdeki şiir','/modul/siir-deryasi?record=1').url,'/modul/siir-deryasi?record=1');
   assert.equal(new Set(commandGames.map(g=>g[1])).size,14);
 });
+
+test('Kaldırılan uygulama bağlantısı pasif olur; geçmiş işaretleri ve yeni Tekâmül bağlantısı kalır', () => {
+  const base = { id: 'ready-self-growth', title: 'Amel takibi', label: 'Muhasebe', done: true };
+  for (const url of ['https://tek-mul-yolunda.pages.dev/#amel', 'https://preview.tek-mul-yolunda.pages.dev/', '/modul/tekamul-yolunda/calisma']) {
+    assert.deepEqual(commandTaskLink({ ...base, url }), { ...base, url: '' });
+  }
+  const current = { ...base, id: 'ready-hatim', url: 'https://tekamul-yolunda.vercel.app/#progress' };
+  assert.deepEqual(commandTaskLink(current), current);
+});

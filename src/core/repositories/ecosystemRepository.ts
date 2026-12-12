@@ -36,6 +36,7 @@ import type {
 export const CURRENT_SCHEMA_VERSION = 3;
 
 export const LEGACY_REMOVED_MODULE_IDS = [
+  'tekamul-yolunda',
   'hatiralarim',
   'soy-agacim',
   'zeka-pro-ligi',

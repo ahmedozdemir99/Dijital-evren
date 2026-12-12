@@ -1,6 +1,6 @@
 import {
   BookHeart, BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
-  LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy, X,
+  LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Trophy, X,
 } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EXISTING_APPS_LIST } from '../core/registry/modules';
@@ -12,7 +12,6 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'sohbet-arsivi': { color: 'amber', icon: MessagesSquare },
   'siir-deryasi': { color: 'rose', icon: BookOpen },
   automusicpro: { color: 'violet', icon: Music2 },
-  'tekamul-yolunda': { color: 'green', icon: Sprout },
   'mihrap-ve-minber': { color: 'indigo', icon: GraduationCap },
   'namaz-yolculugum': { color: 'pink', icon: MoonStar },
   'bugun-ne-yesem': { color: 'orange', icon: CookingPot },
@@ -49,7 +48,6 @@ const localLogos = new Set([
   'oyun-kulubu',
   'siir-deryasi',
   'sohbet-arsivi',
-  'tekamul-yolunda',
   'yazili-asistani',
   'zeka-pro-ligi',
   'tekamul-yolunda-v4',
@@ -74,7 +72,7 @@ export function ApplicationLauncher() {
   return (
     <nav id="uygulamalar" aria-labelledby="applications-title" className="scroll-mt-24">
       <h1 id="applications-title" className="text-3xl font-semibold sm:text-4xl">Uygulamalar</h1>
-      <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 text-center sm:gap-y-7 min-[900px]:grid-cols-7">
+      <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 text-center sm:gap-y-7 min-[900px]:grid-cols-5">
         {applications.map(({ appId, name }) => {
           const { color, icon: Icon } = appearance[appId] ?? { color: 'blue', icon: BookOpen };
           return (
