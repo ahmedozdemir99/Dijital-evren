@@ -1,5 +1,5 @@
 import {
-  BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
+  BookHeart, BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
   LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Sprout, Trophy, X,
 } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
@@ -27,9 +27,10 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'carpim-adasi': { color: 'teal', icon: X },
   'konu-kartlari': { color: 'violet', icon: BookOpen },
   'hayal-defteri': { color: 'rose', icon: NotebookPen },
+  'tekamul-yolunda-v4': { color: 'emerald', icon: BookHeart },
 };
 
-// First-party app marks, served by this portal instead of 20 external hosts.
+// First-party app marks, served by this portal instead of 21 external hosts.
 const localLogos = new Set([
   'alinti-defterim',
   'automusicpro',
@@ -51,6 +52,7 @@ const localLogos = new Set([
   'tekamul-yolunda',
   'yazili-asistani',
   'zeka-pro-ligi',
+  'tekamul-yolunda-v4',
 ]);
 
 export const applications = [
@@ -65,6 +67,7 @@ export const applications = [
   { appId: 'carpim-adasi', name: 'Çarpım Adası' },
   { appId: 'konu-kartlari', name: 'Konu Kartları' },
   { appId: 'hayal-defteri', name: 'Hayal Defteri' },
+  { appId: 'tekamul-yolunda-v4', name: 'Tekâmül Yolunda' },
 ];
 
 export function ApplicationLauncher() {
