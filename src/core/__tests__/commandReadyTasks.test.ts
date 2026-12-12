@@ -14,3 +14,23 @@ test('Hazır görevler doğru uygulama bölümünü kullanır ve kapalı modül�
   assert.equal(options.find(t => t.id === 'ready-zikir')?.url, 'https://tekamul-yolunda.vercel.app/#zikir');
   assert.ok(!readyCommandTasks([], [], id => id !== 'tekamul-yolunda-v4').some(t => t.id === 'ready-hatim'));
 });
+
+test('Hazır görev seçicisi uygulamaya göre gerçekten farklı seçenekler gösterir', () => {
+  const all = () => true;
+  const tekamul = readyCommandTasks([poem], [], all, 'tekamul-yolunda-v4');
+  assert.deepEqual(tekamul.map(t => t.id), ['ready-hatim', 'ready-zikir', 'ready-prayer']);
+  const siir = readyCommandTasks([poem], [], all, 'siir-deryasi');
+  assert.deepEqual(siir.map(t => t.id), ['poem', 'ready-poetry-browse']);
+  assert.equal(siir[0].url, poem.url);
+  assert.deepEqual(readyCommandTasks([poem], [], id => id !== 'siir-deryasi', 'siir-deryasi'), []);
+  assert.equal(readyCommandTasks([], [], all, 'konu-kartlari')[0].url, 'https://konu-kartlari.vercel.app/#konu-arsivi');
+});
+
+test('Oyun Kulübü aynı oyun adresini günün oyunundan ayrı ikinci bir görev olarak önermez', () => {
+  const game = {id:'game', title:'Resfebe · Bir tur oyna', label:'Günün oyunu', url:'https://turnuva-satranc.vercel.app/?oyun=rebus', done:false};
+  const picks = () => true;
+  assert.equal(readyCommandTasks([game], [], picks, 'oyun-kulubu').filter(t => t.url === game.url).length, 1);
+  const remaining = readyCommandTasks([game], [game], picks, 'oyun-kulubu');
+  assert.ok(!remaining.some(t => t.url === game.url));
+  assert.ok(remaining.some(t => t.url === 'https://turnuva-satranc.vercel.app/?oyun=sudoku'));
+});

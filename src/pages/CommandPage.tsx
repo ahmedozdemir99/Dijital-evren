@@ -34,7 +34,7 @@ import { readTek, TEK_EVENT } from '../core/services/tekamul';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
-import { readyCommandTasks } from '../core/services/commandReadyTasks';
+import { hasReadyCommandApp, readyCommandTasks } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
 import { useTek } from '../core/services/tekamulLink';
@@ -66,6 +66,7 @@ export default function CommandPage() {
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
   const [restoreStatus, setRestoreStatus] = useState('');
+  const [readyApp, setReadyApp] = useState('');
   const [picked, setPicked] = useState<{day: string; id: string}>({day: '', id: ''});
   const [added, setAdded] = useState<{day: string; title: string}>({day: '', title: ''});
   const [addError, setAddError] = useState<{day: string; message: string}>({day: '', message: ''});
@@ -168,7 +169,9 @@ export default function CommandPage() {
       path('alinti-defterim'),
     ),
   ].filter((t) => !present(t) && enabled('alinti-defterim'));
-  const ready = readyCommandTasks([...suggestions, ...extras], items, enabled);
+  const readyApps = modules.filter((module) => hasReadyCommandApp(module.id));
+  const selectedApp = readyApps.some((module) => module.id === readyApp) ? readyApp : '';
+  const ready = readyCommandTasks([...suggestions, ...extras], items, enabled, selectedApp);
   const selectedReady = picked.day === day ? ready.find(task => task.id === picked.id) : undefined;
   function addTask(task: Task) {
     setAdded({day, title: ''});
@@ -426,15 +429,27 @@ export default function CommandPage() {
                 <Plus size={18} /> Ekle
               </button>
             </form>
-            {ready.length > 0 && (
-              <form className="cm-form" aria-label="Hazır görev ekleme" onSubmit={(e) => {
-                e.preventDefault();
-                if (selectedReady && addTask(selectedReady)) setPicked({day, id: ''});
-              }}>
-                <select className="!max-w-none min-w-0 flex-1" aria-label="Hazır görev seç"
+            {readyApps.length > 0 && (
+              <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2"
+                aria-label="Hazır görev ekleme" onSubmit={(e) => {
+                  e.preventDefault();
+                  if (selectedReady && addTask(selectedReady)) setPicked({day, id: ''});
+                }}>
+                <label className="col-span-2 grid min-w-0 gap-1">
+                  <span className="text-sm font-semibold">Hazır görevler · Uygulama</span>
+                  <select className="w-full min-w-0" aria-label="Hazır görev uygulaması"
+                    value={selectedApp} onChange={(e) => {
+                      setReadyApp(e.target.value);
+                      setPicked({day, id: ''});
+                    }}>
+                    <option value="">Tüm uygulamalar</option>
+                    {readyApps.map((module) => <option key={module.id} value={module.id}>{module.name}</option>)}
+                  </select>
+                </label>
+                <select className="w-full min-w-0" aria-label="Hazır görev seç" disabled={!ready.length}
                   value={selectedReady?.id ?? ''}
                   onChange={(e) => setPicked({day, id: e.target.value})}>
-                  <option value="">Hazır görev seç…</option>
+                  <option value="">{ready.length ? 'Hazır görev seç…' : 'Bu uygulamanın görevleri çetelede'}</option>
                   {ready.map((task) => <option key={task.id} value={task.id}>{task.label} · {task.title}</option>)}
                 </select>
                 <button type="submit" className="cm-soft disabled:opacity-50"
