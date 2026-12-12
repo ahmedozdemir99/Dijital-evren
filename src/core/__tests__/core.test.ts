@@ -523,7 +523,7 @@ test('original Mihrap Akademisi backup maps real lessons and preserves local edi
 
 test('application links use the verified independent publications', async () => {
   const { INDEPENDENT_APPLICATIONS, independentApplicationHref, independentSourceUrl } = await import('../../integrations/shared/liveApplications.ts');
-  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 11);
+  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 12);
   assert.equal(independentApplicationHref('dijital-kutuphanem'), 'https://dijital-k-t-phanem.ai.studio/');
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusicprofinal.pages.dev/');
   assert.equal(independentSourceUrl('tekamul-yolunda'), undefined);
@@ -540,6 +540,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('carpim-adasi'), 'https://carpmtable.vercel.app/');
   assert.equal(independentApplicationHref('konu-kartlari'), 'https://konu-kartlari.vercel.app/');
   assert.equal(independentApplicationHref('hayal-defteri'), 'https://hayal-defteri.vercel.app/');
+  assert.equal(independentApplicationHref('bizbize-riders'), 'https://bizbize-riders-pilot.vercel.app/');
   assert.equal(independentSourceUrl('zekalig'), undefined);
   assert.equal(independentSourceUrl('gelisim-bulteni'), undefined);
   for (const { appId } of EXISTING_APPS_LIST) {
