@@ -74,7 +74,7 @@ export function ApplicationLauncher() {
   return (
     <nav id="uygulamalar" aria-labelledby="applications-title" className="scroll-mt-24">
       <h1 id="applications-title" className="text-3xl font-semibold sm:text-4xl">Uygulamalar</h1>
-      <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 text-center sm:grid-cols-5 sm:gap-y-7">
+      <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 text-center sm:gap-y-7 min-[900px]:grid-cols-7">
         {applications.map(({ appId, name }) => {
           const { color, icon: Icon } = appearance[appId] ?? { color: 'blue', icon: BookOpen };
           return (
