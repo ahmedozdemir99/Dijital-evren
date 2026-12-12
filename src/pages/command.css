@@ -1,0 +1,395 @@
+.cm {
+  --paper: white;
+  --ink: #19283b;
+  --muted: #526478;
+  --line: #dde4ea;
+  --tint: #f1f5f8;
+  --accent: #835e25;
+  --mint: #117064;
+  color: var(--ink);
+  font-size: 14px;
+  container-type: inline-size;
+  line-height: 1.5;
+}
+.dark .cm {
+  --paper: #192432;
+  --ink: #f4f5f7;
+  --muted: #acbbcb;
+  --line: #304052;
+  --tint: #243447;
+  --accent: #e5c289;
+  --mint: #7ad5c2;
+}
+.cm header,
+.cm-line,
+.cm h2,
+.cm-form,
+.cm article,
+.cm-tag,
+.cm-add,
+.cm-foot,
+.cm button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cm header,
+.cm-line,
+.cm-foot {
+  justify-content: space-between;
+}
+.cm header {
+  background-size: cover;
+  background-position: center 48%;
+  border-radius: 20px;
+  color: white;
+  padding: clamp(20px, 4cqw, 52px);
+  min-height: 180px;
+}
+.cm header small {
+  font-size: 13px;
+  color: #ffe3ae;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cm h1 {
+  font-size: clamp(30px, 5cqw, 54px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 9px 0;
+}
+.cm header p {
+  color: #e6edf6;
+  font-size: 14px;
+}
+.cm-ring {
+  width: clamp(92px, 14cqw, 150px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  padding: 8px;
+}
+.cm-ring div {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #101d2cef;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #d5dfeb;
+}
+.cm-ring strong {
+  font-size: clamp(23px, 3.6cqw, 38px);
+  color: #ffdfa8;
+  line-height: 1.2;
+}
+.cm-box {
+  margin-top: 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: clamp(14px, 2cqw, 26px);
+  min-width: 0;
+}
+.cm-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.cm-cols > * {
+  min-width: 0;
+}
+.cm h2 {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cm h2 svg,
+.cm a:hover,
+.cm p button,
+.cm aside a,
+.cm-foot a {
+  color: var(--accent);
+}
+.cm svg {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.cm button {
+  cursor: pointer;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.cm button:hover {
+  color: var(--mint);
+}
+.cm button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.cm :is(select, input, textarea, .cm-soft, .cm-gold) {
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 11px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--tint);
+  border-radius: 9px;
+}
+.cm .cm-soft {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cm .cm-gold,
+.cm .cm-gold:hover,
+.cm-days button[aria-pressed='true'] {
+  background: #e8c689;
+  color: #142030;
+  border-color: transparent;
+  font-weight: 600;
+}
+.cm-week {
+  padding: 12px 16px;
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.cm-week .cm-line {
+  gap: 6px;
+}
+.cm-week .cm-line button {
+  min-height: 38px;
+}
+.cm-days {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cm-days button {
+  flex-direction: column;
+  gap: 1px;
+  color: var(--muted);
+  font-size: 12px;
+  border-radius: 11px;
+  padding: 6px 0;
+}
+.cm-days button:hover {
+  background: var(--tint);
+}
+.cm-days strong {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.cm p,
+.cm-foot,
+.cm aside a {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.cm-form {
+  margin: 18px 0 10px;
+  gap: 6px;
+}
+.cm-form input {
+  flex: 1;
+  width: 0;
+}
+.cm-form select {
+  max-width: 38%;
+}
+.cm article {
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+  padding: 18px 0;
+  gap: 14px;
+}
+.cm-body {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 15px;
+}
+.cm-tag {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.cm article:nth-of-type(2n) .cm-tag {
+  color: var(--mint);
+}
+.cm .cm-check {
+  border: 1.6px solid var(--muted);
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  flex: none;
+  margin-top: 4px;
+}
+.cm .finished .cm-check {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--paper);
+}
+.finished .cm-body > :is(a, span) {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.cm-tools {
+  display: flex;
+  color: var(--muted);
+}
+.cm-tools button {
+  width: 32px;
+  height: 34px;
+  border-radius: 8px;
+}
+.cm-tools button:hover {
+  background: var(--tint);
+}
+.cm-foot {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.cm textarea,
+.cm aside select {
+  width: 100%;
+  margin: 15px 0 5px;
+}
+.cm p button {
+  display: inline-flex;
+  gap: 5px;
+}
+.cm-stat,
+.cm aside p,
+.cm-book p {
+  margin: 14px 0 8px;
+}
+.cm-stat b {
+  color: var(--mint);
+}
+.cm progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 7px 0 0;
+  appearance: none;
+  border: none;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--tint);
+  accent-color: var(--mint);
+}
+.cm progress::-webkit-progress-bar {
+  background: var(--tint);
+}
+.cm progress::-webkit-progress-value {
+  background: var(--mint);
+  border-radius: 8px;
+}
+.cm-book form {
+  margin: 12px 0 0;
+}
+.cm-book select {
+  max-width: 53%;
+}
+.cm-add {
+  width: 100%;
+  justify-content: flex-start !important;
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cm-add b {
+  display: block;
+  color: var(--accent);
+  font-size: 12px;
+}
+@container (max-width:900px) {
+  .cm-week {
+    display: block;
+  }
+  .cm-week .cm-line {
+    margin-bottom: 7px;
+  }
+  .cm-tools {
+    flex-direction: column;
+  }
+  .cm-book .cm-form {
+    flex-wrap: wrap;
+  }
+  .cm-book .cm-form select {
+    max-width: 100%;
+  }
+}
+@container (max-width:730px) {
+  .cm-cols {
+    display: block;
+  }
+  .cm-form {
+    flex-wrap: wrap;
+  }
+  .cm-form input {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .cm-form select {
+    max-width: none;
+    flex: 1;
+  }
+  .cm article {
+    gap: 9px;
+    position: relative;
+  }
+  .cm-tools {
+    flex-direction: row;
+    position: absolute;
+    right: 0;
+    top: 10px;
+  }
+  .cm-tag {
+    padding-right: 92px;
+    min-height: 24px;
+  }
+  .cm header {
+    padding: 18px 14px;
+  }
+  .cm header p,
+  .cm header small {
+    font-size: 12px;
+  }
+  .cm-week {
+    padding: 10px;
+  }
+  .cm h2 {
+    font-size: 20px;
+  }
+  .cm h2 svg {
+    width: 19px;
+  }
+  .cm-book .cm-form input {
+    flex: 1;
+    min-width: 70px;
+  }
+  .cm-book .cm-form select {
+    flex-basis: 100%;
+  }
+  .cm .cm-soft {
+    padding: 8px;
+  }
+  .cm-week input {
+    max-width: 46%;
+  }
+}

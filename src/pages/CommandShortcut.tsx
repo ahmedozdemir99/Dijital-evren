@@ -1,0 +1,23 @@
+import { Link } from 'react-router-dom';
+import { ListChecks, ArrowRight } from 'lucide-react';
+import { localDateIso } from '../core/services/integrationService';
+export const key = 'evren.ajanda.v1';
+import { stats } from '../core/services/tally';
+export function CommandShortcut() {
+  const t = stats(
+    JSON.parse(localStorage.getItem(key) || '{}')[localDateIso()]?.items || [],
+  );
+  return (
+    <Link
+      to="/komuta"
+      className="flex items-center gap-3 rounded-2xl px-4 py-3 bg-[#203345] text-white hover:bg-[#294359]"
+    >
+      <ListChecks color="#ebc98c" />
+      <strong className="text-sm">Komuta Merkezi</strong>
+      <span className="ml-auto text-xs text-[#f3d79e]">
+        {t.n ? 'Bugün · ' + t.d + '/' + t.n + ' · %' + t.p : 'Günü planla'}
+      </span>
+      <ArrowRight size={17} />
+    </Link>
+  );
+}

@@ -1,3 +1,4 @@
+import { CommandShortcut } from './CommandShortcut';
 import { useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
@@ -21,6 +22,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-10">
+      <CommandShortcut />
       <ApplicationLauncher />
       {summaries.length > 0 && (
         <section aria-labelledby="progress-title" className="space-y-3 border-t border-current/10 pt-6">
