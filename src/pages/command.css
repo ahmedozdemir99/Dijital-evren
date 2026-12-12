@@ -405,3 +405,22 @@
 .cm .tek-opt{display:flex;gap:9px;align-items:center;margin:14px 0 6px}
 .cm .tek-opt input{width:17px;height:17px;flex:none;accent-color:var(--mint)}
 @container(max-width:720px){.cm .tek-grid{grid-template-columns:1fr}.cm .tek-tiles{grid-template-columns:repeat(3,1fr);gap:6px}}
+
+/* Compact labels keep all counter actions together on narrow phones. */
+.cm .tek-step-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(38px, 48px)) minmax(77px, 102px);
+  align-items: stretch;
+  gap: clamp(4px, 1.4vw, 7px);
+  margin-block-start: 8px;
+}
+.cm .tek-step-row .tek-step {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: .8125rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

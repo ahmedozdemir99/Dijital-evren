@@ -48,11 +48,13 @@ export function TekamulPanel({
   const friday = new Date(day + 'T12:00:00').getDay() === 5;
   const controls = (slot: number, name: string, count: number) =>
     day === today && online ? (
-      <div className="flex gap-2 mt-2 flex-wrap">
+      <div className="tek-step-row" role="group" aria-label={name + ' sayaç düğmeleri'}>
         {[-1, 1, 10, REPEATS_PER_ROUND].map((n) => (
           <button
             key={n}
-            className="cm-soft min-w-11 min-h-11"
+            type="button"
+            className="cm-soft tek-step"
+            title={n === REPEATS_PER_ROUND ? '1 tam tesbih = 100 tekrar' : undefined}
             disabled={saving || (n < 0 && count <= 0)}
             aria-label={
               name + (n === REPEATS_PER_ROUND ? ' 1 tam tesbih (100 tekrar) artır' : n > 0 ? ' ' + n + ' tekrar artır' : ' 1 tekrar azalt')
@@ -68,7 +70,7 @@ export function TekamulPanel({
               } finally { setSaving(false); }
             }}
           >
-            {n === REPEATS_PER_ROUND ? '+1 tam tesbih' : n > 0 ? '+' + n + ' tekrar' : '−1 tekrar'}
+            {n === REPEATS_PER_ROUND ? '+1 tesbih' : n > 0 ? '+' + n : '−1'}
           </button>
         ))}
       </div>
