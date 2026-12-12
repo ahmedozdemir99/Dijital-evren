@@ -38,6 +38,7 @@ import { hasReadyCommandApp, readyCommandTasks } from '../core/services/commandR
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
 import { KulliyatProgressPanel } from './KulliyatProgressPanel';
+import { RidersUpcomingPanel } from './RidersUpcomingPanel';
 import { useTek } from '../core/services/tekamulLink';
 import { counted } from '../core/services/tekamul';
 import './command.css';
@@ -390,6 +391,7 @@ export default function CommandPage() {
           </div>
         ))}
       </section>
+      <RidersUpcomingPanel />
       <KulliyatProgressPanel today={today} />
       <TekamulPanel data={tek[day]} day={day} today={today}/>
       <fieldset className="cm-cols">
