@@ -6,6 +6,9 @@ import {
   moveDay, readJournal, serializeJournal, type DayLog, type Journal, type Kind, type Plan,
 } from '../core/services/gunce';
 
+import { dailyEsma, esmaSource } from '../core/services/gunceEsma';
+import { libraryForDay, mergeReading, readLibraryFile } from '../core/services/gunceLibrary';
+
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-black/15 px-3 text-sm font-semibold hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/20 dark:hover:bg-white/10';
 const primary = button + ' !border-[#B49768] !bg-[#E8CF9E] !text-[#282016] hover:!bg-[#F0DBB3]';
 const field = 'min-h-11 w-full min-w-0 rounded-lg border border-black/20 bg-transparent px-3 text-sm dark:border-white/25';
@@ -16,7 +19,7 @@ const planInfo: Record<Kind, {title:string; item:string; count:string; empty:str
   tesbih: {title:'Tesbihler', item:'Tesbih adı', count:'adet', empty:'Günlük tesbihini ve hedef adedini ekle.'},
   kitap: {title:'Kitaplar', item:'Kitap adı', count:'sayfa', empty:'Okumakta olduğun kitapları ekle. Sayfa sayısını her gün ayrı kaydet.'},
 };
-type Check = 'poem' | 'game' | 'growth';
+type Check = keyof DayLog['checks'];
 const load = () => {
   try {
     const raw = localStorage.getItem(GUNCE_KEY);
@@ -55,6 +58,9 @@ export function GuncePage() {
   const [title, setTitle] = useState('');
   const [goal, setGoal] = useState('');
   const file = useRef<HTMLInputElement>(null);
+  const libraryFile = useRef<HTMLInputElement>(null);
+  const [libraryBusy,setLibraryBusy]=useState(false);
+  const [libraryStatus,setLibraryStatus]=useState('');
   useEffect(() => {
     const tick = () => {
       const now = gunceToday();
@@ -68,6 +74,8 @@ export function GuncePage() {
   const log = journal.days[day] ?? emptyDay();
   const current = day === today;
   const game = gunceGame(day);
+  const esma = dailyEsma(day);
+  const reading=libraryForDay(journal.library,day,today);
   const hatim = journalHatim(journal, day);
   const dayPlans = journal.plans.filter(p => current ? !p.archived || Object.hasOwn(log.values,p.id) : Object.hasOwn(log.values,p.id));
   const pages = journal.plans.filter(p=>p.kind==='kitap').reduce((sum,p)=>sum+(log.values[p.id] ?? 0),0);
@@ -111,6 +119,14 @@ export function GuncePage() {
       const incoming=readJournal(await selected.text());
       save(base=>mergeJournal(base,incoming),'Yedek birleştirildi. Mevcut kayıtlar korundu.');
     } catch(e) {setFailure(e instanceof Error ? e.message : 'Yedek açılamadı.');}
+  };
+  const importLibrary = async (selected:File) => {
+    setLibraryBusy(true);setLibraryStatus('');
+    try {
+      const reading=await readLibraryFile(selected);
+      if(save(base=>({...base,library:mergeReading(base.library,reading)}))) setLibraryStatus('Kütüphanem kayıtları güncellendi.');
+    } catch(e) {setFailure(e instanceof Error ? e.message : 'Kütüphanem yedeği okunamadı.');}
+    finally{setLibraryBusy(false);}
   };
   const check = (key:Check, name:string) => <button type="button" className={button} aria-pressed={!!log.checks[key]} onClick={()=>toggle(key)}>{log.checks[key] ? <><CircleCheck size={16} aria-hidden="true"/> {name} · Geri al</> : name}</button>;
   const renderPlans = (type:Kind) => {
@@ -163,14 +179,44 @@ export function GuncePage() {
     </div>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       <Card title={planInfo.ezber.title} icon={<BookOpen size={19} aria-hidden="true"/>}>
-        <a className={link} href={app('namaz-yolculugum')+'#ezbere-devam'}>Kaldığım ezbere devam et</a>
-        {renderPlans('ezber')}
+        <p className={note}>Mihrap ve Minber · Ezber Rotası</p>
+        <a className={link} href={app('mihrap-ve-minber')+'?ders=ezber'}>Mihrap ve Minber’de ezbere devam et</a>
+        <div>{check('mihrap','Ezberimi çalıştım')}</div>
+        <details className="mt-3 space-y-2"><summary className="cursor-pointer text-sm font-semibold">Kendi ezber planım</summary>{renderPlans('ezber')}</details>
       </Card>
-      <Card title={planInfo.tesbih.title} icon={<CircleCheck size={19} aria-hidden="true"/>}>{renderPlans('tesbih')}</Card>
-      <Card title={planInfo.kitap.title} icon={<BookOpen size={19} aria-hidden="true"/>}>
-        <p className="mb-1 font-semibold" aria-live="polite">Bu gün okunan: {pages} sayfa</p>
-        <a className={link} href={app('dijital-kutuphanem')+'?tab=today'}>Kütüphanem’in Bugün ekranını aç</a>
-        {renderPlans('kitap')}
+      <Card title="Günün iki esması" icon={<CircleCheck size={19} aria-hidden="true"/>}>
+        <ol className="grid gap-2">
+          {esma.map((name,i)=> <li key={name} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-black/10 px-3 py-2 dark:border-white/10">
+            <strong>{name}</strong>{check(i===0?'esma1':'esma2','Çektim')}
+          </li>)}
+        </ol>
+        <div className="flex flex-wrap gap-x-4">
+          <a className={link} href={app('tekamul-yolunda')}>Tekâmül Yolunda · Vird ve amel</a>
+          <a className={link} href={esmaSource} target="_blank" rel="noreferrer">Esma kaynağı</a>
+        </div>
+        <details className="mt-1 space-y-2"><summary className="cursor-pointer text-sm font-semibold">Kendi tesbih sayacım</summary>{renderPlans('tesbih')}</details>
+      </Card>
+      <Card title="Dijital Kütüphanem" icon={<BookOpen size={19} aria-hidden="true"/>}>
+        {journal.library && <>
+          <p className="font-semibold" aria-live="polite">Kütüphanem’de okunan: {reading.total} sayfa</p>
+          {reading.books.length>0?<ul className="my-2 grid gap-2">
+            {reading.books.map(b=><li key={b.id} className="min-w-0 rounded-xl border border-black/10 p-2 [overflow-wrap:anywhere] dark:border-white/10">
+              <strong>{b.title}</strong><p className={note}>{current && b.page>0 ? b.page+'. sayfada · ' : ''}Bu gün {b.dailyPages} sayfa</p>
+            </li>)}
+          </ul>:<p className={note}>Seçili günde okuma kaydı yok.</p>}
+          <p className={note}>Son aktarım: {new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}).format(new Date(journal.library.importedAt))}</p>
+        </>}
+        {!journal.library&&<p className={note}>Aktif kitaplarını ve okuduğun sayfaları Kütüphanem yedeğinden al.</p>}
+        <a className={link} href={app('dijital-kutuphanem')+'?tab=today'}>Kütüphanem’de okumaya devam et</a>
+        <div className="space-y-2">
+          <button type="button" className={button} disabled={libraryBusy} onClick={()=>libraryFile.current?.click()}>{libraryBusy?'Yedek okunuyor…':'Kütüphanem yedeğinden güncelle'}</button>
+          <input ref={libraryFile} type="file" accept=".zip,.json,application/zip,application/json" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f) void importLibrary(f);}}/>
+          <p className={note} role="status">{libraryStatus}</p>
+          <details><summary className="cursor-pointer text-sm font-semibold">Yedeği nereden alırım?</summary>
+            <p className={'mt-2 '+note}>Dijital Kütüphanem → Profil → Yedekleme ve Geri Yükleme → Tam Yedek İndir (.ZIP). Günce yalnızca kitap ve okuma kayıtlarını alır, dosyalar yüklenmez. Yeni okumaları görmek için yeniden aktar.</p>
+          </details>
+        </div>
+        <details className="mt-3 space-y-2"><summary className="cursor-pointer text-sm font-semibold">Günce’ye elle yazdığım kitaplar{pages?' · '+pages+' sayfa':''}</summary>{renderPlans('kitap')}</details>
       </Card>
       <Card title="Hatim ilerlemesi" icon={<MoonStar size={19} aria-hidden="true"/>}>
         <p className="font-semibold" aria-live="polite">{hatim===undefined?'Henüz cüz kaydı yok.':hatim+' / 30 cüz · %'+Math.round(hatim*100/30)}</p>
@@ -195,7 +241,7 @@ export function GuncePage() {
     </div>
     <details className="rounded-2xl border border-black/10 p-4 dark:border-white/10">
       <summary className="cursor-pointer font-semibold">Günce yedeği</summary>
-      <p className={'my-3 '+note}>Günce kayıtları bu tarayıcıda kalır. Kitap sayfaları, cüz sayısı ve işaretler diğer uygulamalardan otomatik alınmaz. Cihaz değiştirirken Günce yedeğini kullan.</p>
+      <p className={'my-3 '+note}>Günce kayıtları bu tarayıcıda kalır. Kütüphanem kayıtları yalnızca yedek aktardığında güncellenir. Cüz ve Günce işaretleri bu ekranda kaydedilir. Cihaz değiştirirken Günce yedeğini kullan.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={exportBackup}>Günce yedeğini indir</button>
         <button type="button" className={button} onClick={()=>file.current?.click()}>Yedeği birleştir</button>

@@ -1,8 +1,9 @@
+import { mergeReading, safeLibrary, type LibraryReading } from './gunceLibrary';
 export const GUNCE_KEY = 'evrenim.gunce.v1';
 export type Kind = 'ezber' | 'tesbih' | 'kitap';
 export type Plan = { id: string; kind: Kind; title: string; goal: number; archived?: boolean };
-export type DayLog = { values: Record<string, number>; checks: Partial<Record<'poem' | 'game' | 'growth', boolean>>; hatim?: number };
-export type Journal = { plans: Plan[]; days: Record<string, DayLog> };
+export type DayLog = { values: Record<string, number>; checks: Partial<Record<'poem' | 'game' | 'growth' | 'esma1' | 'esma2' | 'mihrap', boolean>>; hatim?: number };
+export type Journal = { plans: Plan[]; days: Record<string, DayLog>; library?: LibraryReading };
 
 const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
 export function gunceToday(date = new Date()) {
@@ -66,7 +67,7 @@ export function readJournal(raw: string): Journal {
       values[key] = value;
     }
     const checks: DayLog['checks'] = {};
-    for (const k of ['poem','game','growth'] as const) {
+    for (const k of ['poem','game','growth','esma1','esma2','mihrap'] as const) {
       if (row.checks[k] === undefined) continue;
       if (typeof row.checks[k] !== 'boolean') throw Error('Geçersiz işaret.');
       checks[k] = row.checks[k];
@@ -74,7 +75,7 @@ export function readJournal(raw: string): Journal {
     if (row.hatim !== undefined && !isNumber(row.hatim, 30)) throw Error('Hatim 0–30 cüz aralığında olmalı.');
     days[date] = {values, checks, ...(row.hatim !== undefined ? {hatim:row.hatim} : {})};
   }
-  return {plans, days};
+  return {plans, days, ...(input.library!==undefined ? {library:safeLibrary(input.library)} : {})};
 }
 export const serializeJournal = (journal: Journal) => JSON.stringify({type:'evrenim-gunce', version:1, ...journal});
 export function mergeJournal(current: Journal, backup: Journal): Journal {
@@ -84,5 +85,5 @@ export function mergeJournal(current: Journal, backup: Journal): Journal {
     const old = days[key] ?? emptyDay();
     days[key] = {...old,...row, values:{...old.values,...row.values}, checks:{...old.checks,...row.checks}};
   }
-  return readJournal(serializeJournal({plans:[...current.plans,...backup.plans.filter(p=>!ids.has(p.id))], days}));
+  return readJournal(serializeJournal({plans:[...current.plans,...backup.plans.filter(p=>!ids.has(p.id))], days, library:mergeReading(backup.library,current.library)}));
 }

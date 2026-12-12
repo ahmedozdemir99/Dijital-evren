@@ -25,3 +25,27 @@ test('backup does not replace existing records and rejects malformed values',()=
   assert.throws(()=>readJournal(serializeJournal({...emptyJournal(),days:{'2026-02-29':emptyDay()}})));
   assert.throws(()=>readJournal(serializeJournal({...emptyJournal(),days:{'2026-12-12':{...emptyDay(),hatim:31}}})));
 });
+
+test('two distinct esma rotate at the daily boundary',async()=>{
+  const {dailyEsma}=await import('../services/gunceEsma');
+  assert.deepEqual(dailyEsma('2026-12-12'),['Allah','Er-Rahmân']);
+  assert.deepEqual(dailyEsma('2026-12-13'),['Er-Rahîm','El-Melik']);
+  const values=new Set<string>();
+  for(let i=0;i<50;i++){const a=dailyEsma(moveDay('2026-12-12',i));assert.notEqual(...a);a.forEach(x=>values.add(x));}
+  assert.equal(values.size,99);
+});
+
+test('reading imports deduplicate sessions, keep track of İstanbul day, and retain only reading data',async()=>{
+  const {libraryFromBackup,mergeReading,libraryForDay,readLibraryFile}=await import('../services/gunceLibrary');
+  const content={version:'1.0.0', userBooks:[{id:'b-1',title:'Bir kitap',currentPage:124,totalPages:200,status:'reading',userNotes:'private note'}],
+    readingSessions:[{id:'r-1',bookId:'b-1',bookTitle:'Bir kitap',date:'2026-12-11',createdAt:'2026-12-11T22:30:00Z',pagesRead:12}],
+    quotations:[{text:'not copied'}],userProfile:{email:'not copied'},};
+  const a=await readLibraryFile(new Blob([JSON.stringify(content)]));
+  const b=libraryFromBackup(JSON.stringify(content));
+  assert.equal(libraryForDay(mergeReading(a,b),'2026-12-12','2026-12-12').total,12);
+  assert.equal(libraryForDay(a,'2026-12-12','2026-12-12').books[0].page,124);
+  assert.equal(libraryForDay(a,'2026-12-11','2026-12-12').total,0);
+  assert.ok(!JSON.stringify(a).includes('private note'));
+  assert.ok(!JSON.stringify(a).includes('not copied'));
+  assert.throws(()=>libraryFromBackup(JSON.stringify({version:'1.0.0'})));
+});
