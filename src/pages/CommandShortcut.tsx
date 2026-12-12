@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { ListChecks, ArrowRight } from 'lucide-react';
 import { localDateIso } from '../core/services/integrationService';
 export const key = 'evren.ajanda.v1';
-import { stats } from '../core/services/tally';
+import { stats, activeTasks } from '../core/services/tally';
 export function CommandShortcut() {
   const t = stats(
-    JSON.parse(localStorage.getItem(key) || '{}')[localDateIso()]?.items || [],
+    activeTasks<{ id: string; done: boolean }>(
+      JSON.parse(localStorage.getItem(key) || '{}')[localDateIso()]?.items || [],
+    ),
   );
   return (
     <Link

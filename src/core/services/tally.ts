@@ -15,3 +15,9 @@ export function lastPage(
     ? next
     : null;
 }
+
+const retiredTasks = new Set(['word', 'idea', 'cards', 'lesson', 'dream']);
+
+export function activeTasks<T extends { id: string }>(items: T[]): T[] {
+  return items.filter((item) => !retiredTasks.has(item.id));
+}

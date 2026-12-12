@@ -12,7 +12,6 @@ import {
   Moon,
   ArrowUpRight,
   Trash2,
-  NotebookPen,
   ListChecks,
   RefreshCw,
   PenLine,
@@ -30,7 +29,7 @@ import {
   getRecordRoute,
 } from '../core/services/integrationService';
 import { key } from './CommandShortcut';
-import { stats, lastPage } from '../core/services/tally';
+import { stats, lastPage, activeTasks } from '../core/services/tally';
 import { talks } from './talks';
 import './command.css';
 
@@ -44,7 +43,11 @@ type Task = {
   pages?: number;
 };
 type Log = Record<string, { items: Task[]; note: string; excluded?: string[] }>;
-const read = (): Log => JSON.parse(localStorage.getItem(key) || '{}');
+function read(): Log {
+  const log: Log = JSON.parse(localStorage.getItem(key) || '{}');
+  for (const entry of Object.values(log)) entry.items = activeTasks(entry.items);
+  return log;
+}
 const shelf = 'dijital-kutuphanem';
 const make = (id: string, label: string, title: string, url = ''): Task => ({
   id,
@@ -236,40 +239,10 @@ export default function CommandPage() {
     .map((e) => make(e.id, e.moduleName, e.title, e.route));
   const extras = [
     make(
-      'word',
-      'Günün kelimesi',
-      'Yeni bir kelimeyi örnek cümlesiyle kaydet',
-      path('alinti-defterim'),
-    ),
-    make(
-      'idea',
-      'Günün düşüncesi',
-      'Bugün fikrini değiştiren bir şeyi yaz',
-      path('tekamul-yolunda'),
-    ),
-    make(
       'quote',
       'Günün alıntısı',
       'Okuduğun kitaptan bir cümle seç',
       path('alinti-defterim'),
-    ),
-    make(
-      'cards',
-      'Günün tekrarı',
-      'Beş konu kartını gözden geçir',
-      path('konu-kartlari'),
-    ),
-    make(
-      'dream',
-      'Günün hayali',
-      'Bir fikrini çiz veya anlat',
-      path('hayal-defteri'),
-    ),
-    make(
-      'lesson',
-      'Günün dersi',
-      'Bir konuyu seçip tekrar et',
-      path('bilge-akademi'),
     ),
   ].filter((t) => !present(t));
   const [report, describe] = useState('');
@@ -712,24 +685,6 @@ export default function CommandPage() {
               <p role="status">{report}</p>
             </details>
           </section>
-          <section className="cm-box">
-            <h2>
-              <NotebookPen /> Günce
-            </h2>
-            <textarea
-              aria-label="Günce"
-              rows={4}
-              placeholder="Bugün ne öğrendim? Yarın nereden devam edeceğim?"
-              value={note}
-              onChange={(e) => save(items, e.target.value)}
-            />
-            <p>
-              Çetele ve günce bu tarayıcıda otomatik kaydedilir.{' '}
-              <button onClick={download}>
-                <Download size={14} /> Tüm günleri indir
-              </button>
-            </p>
-          </section>
         </div>
         <aside>
           <section className="cm-box">
@@ -754,6 +709,11 @@ export default function CommandPage() {
               Her madde bir puan. Yüzde, işaretlenen madde sayısının toplam
               madde sayısına oranıdır.
             </p>
+            <p className="mt-3">
+              <button onClick={download}>
+                <Download size={14} /> Tüm günleri indir
+              </button>
+            </p>
           </section>
           {!!suggestions.length && (
             <section className="cm-box">
@@ -773,12 +733,14 @@ export default function CommandPage() {
               <p>Çeteleye eklenecek başka kayıt yok.</p>
             )}
           </section>
-          <section className="cm-box">
-            <h2>
-              <Plus /> Planı genişlet
-            </h2>
-            {extras.map(addRow)}
-          </section>
+          {extras.length > 0 && (
+            <section className="cm-box">
+              <h2>
+                <Plus /> Planı genişlet
+              </h2>
+              {extras.map(addRow)}
+            </section>
+          )}
         </aside>
       </fieldset>
     </div>

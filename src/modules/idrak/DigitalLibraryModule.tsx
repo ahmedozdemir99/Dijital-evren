@@ -1,4 +1,3 @@
-import { IndependentApplicationLink } from '../../integrations/shared/IndependentApplicationLink';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -26,7 +25,7 @@ const STATUS_LABELS: Record<BookStatus, string> = {
 export function DigitalLibraryModule() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
-    books,
+    books: allBooks,
     quotes,
     knowledgeNodes,
     entityRelations,
@@ -37,6 +36,7 @@ export function DigitalLibraryModule() {
     addQuote,
     linkQuoteToConcept,
   } = useAppStore();
+  const books = useMemo(() => allBooks.filter((book) => !book.isDemo), [allBooks]);
 
   useEffect(() => {
     recordModuleOpen('dijital-kutuphanem');
@@ -191,8 +191,7 @@ export function DigitalLibraryModule() {
           <h1 className="text-3xl font-semibold text-[#141923] dark:text-[#F1F3F5] mt-0.5">
             Dijital Kütüphanem
           </h1>
-          <Link to="/modul/dijital-kutuphanem/calisma" className="inline-flex min-h-11 items-center text-sm underline">Çalışma defteri</Link>
-          <IndependentApplicationLink appId="dijital-kutuphanem" className="ml-3 inline-flex min-h-11 items-center text-sm underline">Ayrı sekmede aç</IndependentApplicationLink>
+
           <p className="text-sm text-[#546070] dark:text-[#9BA7B6] mt-1">
             Merkezi kitap arşivi, okuma ilerlemesi ve Alıntı Defterim bağlantıları.
           </p>
@@ -444,7 +443,6 @@ export function DigitalLibraryModule() {
                       <div className="min-w-0">
                         <p className="text-xs text-[#546070] dark:text-[#9BA7B6]">
                           {STATUS_LABELS[book.status]} · {book.category}
-                          {book.isDemo ? ' · Demo' : ''}
                         </p>
                         <h3 className="text-lg font-semibold text-[#141923] dark:text-[#F1F3F5] truncate mt-0.5">
                           {book.title}
@@ -477,7 +475,6 @@ export function DigitalLibraryModule() {
                     <p className="text-xs text-[#546070] dark:text-[#9BA7B6]">
                       {selectedBook.category}
                       {selectedBook.publishYear ? ` · ${selectedBook.publishYear}` : ''}
-                      {selectedBook.isDemo ? ' · Demo Kayıt' : ''}
                     </p>
                     <h2 className="text-2xl font-semibold text-[#141923] dark:text-[#F1F3F5] mt-1">
                       {selectedBook.title}
