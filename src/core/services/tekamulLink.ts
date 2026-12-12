@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { localDateIso } from './integrationService';
 import {
   TEK_ORIGIN,
@@ -11,43 +11,71 @@ import {
 const peers = new Set<Window>();
 let tab: Window | null = null;
 let embedded: Window | null = null;
-let live: Window | null = null;
-let last = 0;
+const seen = new Map<Window, number>();
+const lifetime = 15000;
 const event = 'tekamul-link-state';
+type BridgeState = 'checking' | 'permission' | 'visit' | 'blocked' | 'unsupported';
+let state: BridgeState = 'checking';
+const connected = (peer: Window | null): peer is Window =>
+  Boolean(peer && !peer.closed && Date.now() - (seen.get(peer) ?? 0) < lifetime);
 function active() {
-  return live &&
-    !live.closed &&
-    (live !== embedded || Date.now() - last < 12000)
-    ? live
-    : null;
+  if (connected(embedded)) return embedded;
+  for (const peer of seen.keys()) {
+    if (connected(peer)) return peer;
+    seen.delete(peer);
+  }
+  return null;
 }
 function touch(w: Window) {
-  last = Date.now();
-  if (w !== embedded || !live || live.closed) live = w;
+  seen.set(w, Date.now());
   window.dispatchEvent(new Event(event));
 }
+const request = (peer: Window | null) => {
+  if (peer && !peer.closed) peer.postMessage({ type: 'evren.read.v1' }, TEK_ORIGIN);
+};
 export function useConnection() {
-  const [online, set] = useState(() => !!active());
+  const host = useRef<HTMLDivElement>(null);
+  const [connection, set] = useState(() => ({ online: !!active(), state }));
   useEffect(() => {
-    const update = () => set(!!active());
+    const update = () => set({ online: !!active(), state });
+    const refresh = () => {
+      request(embedded);
+      for (const peer of peers) {
+        if (peer.closed) peers.delete(peer);
+        else request(peer);
+      }
+      update();
+    };
+    state = 'checking';
     window.addEventListener(event, update);
-    const timer = setInterval(update, 1500);
+    const timer = setInterval(update, 1200);
+    const reconnect = setInterval(() => { if (!active()) refresh(); }, 4500);
+    const visibility = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', visibility);
     const frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.title = 'Tekâmül sayaç bağlantısı';
-    frame.src = TEK_ORIGIN + '/sync.html';
-    document.body.appendChild(frame);
+    frame.title = 'Tekâmül sayaç eşitleme izni';
+    frame.className = 'block w-full h-20 border-0';
+    frame.setAttribute('allow', 'storage-access');
+    frame.src = TEK_ORIGIN + '/sync.html?v=2';
+    frame.addEventListener('load', refresh);
+    host.current?.appendChild(frame);
     embedded = frame.contentWindow;
     update();
     return () => {
-      if (live === embedded) live = null;
+      if (embedded) seen.delete(embedded);
       embedded = null;
       frame.remove();
       clearInterval(timer);
+      clearInterval(reconnect);
       window.removeEventListener(event, update);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      document.removeEventListener('visibilitychange', visibility);
     };
   }, []);
-  return online;
+  return { ...connection, host };
 }
 export function stepTek(
   day: string,
@@ -66,7 +94,7 @@ export function stepTek(
 
 export function openTek(section = 'today') {
   const url = TEK_ORIGIN + '/#' + section;
-  if (tab && !tab.closed && active()===tab) {
+  if (tab && !tab.closed) {
     tab.postMessage({ type: 'evren.read.v1', section }, TEK_ORIGIN);
     tab.focus();
     return true;
@@ -78,8 +106,6 @@ export function openTek(section = 'today') {
 }
 export function installTek() {
   if (window.location.origin !== 'https://dijital-evren.pages.dev') return;
-  const request = (peer: Window) =>
-    peer.postMessage({ type: 'evren.read.v1' }, TEK_ORIGIN);
   window.addEventListener('message', (e) => {
     if (e.origin !== TEK_ORIGIN || !e.source) return;
     const peer = e.source as Window;
@@ -89,12 +115,23 @@ export function installTek() {
       peers.add(peer);
       tab = peer;
     }
+    if (e.data?.type === 'tekamul.storage.v1' && peer === embedded) {
+      if (e.data.state === 'write-error') {
+        window.dispatchEvent(new Event('tekamul-storage-error'));
+        return;
+      }
+      if (['permission','visit','blocked','unsupported'].includes(e.data.state)) {
+        state = e.data.state as BridgeState;
+        window.dispatchEvent(new Event(event));
+      }
+      return;
+    }
     if (e.data?.type === 'tekamul.alive.v1') {
-      if (peer === live || (peer===embedded && live?.closed)) touch(peer);
+      if (seen.has(peer)) touch(peer);
       return;
     }
     if (e.data?.type === 'tekamul.ready.v1') {
-      if (peer === live)
+      if (connected(peer))
         peer.postMessage({ type: 'evren.read.v1', ping: true }, TEK_ORIGIN);
       else if (peer !== embedded) request(peer);
       return;

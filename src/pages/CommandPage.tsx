@@ -26,12 +26,12 @@ import { independentApplicationHref as path } from '../integrations/shared/liveA
 import {
   localDateIso as iso,
   buildCalendarEvents,
-  getRecordRoute,
 } from '../core/services/integrationService';
 import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
 import { readTek, TEK_EVENT } from '../core/services/tekamul';
+import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
 import { talks } from './talks';
@@ -68,6 +68,7 @@ export default function CommandPage() {
   const [today, clock] = useState(() => iso()),
     [day, setDay] = useState(() => iso()),
     [log, setLog] = useState(read);
+  const [poemToday, setPoemToday] = useState(istanbulDay);
   const [text, write] = useState(''),
     [mod, choose] = useState(''),
     [filter, show] = useState(false),
@@ -77,41 +78,26 @@ export default function CommandPage() {
   const modules = applications
     .map((m) => ({ id: m.appId, name: m.name }))
     .filter((m) => enabled(m.id));
-  const records = moduleRecords.filter(
-    (r) => !r.isArchived && r.privacyDomain === 'genel' && enabled(r.moduleId),
-  );
+  const poemEnabled = enabled('siir-deryasi');
+  const poem = useCommandDailyPoem(day === today ? poemToday : day, poemToday, poemEnabled);
+  const syncPoem = (task: Task) => commandPoemTask(task, day, today, poem);
   const num = Math.floor(Date.parse(day) / 86400000) + 1000000;
   function defaults(offset = 0) {
     const pick = <T,>(list: T[]) =>
       list[(((num + offset) % list.length) + list.length) % list.length];
     const [title, url] = pick(talks), [game, gameRoute] = pick([...games]);
-    const pool = records
-      .filter((r) => r.entityType === 'poem' && !r.isDemo)
-      .sort((a, b) => a.id.localeCompare(b.id));
-    const poem = pool.length ? pick(pool) : undefined;
     const tasks = [
       make('talk', 'Günün sohbeti', title, url),
       make('memory', 'Günün ezberi', commandMemoryTitle, commandMemory),
       make('game', 'Günün oyunu', game + ' · Bir tur oyna', path('oyun-kulubu') + gameRoute),
     ];
-    if (enabled('siir-deryasi'))
-      tasks.splice(
-        1,
-        0,
-        poem
-          ? make(
-              'poem',
-              'Günün şiiri',
-              poem.title + (poem.subtitle ? ' · ' + poem.subtitle : ''),
-              getRecordRoute('siir-deryasi', poem.id),
-            )
-          : make('poem', 'Günün şiiri', commandPoemTitle, commandPoem),
-      );
+    if (poemEnabled)
+      tasks.splice(1, 0, make('poem', 'Günün şiiri', commandPoemTitle, commandPoem));
     return tasks;
   }
   const entry = log[day] || { items: [], note: '' };
   const { items: savedItems, note } = entry;
-  const items = savedItems.map(commandTaskLink);
+  const items = savedItems.map(commandTaskLink).map(syncPoem);
   function save(list: Task[], memo = note) {
     const current = read();
     const all = { ...current, [day]: { ...current[day], items: list, note: memo } };
@@ -125,16 +111,21 @@ export default function CommandPage() {
   }
   useEffect(() => {
     const refresh = () => setLog(read());
-    const timer = setInterval(() => {
+    const refreshDay = () => {
       const now = iso();
+      setPoemToday(istanbulDay());
       if (today !== now) {
         clock(now);
         setDay((d) => (d === today ? now : d));
       }
-    }, 15000);
+    };
+    const timer = setInterval(refreshDay, 15000);
+    const onVisible = () => { if (!document.hidden) refreshDay(); };
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('storage', refresh);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('storage', refresh);
     };
   }, [today]);
@@ -153,7 +144,7 @@ export default function CommandPage() {
     ['Tüm zamanlar', days],
   ] as const;
   const present = (t: Task) => items.some((x) => x.id === t.id);
-  const suggestions = defaults().filter((t) => !present(t));
+  const suggestions = defaults().filter((t) => !present(t)).map(syncPoem);
   const events = buildCalendarEvents({
     books: books.filter((b) => !b.isDemo),
     moduleRecords: moduleRecords.filter((r) => !r.isDemo),
@@ -184,7 +175,7 @@ export default function CommandPage() {
         return;
       }
     }
-    warn('Başka şiir seçmek için Şiir Deryası’na yeni bir şiir ekle.');
+    warn('Bu öneri için başka seçenek yok.');
   }
   function download() {
     const a = document.createElement('a');
@@ -460,7 +451,7 @@ export default function CommandPage() {
                       )}
                     </div>
                     <div className="cm-tools">
-                      {t.id in icons && !t.done && t.id !== 'memory' && (t.id !== 'poem' || t.url !== commandPoem) && (
+                      {t.id in icons && !t.done && t.id !== 'memory' && t.id !== 'poem' && (
                         <button
                           title="Öneriyi değiştir"
                           onClick={() => swap(t)}
@@ -468,7 +459,7 @@ export default function CommandPage() {
                           <RefreshCw size={15} />
                         </button>
                       )}
-                      <button
+                      {t.id !== 'poem' && <button
                         title="Görevi düzenle"
                         onClick={() => {
                           const title = prompt('Görev metni', t.title);
@@ -476,7 +467,7 @@ export default function CommandPage() {
                         }}
                       >
                         <PenLine size={15} />
-                      </button>
+                      </button>}
                       <button
                         title="Çeteleden çıkar"
                         onClick={() => {

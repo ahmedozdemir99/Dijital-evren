@@ -28,7 +28,8 @@ export function TekamulPanel({
   day: string;
   today: string;
 }) {
-  const online = useConnection();
+  const { online, state, host } = useConnection();
+  const showPermission = !online && (state === 'permission' || state === 'blocked');
   const [warning, warn] = useState('');
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
@@ -99,27 +100,28 @@ export function TekamulPanel({
           <Sprout /> Tekâmül Yolunda
         </h2>
         <button className="cm-soft" onClick={() => launch('zikir')}>
-          {online ? 'Zikir ekranı' : 'Sayaçları bağla'}{' '}
+          Tekâmül’ü aç{' '}
           <ArrowUpRight size={16} />
         </button>
       </div>
       <p className="mt-2">
         {online && day === today
-          ? 'Sayaçlar bağlı · Değişiklikler iki uygulamaya da kaydedilir.'
+          ? 'Sayaçlar eşitleniyor. Buradaki değişiklikler Tekâmül Yolunda’ya da işlenir.'
           : s
             ? 'Son aktarım · ' +
               new Date(s.saved).toLocaleString('tr-TR', {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
               })
-            : day === today
-              ? '“Sayaçları bağla”ya dokun ve açılan Tekâmül Yolunda sekmesini kapatmadan buraya dön.'
-              : 'Bu tarih için aktarılmış kayıt yok.'}
+            : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
       </p>
-      {!online && s && day === today && (
-        <p>Güncel sayıları almak için “Sayaçları bağla”ya dokun.</p>
+      <div ref={host} hidden={!showPermission} />
+      {!online && day === today && (
+        <p aria-live="polite">{
+          showPermission ? 'Tarayıcı isterse eşitlemeye bir kez izin ver. Sonraki açılışlarda otomatik bağlanır.' :
+          state === 'visit' ? 'Önce Tekâmül Yolunda’yı bu tarayıcıda bir kez aç, sonra buraya dön.' :
+          state === 'unsupported' ? 'Bu tarayıcı arka planda eşitlemeye izin vermiyor. Tekâmül sekmesi açıkken sayaçları buradan da kullanabilirsin.' :
+          'Komuta Merkezi bağlantıyı kendisi yeniden deniyor.'
+        }</p>
       )}
       {warning && <p role="alert">{warning}</p>}
       <div className="tek-grid">
