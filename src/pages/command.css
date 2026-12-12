@@ -541,15 +541,25 @@
   width: 100%;
 }
 .cm .cm-task-form select { max-width: 100%; }
-.cm .cm-sync-details { margin-block-start: 8px; }
-.cm .cm-sync-details > summary {
-  display: list-item;
-  width: fit-content;
-  padding-inline: 12px;
-  align-content: center;
-  cursor: pointer;
+/* Keep the actual permission action inside its embedded app so the browser
+   receives a direct user gesture, without a second disclosure button. */
+.cm .cm-sync-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 8px;
 }
-.cm .cm-sync-details > p { margin-block: 6px; }
+.cm .cm-sync-row p { min-width: 0; }
+.cm .cm-sync-icon { flex: 0 0 44px; height: 44px; }
+.cm .cm-sync-icon[hidden] { display: none; }
+.cm .cm-sync-frame {
+  display: block;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color-scheme: normal;
+}
 .cm .tek-step-row {
   grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(72px, 1.8fr);
   max-width: 300px;

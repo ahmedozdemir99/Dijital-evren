@@ -68,15 +68,15 @@ export function useConnection() {
     window.addEventListener('pageshow', refresh);
     document.addEventListener('visibilitychange', visibility);
     const frame = document.createElement('iframe');
-    frame.title = 'Tekâmül sayaç eşitleme izni';
-    frame.className = 'block w-full h-12 border-0 bg-transparent [color-scheme:normal]';
+    frame.title = 'Tekâmül sayaçlarını eşitle';
+    frame.className = 'cm-sync-frame';
     frame.setAttribute('allow', 'storage-access');
     const theme = () => {
       if (embedded) embedded.postMessage({ type:'evren.theme.v1', dark: document.documentElement.classList.contains('dark') }, TEK_ORIGIN);
     };
     const themeObserver = new MutationObserver(theme);
     themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    frame.src = TEK_ORIGIN + '/sync.html?v=4';
+    frame.src = TEK_ORIGIN + '/sync.html?v=4&evren-izin=simge';
     frame.addEventListener('load', () => { theme(); refresh(); });
     host.current?.appendChild(frame);
     embedded = frame.contentWindow;

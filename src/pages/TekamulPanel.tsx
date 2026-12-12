@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
 import { ArrowUpRight, Check, Focus, Moon, Sprout } from 'lucide-react';
 import {
@@ -32,10 +32,6 @@ export function TekamulPanel({
 }) {
   const { online, state, host } = useConnection();
   const showPermission = day === today && !online && (state === 'permission' || state === 'blocked');
-  const permissionDetails = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (!showPermission && permissionDetails.current) permissionDetails.current.open = false;
-  }, [showPermission]);
   const [warning, warn] = useState('');
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
@@ -126,7 +122,8 @@ export function TekamulPanel({
           <Focus size={16} aria-hidden="true" /> Odak Sayacı
         </button>}
       </div>
-      <p className="mt-2">
+      <div className="cm-sync-row">
+        <p role="status">
         {online && day === today
           ? 'Sayaçlar eşitleniyor. Buradaki değişiklikler Tekâmül Yolunda’ya da işlenir.'
           : s
@@ -135,12 +132,10 @@ export function TekamulPanel({
                 day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
               })
             : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
-      </p>
-      <details ref={permissionDetails} hidden={!showPermission} className="cm-sync-details">
-        <summary className="cm-soft">Bağlantı izni</summary>
-        <p>Tarayıcı izni saklarsa sayaçlar otomatik eşitlenir. İzin verilemiyorsa Tekâmül’ü aynı tarayıcıda açık tutabilirsin.</p>
-        <div ref={host} />
-      </details>
+        </p>
+        <div ref={host} hidden={!showPermission} className="cm-sync-icon" />
+      </div>
+      {showPermission && state === 'blocked' && <p className="mt-1">İzin verilmiyorsa Tekâmül’ü bu tarayıcıda açık tut.</p>}
       {focusDay === day && day === today && <TekamulFocusCounter day={day} targets={focusTargets}
         online={online} inlineSaving={saving} onClose={() => setFocusDay(undefined)} />}
       {!online && !showPermission && day === today && (

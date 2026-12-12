@@ -5,6 +5,7 @@ import { independentApplicationHref } from '../integrations/shared/liveApplicati
 const root = independentApplicationHref('kulliyat-gunlugum');
 const origin = new URL(root).origin;
 const link = root + '?evren-ilerleme=1';
+const compactLink = link + '&evren-izin=simge';
 const key = 'evren.kulliyat-progress.v1';
 type Count = {read:number;total:number};
 type Snapshot = { day:string;mode:'risale'|'rabbani';current:{title:string;read:boolean};risale:Count;rabbani:Count;saved:number };
@@ -37,7 +38,6 @@ export function KulliyatProgressPanel({ today }:{today:string}) {
   const [snapshot,setSnapshot] = useState(initial);
   const [status,setStatus] = useState<Status>('loading');
   const [warning,warn] = useState('');
-  const permissionDetails = useRef<HTMLDetailsElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const popup = useRef<Window|null>(null);
   const last = useRef(0);
@@ -86,22 +86,20 @@ export function KulliyatProgressPanel({ today }:{today:string}) {
     if(!popup.current)warn('Külliyat’ı açmak için yeni sekmeye izin ver.');
   };
   const permission=status==='permission'||status==='blocked';
-  useEffect(() => {
-    if (!permission && permissionDetails.current) permissionDetails.current.open = false;
-  }, [permission]);
   const modeName=snapshot?.mode==='rabbani'?'Mektûbât-ı Rabbânî':'Risale · Sözler';
   return <section className="cm-box" id="kulliyat-ilerleme">
     <h2><BookMarked aria-hidden="true" /> Külliyat Günlüğüm</h2>
     <div className="cm-actions">
       <button className="cm-soft" type="button" onClick={open}>Külliyat’ı aç <ArrowUpRight size={16} aria-hidden="true" /></button>
     </div>
-    <p className="mt-2" role="status">{status==='online'?'Okuma ilerlemesi bağlı.':snapshot?'Son aktarım · '+new Date(snapshot.saved).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Henüz okuma ilerlemesi alınmadı.'}</p>
-    <details ref={permissionDetails} hidden={!permission} className="cm-sync-details">
-      <summary className="cm-soft">Bağlantı izni</summary>
-      <p>İzin verirsen yalnız okuma toplamları ve günün okuma durumu paylaşılır. Notlar ve yer imleri paylaşılmaz.</p>
-      <iframe ref={frame} title="Külliyat ilerleme izni" src={link} allow="storage-access"
-        className="block h-12 w-full border-0 bg-transparent [color-scheme:normal]" onLoad={()=>request(frame.current?.contentWindow)} />
-    </details>
+    <div className="cm-sync-row">
+      <p role="status">{status==='online'?'Okuma ilerlemesi bağlı.':snapshot?'Son aktarım · '+new Date(snapshot.saved).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Henüz okuma ilerlemesi alınmadı.'}</p>
+      <div hidden={!permission} className="cm-sync-icon">
+        <iframe ref={frame} title="Külliyat okuma ilerlemesini eşitle. Notlar ve yer imleri paylaşılmaz."
+          src={compactLink} allow="storage-access" className="cm-sync-frame" onLoad={()=>request(frame.current?.contentWindow)} />
+      </div>
+    </div>
+    {status==='blocked' && <p className="mt-1">İzin verilmiyorsa Külliyat’ı bu tarayıcıda açık tut.</p>}
     {status!=='online' && !permission && <p className="mt-1">
       {status==='loading'?'Külliyat bağlantısı kontrol ediliyor…':
         'Güncel sayıları almak için Külliyat’ı aynı tarayıcıda aç. Notlar ve yer imleri paylaşılmaz.'}
