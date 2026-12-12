@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
 import { ArrowUpRight, Check, Moon, Sprout } from 'lucide-react';
 import {
   dailyCounts,
@@ -48,13 +49,13 @@ export function TekamulPanel({
   const controls = (slot: number, name: string, count: number) =>
     day === today && online ? (
       <div className="flex gap-2 mt-2 flex-wrap">
-        {[-1, 1, 10, 100].map((n) => (
+        {[-1, 1, 10, REPEATS_PER_ROUND].map((n) => (
           <button
             key={n}
             className="cm-soft min-w-11 min-h-11"
             disabled={saving || (n < 0 && count <= 0)}
             aria-label={
-              name + ' ' + Math.abs(n) + (n > 0 ? ' artır' : ' azalt')
+              name + (n === REPEATS_PER_ROUND ? ' 1 tam tesbih (100 tekrar) artır' : n > 0 ? ' ' + n + ' tekrar artır' : ' 1 tekrar azalt')
             }
             onClick={async () => {
               if (saving) return;
@@ -67,7 +68,7 @@ export function TekamulPanel({
               } finally { setSaving(false); }
             }}
           >
-            {n > 0 ? '+' + n : '−1'}
+            {n === REPEATS_PER_ROUND ? '+1 tam tesbih' : n > 0 ? '+' + n + ' tekrar' : '−1 tekrar'}
           </button>
         ))}
       </div>
@@ -92,8 +93,8 @@ export function TekamulPanel({
   const goalList = goals(s);
   const tiles = [
     ['Farz', s?.amounts.slice(0, 5).filter(Boolean).length, 'vakit'],
-    ['Salavat', counts?.salavat, 'adet'],
-    ['Esmâ', counts?.esma, 'adet'],
+    ['Salavat', counts?.salavat, 'tekrar'],
+    ['Esmâ', counts?.esma, 'tekrar'],
     ['Kur’an', counts?.quran, 'sayfa'],
     ['Ezber', s?.memory[1], 'kayıt'],
     ['Tekrar', s?.memory[2], 'kayıt'],
@@ -137,6 +138,7 @@ export function TekamulPanel({
             <Moon size={16} />
             Günün Esmâları ve salavatı <ArrowUpRight size={14} />
           </button>
+          <p className="mt-2">1 tam tesbih = 100 tekrar. Örneğin 5 tam tesbih, seçili zikri 500 kez söylemek demek.</p>
           {items.length ? (
             items.map((t, i) => (
               <div className="cm-stat" key={i}>
@@ -154,13 +156,16 @@ export function TekamulPanel({
                       {t.count.toLocaleString('tr-TR')}{' '}
                       {t.goal > 0
                         ? '/ ' +
-                          t.goal.toLocaleString('tr-TR') +
+                          tesbihDisplay(t.goal).repeats +
                           ' · %' +
                           Math.min(100, Math.floor((100 * t.count) / t.goal))
-                        : 'adet'}
+                        : 'tekrar'}
                     </span>
                   )}
                 </div>
+                {t.count !== null && (
+                  <p className="mt-1">Çekilen: {tesbihDisplay(t.count).rounds}</p>
+                )}
                 {t.count !== null && t.goal > 0 && (
                   <>
                     <progress
@@ -169,10 +174,8 @@ export function TekamulPanel({
                       max={t.goal}
                     />
                     <p className="mt-1">
-                      {t.goal / 100} tesbih ·{' '}
-                      {t.count >= t.goal
-                        ? 'Tamamlandı'
-                        : t.goal - t.count + ' kaldı'}
+                      Hedef: {tesbihDisplay(t.goal).rounds} ·{' '}
+                      {t.count >= t.goal ? 'Tamamlandı' : tesbihDisplay(t.goal - t.count).repeats + ' kaldı'}
                     </p>
                   </>
                 )}
@@ -188,9 +191,10 @@ export function TekamulPanel({
             <div className="cm-line flex-wrap">
               <strong>Günlük vird</strong>
               <span>
-                {counts ? counts.vird.toLocaleString('tr-TR') + ' adet' : '—'}
+                {counts ? tesbihDisplay(counts.vird).repeats : '—'}
               </span>
             </div>
+            {counts && <p className="mt-1">Çekilen: {tesbihDisplay(counts.vird).rounds}</p>}
             {counts && controls(3, 'Vird', counts.vird)}
           </div>
         </div>
