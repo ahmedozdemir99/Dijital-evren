@@ -483,3 +483,28 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* Focus mode keeps the same Tekâmül source, without a local parallel count. */
+.cm .tek-focus-entry{margin-block:10px 2px;min-height:44px}
+.cm .tek-focus-dialog{border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);padding:clamp(14px,4vw,25px);width:min(92vw,420px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 26px);margin:auto;overscroll-behavior:contain;box-shadow:0 22px 80px #0008}
+.tek-focus-dialog::backdrop{background:#0b1424be;backdrop-filter:blur(5px)}
+.cm .tek-focus-header{display:flex;position:static;align-items:center;justify-content:space-between;gap:8px;padding:0;min-height:0;border:0;background:none;border-radius:0;color:var(--ink)}
+.cm .tek-focus-header h2{font-size:clamp(19px,5vw,25px)}
+.cm .tek-focus-close,.cm .tek-focus-adjust button,.cm .tek-focus-back{border:1px solid var(--line);background:var(--tint);color:var(--accent);border-radius:11px;min-height:44px}
+.cm .tek-focus-close{width:44px;justify-content:center}
+.cm .tek-focus-label{display:grid;gap:6px;margin:12px 0 8px;font-size:.8rem;font-weight:650;color:var(--muted)}
+.cm .tek-focus-label select{width:100%;max-width:none;min-height:44px}
+.tek-focus-reading{display:grid;justify-items:center;gap:6px;text-align:center;padding:14px 0 10px;color:var(--mint)}
+.tek-focus-reading strong{font:800 clamp(3.6rem,16vw,5rem)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.tek-focus-reading span,.tek-focus-goal p,.tek-focus-status{font-size:.82rem;color:var(--muted)}
+.tek-focus-goal{margin:5px 0 10px;text-align:center;overflow-wrap:anywhere}
+.tek-focus-goal progress{width:100%}
+.cm .tek-focus-primary{min-height:90px;width:100%;border-radius:20px;background:#e5c289;color:#142333;justify-content:center;font-size:1.45rem;font-weight:800;touch-action:manipulation}
+.cm .tek-focus-adjust{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;margin-block:8px}
+.cm .tek-focus-adjust button,.cm .tek-focus-back{font-size:.82rem;padding-inline:6px;touch-action:manipulation;justify-content:center}
+.cm .tek-focus-status{min-height:2.1em;margin-block-start:6px}
+.cm .tek-focus-back{width:100%;margin-top:7px}
+.cm .tek-focus-dialog button:disabled{opacity:.5;cursor:default}
+.tek-focus-salavat{border:1px solid var(--line);background:var(--tint);border-radius:12px;padding:9px 11px;margin-top:8px;line-height:1.45}
+.tek-focus-salavat p[lang='ar']{font-family:Georgia,serif;text-align:center;font-size:1.05rem;line-height:1.7;margin-bottom:3px}
+.tek-focus-salavat p:not([lang]){font-size:.78rem;color:var(--ink)}

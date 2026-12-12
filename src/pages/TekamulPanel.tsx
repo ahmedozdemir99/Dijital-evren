@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
-import { ArrowUpRight, Check, Moon, Sprout } from 'lucide-react';
+import { ArrowUpRight, Check, Focus, Moon, Sprout } from 'lucide-react';
 import {
   dailyCounts,
   suggestions,
@@ -9,6 +9,7 @@ import {
   type Summary,
 } from '../core/services/tekamul';
 import { openTek, stepTek, useConnection } from '../core/services/tekamulLink';
+import { TekamulFocusCounter, type FocusTarget } from './TekamulFocusCounter';
 const prayers = [
   'Sabah',
   'Öğle',
@@ -34,6 +35,8 @@ export function TekamulPanel({
   const [warning, warn] = useState('');
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
+  const [focusDay, setFocusDay] = useState<string>();
+  useEffect(() => { if (focusDay && (focusDay !== day || day !== today)) setFocusDay(undefined); }, [focusDay, day, today]);
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
     window.addEventListener('tekamul-storage-error', error);
@@ -92,6 +95,13 @@ export function TekamulPanel({
           return actual || { name, count: null, goal: 0 };
         })
       : s?.targets || [];
+  const focusTargets: FocusTarget[] = [
+    ...(items.length === 3 ? items.map((entry, slot) => ({
+      slot, name: entry.name, count: entry.count, goal: entry.goal,
+      label: slot === 2 ? 'Salavat' : 'Esmâ ' + (slot + 1),
+    })) : []),
+    { slot: 3, name: 'Günlük vird', label: 'Vird', count: counts?.vird ?? null, goal: 0 },
+  ];
   const goalList = goals(s);
   const tiles = [
     ['Farz', s?.amounts.slice(0, 5).filter(Boolean).length, 'vakit'],
@@ -123,6 +133,11 @@ export function TekamulPanel({
             : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
       </p>
       <div ref={host} hidden={!showPermission} />
+      {day === today && <button type="button" className="cm-gold tek-focus-entry" onClick={() => setFocusDay(day)}>
+        <Focus size={17} aria-hidden="true" /> Odak Sayacı
+      </button>}
+      {focusDay === day && day === today && <TekamulFocusCounter day={day} targets={focusTargets}
+        online={online} inlineSaving={saving} onClose={() => setFocusDay(undefined)} />}
       {!online && day === today && (
         <p aria-live="polite">{
           state === 'blocked' ? 'Tarayıcı arka plan erişimini vermedi. İzni yeniden deneyebilir veya Tekâmül’ü açıkken burada kullanabilirsin.' :
