@@ -22,14 +22,13 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { applications } from './IntegrationsPage';
 import { independentApplicationHref as path } from '../integrations/shared/liveApplications';
-import { useLibraryCloud, recordPages } from '../core/services/libraryCloud';
 import {
   localDateIso as iso,
   buildCalendarEvents,
   getRecordRoute,
 } from '../core/services/integrationService';
 import { key } from './CommandShortcut';
-import { stats, lastPage, activeTasks } from '../core/services/tally';
+import { stats, activeTasks } from '../core/services/tally';
 import { talks } from './talks';
 import './command.css';
 
@@ -39,9 +38,6 @@ type Task = {
   label: string;
   url: string;
   done: boolean;
-  book?: string;
-  pages?: number;
-  startPage?: number;
 };
 type Log = Record<string, { items: Task[]; note: string; excluded?: string[] }>;
 function read(): Log {
@@ -91,37 +87,20 @@ const icons = { talk: Headphones, poem: Feather, game: Puzzle, memory: Moon };
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
-  const {
-    books,
-    moduleSettings,
-    moduleRecords,
-    preferences,
-    updateBook,
-    initialized,
-  } = store;
+  const { books, moduleSettings, moduleRecords, preferences, initialized } =
+    store;
   const [today, clock] = useState(() => iso()),
     [day, setDay] = useState(() => iso()),
     [log, setLog] = useState(read);
   const [text, write] = useState(''),
     [mod, choose] = useState(''),
     [filter, show] = useState(false),
-    [busy, lock] = useState(false),
     [error, warn] = useState('');
   const enabled = (id: string) =>
     !moduleSettings.some((s) => s.moduleId === id && !s.enabled);
   const modules = applications
     .map((m) => ({ id: m.appId, name: m.name }))
     .filter((m) => enabled(m.id));
-  const cloud = useLibraryCloud();
-  const active = cloud.books.filter(
-    (b) => b.status === 'reading' && b.currentPage < b.totalPages,
-  );
-  function findBook(t: Task) {
-    return (
-      cloud.books.find((b) => b.id === t.book) ??
-      books.find((b) => b.id === t.book)
-    );
-  }
   const records = moduleRecords.filter(
     (r) => !r.isArchived && r.privacyDomain === 'genel' && enabled(r.moduleId),
   );
@@ -165,21 +144,10 @@ export default function CommandPage() {
       );
     return tasks;
   }
-  const reading: Task[] = active.map((b) => ({
-    ...make('book-' + b.id, 'Günün okuması', b.title),
-    book: b.id,
-    startPage: b.currentPage,
-  }));
   const entry = log[day] || { items: [], note: '' };
   const { items, note } = entry;
   function save(list: Task[], memo = note) {
-    const excluded = [
-      ...(log[day]?.excluded || []),
-      ...items
-        .filter((t) => t.book && !list.some((x) => x.id === t.id))
-        .map((t) => t.id),
-    ];
-    const all = { ...read(), [day]: { items: list, note: memo, excluded } };
+    const all = { ...read(), [day]: { items: list, note: memo } };
     try {
       localStorage.setItem(key, JSON.stringify(all));
       setLog(all);
@@ -204,51 +172,8 @@ export default function CommandPage() {
     };
   }, [today]);
   useEffect(() => {
-    if (!initialized || day !== today || busy) return;
-    if (!log[day]) {
-      save([...defaults(), ...reading]);
-      return;
-    }
-    if (cloud.status !== 'ready') return;
-    const next = items.flatMap((t): Task[] => {
-      if (!t.book) return [t];
-      if (!t.book.startsWith('cloud:')) {
-        const local = books.find((b) => b.id === t.book);
-        const match =
-          local &&
-          active.find(
-            (b) =>
-              b.title.trim() === local.title.trim() &&
-              b.totalPages === local.totalPages,
-          );
-        if (!match) return [t];
-        if (items.some((other) => other.book === match.id))
-          return t.done ? [t] : [];
-        return [
-          {
-            ...t,
-            id: 'book-' + match.id,
-            book: match.id,
-            title: match.title,
-            url: '',
-            startPage: match.currentPage - (t.pages || 0),
-          },
-        ];
-      }
-      const b = cloud.books.find((b) => b.id === t.book);
-      if (!b) return t.done ? [t] : [];
-      const pages = Math.max(0, b.currentPage - (t.startPage ?? b.currentPage));
-      if (pages > (t.pages || 0)) return [{ ...t, pages, done: true }];
-      if (b.status === 'completed' && !t.done) return [];
-      return [t];
-    });
-    for (const t of reading) {
-      if (!entry.excluded?.includes(t.id) && !next.some((x) => x.id === t.id))
-        next.push(t);
-    }
-    if (next.length !== items.length || next.some((t, i) => t !== items[i]))
-      save(next);
-  }, [initialized, today, day, cloud.books, busy, books]);
+    if (initialized && day === today && !log[day]) save(defaults());
+  }, [initialized, today, day]);
   const total = stats(items),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));
@@ -259,9 +184,7 @@ export default function CommandPage() {
     ['Tüm zamanlar', days],
   ] as const;
   const present = (t: Task) => items.some((x) => x.id === t.id);
-  const suggestions = defaults()
-    .concat(reading)
-    .filter((t) => !present(t));
+  const suggestions = defaults().filter((t) => !present(t));
   const events = buildCalendarEvents({
     books: books.filter((b) => !b.isDemo),
     moduleRecords: moduleRecords.filter((r) => !r.isDemo),
@@ -269,11 +192,7 @@ export default function CommandPage() {
     preferences,
     centerColors: {},
   })
-    .filter(
-      (e) =>
-        e.date === day &&
-        !items.some((t) => t.id === e.id || 'cal-book-' + t.book === e.id),
-    )
+    .filter((e) => e.date === day && !items.some((t) => t.id === e.id))
     .map((e) => make(e.id, e.moduleName, e.title, e.route));
   const extras = [
     make(
@@ -297,45 +216,6 @@ export default function CommandPage() {
       }
     }
     warn('Başka şiir seçmek için Şiir Deryası’na yeni bir şiir ekle.');
-  }
-  async function advance(t: Task, form: HTMLFormElement) {
-    const b = findBook(t);
-    if (day !== iso()) {
-      warn('Bugünün çetelesini aç.');
-      return;
-    }
-    if (!b || busy) return;
-    const data = new FormData(form),
-      amount = Number(data.get('pages'));
-    const last = lastPage(
-      b.currentPage,
-      b.totalPages,
-      amount,
-      data.get('mode') === 'add',
-    );
-    if (last === null) {
-      warn(
-        'Son sayfa ' +
-          (b.currentPage + 1) +
-          ' ile ' +
-          b.totalPages +
-          ' arasında olmalı.',
-      );
-      return;
-    }
-    lock(true);
-    try {
-      if ('remoteId' in b) await recordPages(b, last, day);
-      else await updateBook(b.id, { currentPage: last });
-      change(t, { pages: (t.pages || 0) + last - b.currentPage, done: true });
-      form.reset();
-    } catch {
-      warn(
-        'Sayfa kaydedilemedi. Bağlantıyı ve kitabın güncel sayfasını kontrol et.',
-      );
-    } finally {
-      lock(false);
-    }
   }
   function download() {
     const a = document.createElement('a');
@@ -455,61 +335,7 @@ export default function CommandPage() {
           {error}
         </p>
       )}
-      <section className="cm-box">
-        <div className="cm-line flex-wrap">
-          <h2>
-            <BookOpen /> Okumakta olduğum kitaplar
-          </h2>
-          {cloud.signedIn ? (
-            <button
-              className="cm-soft"
-              disabled={busy}
-              onClick={cloud.disconnect}
-            >
-              Bağlantıyı kes
-            </button>
-          ) : (
-            cloud.status !== 'loading' && (
-              <button className="cm-gold" onClick={cloud.connect}>
-                Google ile bağlan
-              </button>
-            )
-          )}
-        </div>
-        <p className="mt-2" role="status">
-          {cloud.message}
-        </p>
-        {cloud.status === 'out' && (
-          <p className="mt-2">
-            Buluttaki kitap adları ve günlük ilerlemen bu tarayıcıdaki çeteleye
-            kaydedilir.
-          </p>
-        )}
-        {cloud.signedIn && cloud.status === 'error' && (
-          <button className="cm-soft" onClick={cloud.connect}>
-            Yeniden dene
-          </button>
-        )}
-        {active.map((b) => (
-          <div className="cm-stat" key={b.id}>
-            <div className="cm-line flex-wrap">
-              <strong className="break-words min-w-0">{b.title}</strong>
-              <span>
-                {b.currentPage} / {b.totalPages} sayfa ·{' '}
-                <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
-              </span>
-            </div>
-            <progress value={b.currentPage} max={b.totalPages} />
-          </div>
-        ))}
-        {active.length > 0 && (
-          <p className="mt-3">
-            Bugünkü çeteleye okuduğun sayfa sayısını gir. Kaydettiğinde Dijital
-            Kütüphanem’deki bulut kaydı da güncellenir.
-          </p>
-        )}
-      </section>
-      <fieldset disabled={busy} className="cm-cols">
+      <fieldset className="cm-cols">
         <div>
           <section className="cm-box">
             <div className="cm-line">
@@ -564,10 +390,7 @@ export default function CommandPage() {
               </button>
             </form>
             {!items.length && (
-              <button
-                className="cm-soft"
-                onClick={() => save([...defaults(), ...reading])}
-              >
+              <button className="cm-soft" onClick={() => save(defaults())}>
                 Günlük önerilerle başla
               </button>
             )}
@@ -577,10 +400,7 @@ export default function CommandPage() {
             {items
               .filter((t) => !filter || !t.done)
               .map((t) => {
-                const Icon =
-                  icons[t.id as keyof typeof icons] ||
-                  (t.book ? BookOpen : PenLine);
-                const b = findBook(t);
+                const Icon = icons[t.id as keyof typeof icons] || PenLine;
                 const link = (
                   <>
                     {t.title} {t.url && <ArrowUpRight size={15} />}
@@ -601,9 +421,6 @@ export default function CommandPage() {
                       <div className="cm-tag">
                         <Icon size={15} />
                         {t.label}
-                        {t.book && !t.book.startsWith('cloud:')
-                          ? ' · Yerel'
-                          : ''}
                       </div>
                       {t.url.startsWith('https:') ? (
                         <a href={t.url} target="_blank" rel="noreferrer">
@@ -613,48 +430,6 @@ export default function CommandPage() {
                         <Link to={t.url}>{link}</Link>
                       ) : (
                         <span>{link}</span>
-                      )}
-                      {t.pages ? <p>Bu gün okunan · {t.pages} sayfa</p> : null}
-                      {b && (
-                        <div className="cm-book">
-                          <p>
-                            {b.author} · {b.currentPage} / {b.totalPages} sayfa
-                            · %
-                            {b.totalPages
-                              ? Math.round((100 * b.currentPage) / b.totalPages)
-                              : 0}
-                          </p>
-                          <progress
-                            value={b.currentPage}
-                            max={b.totalPages || 1}
-                          />
-                          {day === today && b.currentPage < b.totalPages && (
-                            <form
-                              className="cm-form"
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                advance(t, e.currentTarget);
-                              }}
-                            >
-                              <select aria-label="Sayfa giriş türü" name="mode">
-                                <option value="add">Okuduğum sayfa</option>
-                                <option value="last">Son sayfam</option>
-                              </select>
-                              <input
-                                type="number"
-                                name="pages"
-                                min="1"
-                                max={b.totalPages}
-                                required
-                                placeholder="Sayı"
-                                aria-label={b.title + ' sayfa sayısı'}
-                              />
-                              <button className="cm-soft">
-                                {busy ? 'Kaydediliyor…' : 'Kaydet'}
-                              </button>
-                            </form>
-                          )}
-                        </div>
                       )}
                     </div>
                     <div className="cm-tools">
@@ -678,11 +453,7 @@ export default function CommandPage() {
                       <button
                         title="Çeteleden çıkar"
                         onClick={() => {
-                          if (
-                            confirm(
-                              'Bu madde çeteleden çıkarılsın mı? Kütüphane kayıtları korunur.',
-                            )
-                          )
+                          if (confirm('Bu madde çeteleden çıkarılsın mı?'))
                             save(items.filter((x) => x !== t));
                         }}
                       >

@@ -19,5 +19,7 @@ export function lastPage(
 const retiredTasks = new Set(['word', 'idea', 'cards', 'lesson', 'dream']);
 
 export function activeTasks<T extends { id: string }>(items: T[]): T[] {
-  return items.filter((item) => !retiredTasks.has(item.id));
+  return items.filter(
+    (item) => !item.id.startsWith('book-') && !retiredTasks.has(item.id),
+  );
 }

@@ -44,3 +44,10 @@ test('Dijital Kütüphanem yedeğinden yalnızca okuma bilgilerini alır', async
   ]);
   await assert.rejects(readLibraryFile(new Blob(['{}'])));
 });
+
+import {activeTasks} from '../services/tally.ts';
+test('Eski otomatik okuma görevleri çetele ve yüzdeden çıkar, kişisel görevler kalır',()=>{
+ const items=['book-cloud:uid:a','book-local-id','quote','personal'].map((id,i)=>({id,done:i===2}));
+ assert.deepEqual(activeTasks(items).map(t=>t.id),['quote','personal']);
+ assert.equal(stats(activeTasks(items)).p,50);
+});
