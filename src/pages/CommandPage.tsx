@@ -405,7 +405,7 @@ export default function CommandPage() {
               </button>
             </div>
             <form
-              className="cm-form"
+              className="cm-form cm-task-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 const title = text.trim();
@@ -444,7 +444,7 @@ export default function CommandPage() {
               </button>
             </form>
             {readyApps.length > 0 && (
-              <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2"
+              <form className="cm-ready-form mt-3 grid min-w-0 gap-2"
                 aria-label="Hazır görev ekleme" onSubmit={(e) => {
                   e.preventDefault();
                   if (selectedReady && addTask(selectedReady)) setPicked({day, id: ''});
@@ -581,11 +581,11 @@ export default function CommandPage() {
               Her madde bir puan. Yüzde, işaretlenen madde sayısının toplam
               madde sayısına oranıdır.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="cm-actions">
               <button type="button" className="cm-soft" onClick={download}>
                 <Download size={16} /> Yedek indir
               </button>
-              <label className="cm-soft inline-flex cursor-pointer focus-within:outline focus-within:outline-2">
+              <label className="cm-soft cm-file-action cursor-pointer focus-within:outline focus-within:outline-2">
                 <Upload size={16} /> Yedeği geri yükle
                 <input type="file" accept=".json,application/json" className="sr-only"
                   aria-label="Yedeği geri yükle" onChange={(e) => {

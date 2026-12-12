@@ -485,7 +485,6 @@
 }
 
 /* Focus mode keeps the same Tekâmül source, without a local parallel count. */
-.cm .tek-focus-entry{margin-block:10px 2px;min-height:44px}
 .cm .tek-focus-dialog{border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);padding:clamp(14px,4vw,25px);width:min(92vw,420px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 26px);margin:auto;overscroll-behavior:contain;box-shadow:0 22px 80px #0008}
 .tek-focus-dialog::backdrop{background:#0b1424be;backdrop-filter:blur(5px)}
 .cm .tek-focus-header{display:flex;position:static;align-items:center;justify-content:space-between;gap:8px;padding:0;min-height:0;border:0;background:none;border-radius:0;color:var(--ink)}
@@ -508,3 +507,51 @@
 .tek-focus-salavat{border:1px solid var(--line);background:var(--tint);border-radius:12px;padding:9px 11px;margin-top:8px;line-height:1.45}
 .tek-focus-salavat p[lang='ar']{font-family:Georgia,serif;text-align:center;font-size:1.05rem;line-height:1.7;margin-bottom:3px}
 .tek-focus-salavat p:not([lang]){font-size:.78rem;color:var(--ink)}
+
+/* Shared action sizing; leave square icons and the large focus target distinct. */
+.cm :is(.cm-soft, .cm-gold, .cm-form select, .cm-form input, .cm-ready-form select) {
+  min-height: 44px;
+}
+.cm .cm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  align-items: stretch;
+  margin-block-start: 10px;
+}
+.cm .cm-actions > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+.cm .cm-task-form, .cm .cm-ready-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  gap: 8px;
+}
+.cm .cm-task-form input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.cm .cm-task-form select { max-width: 100%; }
+.cm .cm-sync-details { margin-block-start: 8px; }
+.cm .cm-sync-details > summary {
+  display: list-item;
+  width: fit-content;
+  padding-inline: 12px;
+  align-content: center;
+  cursor: pointer;
+}
+.cm .cm-sync-details > p { margin-block: 6px; }
+.cm .tek-step-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(72px, 1.8fr);
+  max-width: 300px;
+}
+.cm .tek-title { justify-content: flex-start; min-height: 44px; text-align: left; }

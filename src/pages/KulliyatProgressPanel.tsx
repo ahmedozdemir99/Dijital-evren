@@ -37,6 +37,7 @@ export function KulliyatProgressPanel({ today }:{today:string}) {
   const [snapshot,setSnapshot] = useState(initial);
   const [status,setStatus] = useState<Status>('loading');
   const [warning,warn] = useState('');
+  const permissionDetails = useRef<HTMLDetailsElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const popup = useRef<Window|null>(null);
   const last = useRef(0);
@@ -85,19 +86,24 @@ export function KulliyatProgressPanel({ today }:{today:string}) {
     if(!popup.current)warn('Külliyat’ı açmak için yeni sekmeye izin ver.');
   };
   const permission=status==='permission'||status==='blocked';
+  useEffect(() => {
+    if (!permission && permissionDetails.current) permissionDetails.current.open = false;
+  }, [permission]);
   const modeName=snapshot?.mode==='rabbani'?'Mektûbât-ı Rabbânî':'Risale · Sözler';
   return <section className="cm-box" id="kulliyat-ilerleme">
-    <div className="cm-line flex-wrap">
-      <h2><BookMarked aria-hidden="true" /> Külliyat Günlüğüm</h2>
-      <button className="cm-soft" type="button" onClick={open}>Külliyat’ı aç <ArrowUpRight size={15} aria-hidden="true" /></button>
+    <h2><BookMarked aria-hidden="true" /> Külliyat Günlüğüm</h2>
+    <div className="cm-actions">
+      <button className="cm-soft" type="button" onClick={open}>Külliyat’ı aç <ArrowUpRight size={16} aria-hidden="true" /></button>
     </div>
     <p className="mt-2" role="status">{status==='online'?'Okuma ilerlemesi bağlı.':snapshot?'Son aktarım · '+new Date(snapshot.saved).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Henüz okuma ilerlemesi alınmadı.'}</p>
-    <div hidden={!permission} className="mt-2">
+    <details ref={permissionDetails} hidden={!permission} className="cm-sync-details">
+      <summary className="cm-soft">Bağlantı izni</summary>
+      <p>İzin verirsen yalnız okuma toplamları ve günün okuma durumu paylaşılır. Notlar ve yer imleri paylaşılmaz.</p>
       <iframe ref={frame} title="Külliyat ilerleme izni" src={link} allow="storage-access"
-        className="block h-11 w-full border-0 bg-transparent [color-scheme:normal]" onLoad={()=>request(frame.current?.contentWindow)} />
-    </div>
-    {status!=='online' && <p className="mt-1">
-      {status==='loading'?'Külliyat bağlantısı kontrol ediliyor…':permission?'Yalnızca okuma toplamlarını ve günün okuma durumunu görmek için izin ver. Notlar ve yer imleri paylaşılmaz.':
+        className="block h-12 w-full border-0 bg-transparent [color-scheme:normal]" onLoad={()=>request(frame.current?.contentWindow)} />
+    </details>
+    {status!=='online' && !permission && <p className="mt-1">
+      {status==='loading'?'Külliyat bağlantısı kontrol ediliyor…':
         'Güncel sayıları almak için Külliyat’ı aynı tarayıcıda aç. Notlar ve yer imleri paylaşılmaz.'}
     </p>}
     {warning && <p role="alert">{warning}</p>}

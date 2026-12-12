@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
 import { ArrowUpRight, Check, Focus, Moon, Sprout } from 'lucide-react';
 import {
@@ -31,7 +31,11 @@ export function TekamulPanel({
   today: string;
 }) {
   const { online, state, host } = useConnection();
-  const showPermission = !online && (state === 'permission' || state === 'blocked');
+  const showPermission = day === today && !online && (state === 'permission' || state === 'blocked');
+  const permissionDetails = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!showPermission && permissionDetails.current) permissionDetails.current.open = false;
+  }, [showPermission]);
   const [warning, warn] = useState('');
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
@@ -113,14 +117,14 @@ export function TekamulPanel({
   ];
   return (
     <section className="cm-box tek">
-      <div className="cm-line flex-wrap">
-        <h2>
-          <Sprout /> Tekâmül Yolunda
-        </h2>
-        <button className="cm-soft" onClick={() => launch('zikir')}>
-          Tekâmül’ü aç{' '}
-          <ArrowUpRight size={16} />
+      <h2><Sprout aria-hidden="true" /> Tekâmül Yolunda</h2>
+      <div className="cm-actions">
+        <button type="button" className="cm-soft" onClick={() => launch('zikir')}>
+          Tekâmül’ü aç <ArrowUpRight size={16} aria-hidden="true" />
         </button>
+        {day === today && <button type="button" className="cm-gold tek-focus-entry" onClick={() => setFocusDay(day)}>
+          <Focus size={16} aria-hidden="true" /> Odak Sayacı
+        </button>}
       </div>
       <p className="mt-2">
         {online && day === today
@@ -132,16 +136,15 @@ export function TekamulPanel({
               })
             : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
       </p>
-      <div ref={host} hidden={!showPermission} />
-      {day === today && <button type="button" className="cm-gold tek-focus-entry" onClick={() => setFocusDay(day)}>
-        <Focus size={17} aria-hidden="true" /> Odak Sayacı
-      </button>}
+      <details ref={permissionDetails} hidden={!showPermission} className="cm-sync-details">
+        <summary className="cm-soft">Bağlantı izni</summary>
+        <p>Tarayıcı izni saklarsa sayaçlar otomatik eşitlenir. İzin verilemiyorsa Tekâmül’ü aynı tarayıcıda açık tutabilirsin.</p>
+        <div ref={host} />
+      </details>
       {focusDay === day && day === today && <TekamulFocusCounter day={day} targets={focusTargets}
         online={online} inlineSaving={saving} onClose={() => setFocusDay(undefined)} />}
-      {!online && day === today && (
+      {!online && !showPermission && day === today && (
         <p aria-live="polite">{
-          state === 'blocked' ? 'Tarayıcı arka plan erişimini vermedi. İzni yeniden deneyebilir veya Tekâmül’ü açıkken burada kullanabilirsin.' :
-          showPermission ? 'Bu tarayıcı izin istiyor. İzin saklandığı sürece yeniden sormadan bağlanır.' :
           state === 'visit' ? 'Önce Tekâmül Yolunda’yı bu tarayıcıda bir kez aç, sonra buraya dön.' :
           state === 'unsupported' ? 'Bu tarayıcı arka planda eşitlemeye izin vermiyor. Tekâmül sekmesi açıkken sayaçları buradan da kullanabilirsin.' :
           'Komuta Merkezi bağlantıyı kendisi yeniden deniyor.'
