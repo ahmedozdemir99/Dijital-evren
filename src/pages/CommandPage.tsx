@@ -28,7 +28,9 @@ import {
   getRecordRoute,
 } from '../core/services/integrationService';
 import { key } from './CommandShortcut';
-import { stats, activeTasks } from '../core/services/tally';
+import { useLibraryCloud, recordPages } from '../core/services/libraryCloud';
+import type { ReadingBook } from '../core/services/readingProgress';
+import { stats, activeTasks, lastPage } from '../core/services/tally';
 import { talks } from './talks';
 import './command.css';
 
@@ -87,6 +89,12 @@ const icons = { talk: Headphones, poem: Feather, game: Puzzle, memory: Moon };
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
+  const cloud = useLibraryCloud();
+  const [busy, lock] = useState(false),
+    [result, notify] = useState('');
+  const active = cloud.books.filter(
+    (b) => b.status === 'reading' && b.currentPage < b.totalPages,
+  );
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
   const [today, clock] = useState(() => iso()),
@@ -217,6 +225,40 @@ export default function CommandPage() {
     }
     warn('Başka şiir seçmek için Şiir Deryası’na yeni bir şiir ekle.');
   }
+  async function advance(b: ReadingBook, form: HTMLFormElement) {
+    if (busy) return;
+    const data = new FormData(form),
+      amount = Number(data.get('pages'));
+    const last = lastPage(
+      b.currentPage,
+      b.totalPages,
+      amount,
+      data.get('mode') === 'add',
+    );
+    if (last === null) {
+      notify(
+        'Son sayfa ' +
+          (b.currentPage + 1) +
+          ' ile ' +
+          b.totalPages +
+          ' arasında olmalı.',
+      );
+      return;
+    }
+    lock(true);
+    notify('Kaydediliyor…');
+    try {
+      await recordPages(b, last, iso());
+      notify(b.title + ' · ' + last + '. sayfa kaydedildi.');
+      form.reset();
+    } catch {
+      notify(
+        'Sayfa kaydedilemedi. Bağlantıyı ve kitabın güncel sayfasını kontrol et.',
+      );
+    } finally {
+      lock(false);
+    }
+  }
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
@@ -335,6 +377,81 @@ export default function CommandPage() {
           {error}
         </p>
       )}
+      <section className="cm-box">
+        <div className="cm-line flex-wrap">
+          <h2>
+            <BookOpen /> Okumakta olduğum kitaplar
+          </h2>
+          {cloud.signedIn ? (
+            <button
+              className="cm-soft"
+              disabled={busy}
+              onClick={cloud.disconnect}
+            >
+              Bağlantıyı kes
+            </button>
+          ) : (
+            cloud.status !== 'loading' && (
+              <button className="cm-gold" onClick={cloud.connect}>
+                Google ile bağlan
+              </button>
+            )
+          )}
+        </div>
+        <p className="mt-2" role="status">
+          {cloud.message}
+        </p>
+        {cloud.signedIn && cloud.status === 'error' && (
+          <button className="cm-soft" onClick={cloud.connect}>
+            Yeniden dene
+          </button>
+        )}
+        {active.map((b) => (
+          <div className="cm-stat" key={b.id}>
+            <div className="cm-line flex-wrap">
+              <strong className="break-words min-w-0">{b.title}</strong>
+              <span>
+                {b.currentPage} / {b.totalPages} sayfa ·{' '}
+                <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
+              </span>
+            </div>
+            <progress value={b.currentPage} max={b.totalPages} />
+            <div className="cm-book">
+              <form
+                className="cm-form"
+                key={b.currentPage}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  advance(b, e.currentTarget);
+                }}
+              >
+                <select name="mode" aria-label="Sayfa giriş türü">
+                  <option value="add">Okuduğum sayfa</option>
+                  <option value="last">Son sayfam</option>
+                </select>
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max={b.totalPages}
+                  name="pages"
+                  placeholder="Sayı"
+                  aria-label={b.title + ' sayfa sayısı'}
+                />
+                <button className="cm-soft" disabled={busy}>
+                  Kaydet
+                </button>
+              </form>
+            </div>
+          </div>
+        ))}
+        {active.length > 0 && (
+          <p className="mt-3">
+            Sayfa kaydı yalnızca Dijital Kütüphanem’deki ilerlemeyi günceller.
+          </p>
+        )}
+        {result && <p role="status">{result}</p>}
+      </section>
       <fieldset className="cm-cols">
         <div>
           <section className="cm-box">
