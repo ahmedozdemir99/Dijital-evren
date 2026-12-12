@@ -18,6 +18,7 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   Download,
+  Upload,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { applications } from './IntegrationsPage';
@@ -27,29 +28,18 @@ import {
   buildCalendarEvents,
   getRecordRoute,
 } from '../core/services/integrationService';
-import { key } from './CommandShortcut';
+import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
+  persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
+import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
+import { readTek, TEK_EVENT } from '../core/services/tekamul';
 import { useLibraryCloud } from '../core/services/libraryCloud';
-import { stats, activeTasks } from '../core/services/tally';
+import { stats } from '../core/services/tally';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
 import { useTek } from '../core/services/tekamulLink';
 import { counted } from '../core/services/tekamul';
 import './command.css';
 
-type Task = {
-  id: string;
-  title: string;
-  label: string;
-  url: string;
-  done: boolean;
-};
-type Log = Record<string, { items: Task[]; note: string; excluded?: string[] }>;
-function read(): Log {
-  const log: Log = JSON.parse(localStorage.getItem(key) || '{}');
-  for (const entry of Object.values(log))
-    entry.items = activeTasks(entry.items);
-  return log;
-}
 const shelf = 'dijital-kutuphanem';
 const make = (id: string, label: string, title: string, url = ''): Task => ({
   id,
@@ -64,29 +54,6 @@ function shift(s: string, n: number) {
   d.setDate(d.getDate() + n);
   return iso(d);
 }
-const suras = [
-  [1, 'Fâtiha'],
-  [112, 'İhlâs'],
-  [113, 'Felak'],
-  [114, 'Nâs'],
-  [105, 'Fîl'],
-  [106, 'Kureyş'],
-  [107, 'Mâûn'],
-  [108, 'Kevser'],
-  [109, 'Kâfirûn'],
-  [110, 'Nasr'],
-  [111, 'Tebbet'],
-];
-const games = ['Sudoku', 'Kendoku', 'Apartman', 'Resfebe'];
-const poems = [
-  'Yunus Emre · Bana Seni Gerek Seni',
-  'Orhan Veli · İstanbul’u Dinliyorum',
-  'Karacaoğlan · İncecikten Bir Kar Yağar',
-  'Mehmet Âkif · Bülbül',
-  'Ahmet Hâşim · Merdiven',
-  'Nedim · Bu Şehr-i İstanbul',
-  'Orhan Veli · Anlatamıyorum',
-];
 const icons = { talk: Headphones, poem: Feather, game: Puzzle, memory: Moon };
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
@@ -97,6 +64,7 @@ export default function CommandPage() {
   );
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
+  const [restoreStatus, setRestoreStatus] = useState('');
   const [today, clock] = useState(() => iso()),
     [day, setDay] = useState(() => iso()),
     [log, setLog] = useState(read);
@@ -116,26 +84,15 @@ export default function CommandPage() {
   function defaults(offset = 0) {
     const pick = <T,>(list: T[]) =>
       list[(((num + offset) % list.length) + list.length) % list.length];
-    const [title, url] = pick(talks),
-      [id, name] = pick(suras);
+    const [title, url] = pick(talks), [game, gameRoute] = pick([...games]);
     const pool = records
       .filter((r) => r.entityType === 'poem' && !r.isDemo)
       .sort((a, b) => a.id.localeCompare(b.id));
     const poem = pool.length ? pick(pool) : undefined;
     const tasks = [
       make('talk', 'Günün sohbeti', title, url),
-      make(
-        'memory',
-        'Günün ezberi',
-        name + ' suresini oku ve ezberden tekrarla',
-        path('namaz-yolculugum') + '#sure-' + id,
-      ),
-      make(
-        'game',
-        'Günün oyunu',
-        pick(games) + ' · Bir tur oyna',
-        path('zeka-pro-ligi'),
-      ),
+      make('memory', 'Günün ezberi', commandMemoryTitle, commandMemory),
+      make('game', 'Günün oyunu', game + ' · Bir tur oyna', path('oyun-kulubu') + gameRoute),
     ];
     if (enabled('siir-deryasi'))
       tasks.splice(
@@ -148,14 +105,16 @@ export default function CommandPage() {
               poem.title + (poem.subtitle ? ' · ' + poem.subtitle : ''),
               getRecordRoute('siir-deryasi', poem.id),
             )
-          : make('poem', 'Günün şiiri', pick(poems), path('siir-deryasi')),
+          : make('poem', 'Günün şiiri', commandPoemTitle, commandPoem),
       );
     return tasks;
   }
   const entry = log[day] || { items: [], note: '' };
-  const { items, note } = entry;
+  const { items: savedItems, note } = entry;
+  const items = savedItems.map(commandTaskLink);
   function save(list: Task[], memo = note) {
-    const all = { ...read(), [day]: { items: list, note: memo } };
+    const current = read();
+    const all = { ...current, [day]: { ...current[day], items: list, note: memo } };
     try {
       localStorage.setItem(key, JSON.stringify(all));
       setLog(all);
@@ -230,11 +189,30 @@ export default function CommandPage() {
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(log, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek() }, null, 2)], { type: 'application/json' }),
     );
-    a.download = 'cetele-' + today + '.json';
+    a.download = 'Komuta-Merkezi-Yedek-' + today + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function restore(file: File) {
+    setRestoreStatus('');
+    if (file.size > MAX_COMMAND_BYTES) {
+      warn('Yedek dosyası 10 MB sınırını aşıyor. Kayıtlar değişmedi.');
+      return;
+    }
+    try {
+      const incoming = parseCommandBackup(await file.text());
+      const before = { log: read(), tek: readTek() };
+      const merged = mergeCommandBackup(before, incoming);
+      persistCommandBackup(merged);
+      setLog(merged.log);
+      window.dispatchEvent(new Event(TEK_EVENT));
+      warn('');
+      setRestoreStatus('Yedek birleştirildi. Aynı görev veya tarih için mevcut kayıtların korundu.');
+    } catch {
+      warn('Yedek açılamadı veya kaydedilemedi. Dosyayı ve tarayıcıdaki boş alanı kontrol et.');
+    }
   }
   function addRow(t: Task) {
     return (
@@ -471,7 +449,7 @@ export default function CommandPage() {
                         <Icon size={15} />
                         {t.label}
                       </div>
-                      {t.url.startsWith('https:') ? (
+                      {/^https?:/i.test(t.url) ? (
                         <a href={t.url} target="_blank" rel="noreferrer">
                           {link}
                         </a>
@@ -482,7 +460,7 @@ export default function CommandPage() {
                       )}
                     </div>
                     <div className="cm-tools">
-                      {t.id in icons && !t.done && (
+                      {t.id in icons && !t.done && t.id !== 'memory' && (t.id !== 'poem' || t.url !== commandPoem) && (
                         <button
                           title="Öneriyi değiştir"
                           onClick={() => swap(t)}
@@ -545,11 +523,22 @@ export default function CommandPage() {
               Her madde bir puan. Yüzde, işaretlenen madde sayısının toplam
               madde sayısına oranıdır.
             </p>
-            <p className="mt-3">
-              <button onClick={download}>
-                <Download size={14} /> Tüm günleri indir
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="cm-soft" onClick={download}>
+                <Download size={16} /> Yedek indir
               </button>
-            </p>
+              <label className="cm-soft inline-flex cursor-pointer focus-within:outline focus-within:outline-2">
+                <Upload size={16} /> Yedeği geri yükle
+                <input type="file" accept=".json,application/json" className="sr-only"
+                  aria-label="Yedeği geri yükle" onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (file) void restore(file);
+                  }} />
+              </label>
+            </div>
+            <p className="mt-2">Günlük çetele ve buraya aktarılmış Tekâmül özetleri dahildir. Geri yükleme kayıtları birleştirir; Tekâmül uygulamasındaki sayaçları değiştirmez. Kitap dosyaları dahil değildir.</p>
+            {restoreStatus && <p role="status">{restoreStatus}</p>}
           </section>
           {!!suggestions.length && (
             <section className="cm-box">
