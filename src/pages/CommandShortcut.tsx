@@ -3,12 +3,15 @@ import { ListChecks, ArrowRight } from 'lucide-react';
 import { localDateIso } from '../core/services/integrationService';
 export const key = 'evren.ajanda.v1';
 import { stats, activeTasks } from '../core/services/tally';
+import {useTek} from '../core/services/tekamulLink';
+import {counted} from '../core/services/tekamul';
 export function CommandShortcut() {
-  const t = stats(
-    activeTasks<{ id: string; done: boolean }>(
+  const tek = useTek();
+  const t = stats([
+    ...activeTasks<{ id: string; done: boolean }>(
       JSON.parse(localStorage.getItem(key) || '{}')[localDateIso()]?.items || [],
-    ),
-  );
+    ),...counted(tek[localDateIso()])
+  ]);
   return (
     <Link
       to="/komuta"

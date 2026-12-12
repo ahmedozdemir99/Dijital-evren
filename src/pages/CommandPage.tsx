@@ -31,6 +31,9 @@ import { key } from './CommandShortcut';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats, activeTasks } from '../core/services/tally';
 import { talks } from './talks';
+import { TekamulPanel } from './TekamulPanel';
+import { useTek } from '../core/services/tekamulLink';
+import { counted } from '../core/services/tekamul';
 import './command.css';
 
 type Task = {
@@ -179,10 +182,12 @@ export default function CommandPage() {
   useEffect(() => {
     if (initialized && day === today && !log[day]) save(defaults());
   }, [initialized, today, day]);
-  const total = stats(items),
+  const tek = useTek();
+  const forDay = (date:string):{done:boolean}[] => [...(log[date]?.items || []), ...counted(tek[date])];
+  const total = stats(forDay(day)),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));
-  const days = Object.keys(log);
+  const days = Array.from(new Set([...Object.keys(log),...Object.keys(tek)]));
   const periods = [
     ['Seçili hafta', week],
     ['Seçili ay', days.filter((s) => s.startsWith(day.slice(0, 7)))],
@@ -317,7 +322,7 @@ export default function CommandPage() {
         </div>
         <div className="cm-days">
           {week.map((s, i) => {
-            let a = stats(log[s]?.items || []);
+            let a = stats(forDay(s));
             return (
               <button
                 key={s}
@@ -378,6 +383,7 @@ export default function CommandPage() {
           </div>
         ))}
       </section>
+      <TekamulPanel data={tek[day]} day={day} today={today}/>
       <fieldset className="cm-cols">
         <div>
           <section className="cm-box">
@@ -387,7 +393,7 @@ export default function CommandPage() {
               </h2>
               <button className="cm-soft" onClick={() => show(!filter)}>
                 {filter ? 'Tümü' : 'Kalanlar'} (
-                {filter ? total.n : total.n - total.d})
+                {filter ? items.length : items.filter(t=>!t.done).length})
               </button>
             </div>
             <form
@@ -437,8 +443,8 @@ export default function CommandPage() {
                 Günlük önerilerle başla
               </button>
             )}
-            {filter && total.n > 0 && total.n === total.d && (
-              <p>Günün tüm görevleri tamamlandı.</p>
+            {filter && items.length > 0 && items.every(t=>t.done) && (
+              <p>Çeteledeki tüm görevler tamamlandı.</p>
             )}
             {items
               .filter((t) => !filter || !t.done)
@@ -522,7 +528,7 @@ export default function CommandPage() {
               <ChartNoAxesColumn /> Toplam ilerleme
             </h2>
             {periods.map(([label, dates]) => {
-              const a = stats(dates.flatMap((s) => log[s]?.items || []));
+              const a = stats(dates.flatMap(forDay));
               return (
                 <div className="cm-stat" key={label}>
                   <div className="cm-line">
