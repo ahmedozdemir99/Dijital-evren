@@ -12,7 +12,7 @@ const peers = new Set<Window>();
 let tab: Window | null = null;
 let embedded: Window | null = null;
 const seen = new Map<Window, number>();
-const lifetime = 28000;
+const lifetime = 12000;
 const event = 'tekamul-link-state';
 let pending: {id: string; target: Window; timer: ReturnType<typeof setTimeout>; finish: (value:boolean)=>void} | undefined;
 function settle(success: boolean) {
@@ -23,6 +23,10 @@ function settle(success: boolean) {
   step.finish(success);
 }
 let sequence = 0;
+export function tekFocusHref(slot?: number) {
+  const suffix = ['asma-0', 'asma-1', 'salavat', 'vird'][slot ?? -1];
+  return TEK_ORIGIN + '/#' + (suffix ? 'odak-' + suffix : 'zikir');
+}
 type BridgeState = 'checking' | 'permission' | 'visit' | 'blocked' | 'unsupported';
 let state: BridgeState = 'checking';
 const connected = (peer: Window | null): peer is Window =>
@@ -72,7 +76,7 @@ export function useConnection() {
     };
     const themeObserver = new MutationObserver(theme);
     themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    frame.src = TEK_ORIGIN + '/sync.html?v=3';
+    frame.src = TEK_ORIGIN + '/sync.html?v=4';
     frame.addEventListener('load', () => { theme(); refresh(); });
     host.current?.appendChild(frame);
     embedded = frame.contentWindow;
@@ -103,6 +107,8 @@ export function stepTek(
   return new Promise<boolean>((finish) => {
     const id = Date.now().toString(36) + '-' + (++sequence);
     const timer = setTimeout(() => {
+      seen.delete(dest);
+      window.dispatchEvent(new Event(event));
       settle(false);
       request(dest);
     }, 6500);
@@ -111,6 +117,15 @@ export function stepTek(
   });
 }
 
+export function openTekFocus(slot?: number) {
+  // Open a fresh foreground tab from the user's tap instead of depending on
+  // desktop-only focus() behavior or on a previously suspended Android tab.
+  const dest = window.open(tekFocusHref(slot), '_blank');
+  if (!dest) return false;
+  tab = dest;
+  peers.add(dest);
+  return true;
+}
 export function openTek(section = 'today') {
   const url = TEK_ORIGIN + '/#' + section;
   if (tab && !tab.closed) {
@@ -135,7 +150,24 @@ export function installTek() {
       tab = peer;
     }
     if (e.data?.type === 'tekamul.step-result.v1') {
-      if (pending?.target === peer && pending.id === e.data.requestId) settle(e.data.ok === true);
+      if (pending?.target !== peer || pending.id !== e.data.requestId) return;
+      const row = e.data.ok === true ? parseSummary(e.data.summary, localDateIso()) : null;
+      if (!row) {
+        seen.delete(peer);
+        window.dispatchEvent(new Event(event));
+        settle(false);
+        request(peer);
+        return;
+      }
+      row.include = !!readTek()[row.day]?.include;
+      try {
+        saveTek(row);
+        touch(peer);
+        settle(true);
+      } catch {
+        settle(false);
+        window.dispatchEvent(new Event('tekamul-storage-error'));
+      }
       return;
     }
     if (e.data?.type === 'tekamul.storage.v1' && peer === embedded) {
@@ -172,7 +204,7 @@ export function installTek() {
     data.include = !!readTek()[data.day]?.include;
     try {
       saveTek(data);
-      if (e.data.canStep === true) touch(peer);
+      if (e.data.canStep === true && e.data.counterProtocol === 2) touch(peer);
       peer.postMessage({ type: 'evren.saved.v1' }, TEK_ORIGIN);
     } catch {
       window.dispatchEvent(new Event('tekamul-storage-error'));

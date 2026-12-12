@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Moon, X } from 'lucide-react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
-import { stepTek } from '../core/services/tekamulLink';
+import { openTekFocus, stepTek, tekFocusHref } from '../core/services/tekamulLink';
 
 export type FocusTarget = {
   slot: number; name: string; label: string; count: number | null; goal: number;
@@ -28,6 +28,8 @@ export function TekamulFocusCounter({ day, targets, online, inlineSaving, onClos
   const active = useRef(false);
   const [slot, setSlot] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(0);
+  const [preview, setPreview] = useState<number | null>(null);
+  const previewRef = useRef<number | null>(null);
   const [message, setMessage] = useState('');
   const selected = targets.find(t => t.slot === slot) ?? targets[0];
   const live = useRef({ selected, online, day, inlineSaving });
@@ -45,6 +47,9 @@ export function TekamulFocusCounter({ day, targets, online, inlineSaving, onClos
   async function tap(amount: number) {
     if (!selected || selected.count === null || !online || inlineSaving || queue.current.length >= maxQueue) return;
     queue.current.push(amount);
+    const next = Math.max(0, (previewRef.current ?? selected.count) + amount);
+    previewRef.current = next;
+    setPreview(next);
     setWaiting(queue.current.length + Number(sending.current));
     if (sending.current) return;
     const initial = selected;
@@ -74,11 +79,13 @@ export function TekamulFocusCounter({ day, targets, online, inlineSaving, onClos
       }
     } finally {
       sending.current = false;
-      if (active.current) setWaiting(0);
+      previewRef.current = null;
+      if (active.current) { setWaiting(0); setPreview(null); }
     }
   }
   const canCount = online && !inlineSaving && selected?.count != null;
   const count = selected?.count ?? null;
+  const displayed = preview ?? count;
   const target = selected?.goal ?? 0;
   const change = (n: number) => { void tap(n); };
   return (
@@ -103,9 +110,9 @@ export function TekamulFocusCounter({ day, targets, online, inlineSaving, onClos
           <p><strong>Okunuşu:</strong> {shortSalavat.reading}</p>
         </div>
       )}
-      <div className="tek-focus-reading" aria-label="Tekâmül’deki güncel sayı" aria-live="off">
-        <strong>{count === null ? '—' : count.toLocaleString('tr-TR')}</strong>
-        <span>{count === null ? 'Sayaç bağlı değil' : 'tekrar · ' + tesbihDisplay(count).rounds}</span>
+      <div className="tek-focus-reading" aria-label={preview === null ? 'Tekâmül’deki güncel sayı' : 'Henüz doğrulanmamış sayaç'} aria-live="off">
+        <strong>{displayed === null ? '—' : displayed.toLocaleString('tr-TR')}</strong>
+        <span>{displayed === null ? 'Sayaç bağlı değil' : 'tekrar · ' + tesbihDisplay(displayed).rounds + (preview !== null ? ' · kaydediliyor' : '')}</span>
       </div>
       {target > 0 && count !== null && selected && (
         <div className="tek-focus-goal">
@@ -116,15 +123,23 @@ export function TekamulFocusCounter({ day, targets, online, inlineSaving, onClos
       <button type="button" className="tek-focus-primary" disabled={!canCount || waiting >= maxQueue}
         onClick={() => change(1)}>+1 tekrar</button>
       <div className="tek-focus-adjust">
-        <button type="button" disabled={!canCount || !count || waiting >= maxQueue} onClick={() => change(-1)}>−1</button>
+        <button type="button" disabled={!canCount || !displayed || waiting >= maxQueue} onClick={() => change(-1)}>−1</button>
         <button type="button" disabled={!canCount || waiting >= maxQueue} onClick={() => change(10)}>+10</button>
         <button type="button" disabled={!canCount || waiting >= maxQueue} onClick={() => change(REPEATS_PER_ROUND)}
           title="100 tekrar">+1 tesbih</button>
       </div>
       <p className="tek-focus-status" role="status">
-        {waiting > 0 ? 'Tekâmül’e kaydediliyor…' : !online ? 'Eşitleme kapalı. İzin vermek için sayaç bölümüne dön.' :
+        {waiting > 0 ? 'Tekâmül’e kaydediliyor…' : !online ? 'Bağlantı yoksa seçili sayacı doğrudan Tekâmül Yolunda’da kullanabilirsin.' :
           inlineSaving ? 'Önceki sayaç işlemi kaydediliyor…' : message || 'Tekâmül Yolunda ile aynı sayaç kullanılıyor.'}
       </p>
+      {(!online || message.startsWith('Kayıt doğrulanamadı')) &&
+        <a className="tek-focus-back flex min-h-11 items-center justify-center"
+          target="_blank" rel="noopener noreferrer" href={tekFocusHref(selected?.slot)}
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && openTekFocus(selected?.slot)) e.preventDefault();
+          }}>
+          Seçili sayacı Tekâmül’de aç ↗
+        </a>}
       {!online && <button type="button" className="tek-focus-back" disabled={waiting > 0} onClick={onClose}>Sayaç bölümüne dön</button>}
     </dialog>
   );
