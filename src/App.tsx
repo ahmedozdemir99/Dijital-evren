@@ -23,6 +23,8 @@ const IndependentWorkspacePage = lazy(() =>
 const IntegratedApplicationPage = lazy(() =>
   import('./integrations/shared/IntegratedApplicationPage').then((m) => ({ default: m.IntegratedApplicationPage }))
 );
+const GuncePage = lazy(() => import('./pages/GuncePage').then(m => ({default:m.GuncePage})));
+
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
@@ -157,6 +159,7 @@ export default function App() {
             <Route path="/" element={wrap('Ana Kontrol Paneli', <DashboardPage />)} />
             <Route path="/entegrasyonlar/:appId" element={wrap('Bağımsız uygulama', <IntegratedApplicationPage />)} />
             <Route path="/entegrasyonlar" element={wrap('Entegrasyonlar', <IntegrationsPage />)} />
+            <Route path="/gunce" element={wrap('Günce', <GuncePage />)} />
             <Route path="/ayarlar" element={wrap('Ayarlar', <SettingsPage />)} />
 
             <Route path="/modul/siir-deryasi" element={wrap('Şiir Deryası', <PoetrySeaModule />)} />
