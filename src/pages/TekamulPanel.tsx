@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Moon, Sprout } from 'lucide-react';
 import {
   dailyCounts,
+  suggestions,
   goals,
   saveTek,
   type Summary,
@@ -41,6 +42,22 @@ export function TekamulPanel({
     );
   const friday = new Date(day + 'T12:00:00').getDay() === 5;
   const counts = s ? dailyCounts(s) : null;
+  const full = s?.targets.length === 3;
+  const items =
+    day === today
+      ? suggestions(day).map((name, i) => {
+          const actual = full
+            ? s?.targets[i]
+            : friday
+              ? i === 2
+                ? s?.targets[0]
+                : undefined
+              : i < 2
+                ? s?.targets[i]
+                : undefined;
+          return actual || { name, count: null, goal: 0 };
+        })
+      : s?.targets || [];
   const goalList = goals(s);
   const tiles = [
     ['Vird', counts?.vird, 'adet'],
@@ -78,25 +95,33 @@ export function TekamulPanel({
         <div>
           <button className="tek-title" onClick={() => launch('zikir')}>
             <Moon size={16} />
-            {friday ? 'Cuma salavatı' : 'Tesbih ve Esmâ'}{' '}
-            <ArrowUpRight size={14} />
+            Günün Esmâları ve salavatı <ArrowUpRight size={14} />
           </button>
-          {s?.targets.length ? (
-            s.targets.map((t, i) => (
+          {items.length ? (
+            items.map((t, i) => (
               <div className="cm-stat" key={i}>
                 <div className="cm-line flex-wrap">
-                  <strong>{t.name}</strong>
-                  <span>
-                    {t.count.toLocaleString('tr-TR')}{' '}
-                    {t.goal > 0
-                      ? '/ ' +
-                        t.goal.toLocaleString('tr-TR') +
-                        ' · %' +
-                        Math.min(100, Math.floor((100 * t.count) / t.goal))
-                      : 'adet'}
-                  </span>
+                  <strong>
+                    {(items.length === 3 ? i === 2 : friday)
+                      ? 'Salavat'
+                      : 'Esmâ ' + (i + 1)}{' '}
+                    · {t.name}
+                  </strong>
+                  {t.count === null ? (
+                    <span>Öneri · Sayaç bağlı değil</span>
+                  ) : (
+                    <span>
+                      {t.count.toLocaleString('tr-TR')}{' '}
+                      {t.goal > 0
+                        ? '/ ' +
+                          t.goal.toLocaleString('tr-TR') +
+                          ' · %' +
+                          Math.min(100, Math.floor((100 * t.count) / t.goal))
+                        : 'adet'}
+                    </span>
+                  )}
                 </div>
-                {t.goal > 0 && (
+                {t.count !== null && t.goal > 0 && (
                   <>
                     <progress
                       aria-label={t.name}
@@ -114,13 +139,7 @@ export function TekamulPanel({
               </div>
             ))
           ) : (
-            <p className="mt-3">
-              {!s
-                ? 'Hedefler ve sayaçlar bağlantıdan sonra görünür.'
-                : friday
-                  ? 'Salavat hedefi henüz yok.'
-                  : 'Zikir ekranından bugünün iki Esmâsını seç.'}
-            </p>
+            <p className="mt-3">Bu tarih için sayaç kaydı yok.</p>
           )}
         </div>
         <div>

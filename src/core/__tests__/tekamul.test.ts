@@ -43,3 +43,23 @@ test('Farklı gün, negatif ve bozuk veri kabul edilmez', () => {
   assert.equal(parseSummary({ ...input, books: -1 }, day), null);
   assert.equal(parseSummary({ ...input, targets: [{}] }, day), null);
 });
+import { suggestions } from '../services/tekamul.ts';
+test('Her gün iki ayrı Esmâ ve bir salavat gösterilir', () => {
+  for (const d of [day, '2026-12-11']) {
+    const names = suggestions(d);
+    assert.equal(new Set(names).size, 3);
+    const targets = names.map((name, i) => ({
+      name,
+      count: [100, 155, 80][i],
+      goal: 500,
+    }));
+    const s = parseSummary({ ...input, day: d, targets }, d)!;
+    assert.equal(dailyCounts(s).esma, 255);
+    assert.equal(dailyCounts(s).salavat, 80);
+    assert.equal(counted({ ...s, include: true }).length, 8);
+    assert.equal(
+      parseSummary({ ...s, targets: [...targets, targets[0]] }, d),
+      null,
+    );
+  }
+});
