@@ -289,29 +289,41 @@ export default function CommandPage() {
         </div>
       </header>
       <div className="cm-box cm-week">
-        <div className="cm-line">
+        <div className="cm-calendar-controls" role="group" aria-label="Takvim gezinmesi">
           <button
+            type="button"
+            className="cm-soft cm-calendar-arrow"
             aria-label="Önceki hafta"
             onClick={() => setDay(shift(day, -7))}
           >
-            <ChevronLeft />
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
-          <input
-            aria-label="Tarih seç"
-            type="date"
-            value={day}
-            onChange={(e) => {
-              if (e.target.value) setDay(e.target.value);
-            }}
-          />
-          <button className="cm-soft" onClick={() => setDay(today)}>
+          <div className="cm-calendar-date">
+            <span aria-hidden="true">{day.split('-').reverse().join('.')}</span>
+            <CalendarDays size={14} aria-hidden="true" />
+            <input
+              aria-label="Tarih seç"
+              type="date"
+              value={day}
+              onClick={(e) => {
+                // The input remains the control, even on browsers without showPicker().
+                try { e.currentTarget.showPicker?.(); } catch { /* native picker handles the tap */ }
+              }}
+              onChange={(e) => {
+                if (e.target.value) setDay(e.target.value);
+              }}
+            />
+          </div>
+          <button type="button" className="cm-soft cm-calendar-today" onClick={() => setDay(today)}>
             Bugün
           </button>
           <button
+            type="button"
+            className="cm-soft cm-calendar-arrow"
             aria-label="Sonraki hafta"
             onClick={() => setDay(shift(day, 7))}
           >
-            <ChevronRight />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="cm-days">
