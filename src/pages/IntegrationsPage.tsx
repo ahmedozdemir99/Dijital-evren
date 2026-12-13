@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   BookHeart, BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
   LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Trophy, X,
@@ -28,7 +27,6 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'konu-kartlari': { color: 'violet', icon: BookOpen },
   'hayal-defteri': { color: 'rose', icon: NotebookPen },
   'tekamul-yolunda-v4': { color: 'emerald', icon: BookHeart },
-  'bizbize-riders': { color: 'blue', icon: Compass },
 };
 
 // First-party app marks, served by this portal instead of external hosts.
@@ -68,16 +66,7 @@ export const applications = [
   { appId: 'konu-kartlari', name: 'Konu Kartları' },
   { appId: 'hayal-defteri', name: 'Hayal Defteri' },
   { appId: 'tekamul-yolunda-v4', name: 'Tekâmül Yolunda' },
-  { appId: 'bizbize-riders', name: 'BizBize Riders' },
 ];
-
-function RidersAppIcon() {
-  const [failed, setFailed] = useState(false);
-  return failed
-    ? <Compass className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
-    : <img alt="" src="/app-logos/bizbize-riders-helmet.png" width={192} height={192} decoding="async"
-        className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} />;
-}
 
 export function ApplicationLauncher() {
   return (
@@ -92,14 +81,12 @@ export function ApplicationLauncher() {
                 className="group flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-1 text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:text-sm">
                 <span aria-hidden="true" data-menu-color={color}
                   className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
-                  {appId === 'bizbize-riders' ? <RidersAppIcon /> : <>
                     <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
                     {localLogos.has(appId) && (
                       <img alt="" src={`/app-logos/${appId}.${appId === "tekamul-yolunda-v4" ? "svg" : "png"}`} width={144} height={144} decoding="async"
                         className="absolute inset-0 size-full object-contain"
                         onError={({ currentTarget }) => { currentTarget.hidden = true; }} />
                     )}
-                  </>}
                 </span>
                 <span className="max-w-full wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
               </IndependentApplicationLink>
@@ -113,6 +100,6 @@ export function ApplicationLauncher() {
 
 export function IntegrationsPage() {
   const { hash } = useLocation();
-  const destination = hash === '#yap-hamleni' ? '#oyun-kulubu' : hash;
+  const destination = hash === '#yap-hamleni' ? '#oyun-kulubu' : hash === '#bizbize-riders' ? '#uygulamalar' : hash;
   return <Navigate replace to={'/' + (destination || '#uygulamalar')} />;
 }

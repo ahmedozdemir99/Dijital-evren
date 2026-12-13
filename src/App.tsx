@@ -146,6 +146,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/uygulamalar/bizbize-riders/*" element={<Navigate to="/#uygulamalar" replace />} />
         <Route path="/uygulamalar/:appId" element={<Suspense fallback={<RouteLoader />}>
           {wrap('Uygulama', <IndependentWorkspacePage />)}
         </Suspense>} />
@@ -153,6 +154,7 @@ export default function App() {
         <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route path="/" element={wrap('Ana Kontrol Paneli', <DashboardPage />)} />
+            <Route path="/entegrasyonlar/bizbize-riders/*" element={<Navigate to="/#uygulamalar" replace />} />
             <Route path="/entegrasyonlar/:appId" element={wrap('Bağımsız uygulama', <IntegratedApplicationPage />)} />
             <Route path="/entegrasyonlar" element={wrap('Entegrasyonlar', <IntegrationsPage />)} />
             <Route path="/komuta" element={wrap("Komuta Merkezi", <CommandPage />)} />
@@ -175,6 +177,7 @@ export default function App() {
             <Route path="/modul/karadeniz-asistani" element={wrap('Karadeniz Asistanı', <KaradenizAssistantModule />)} />
             <Route path="/modul/bugun-ne-yesem" element={wrap('Bugün Ne Yesem', <WhatToEatModule />)} />
 
+            <Route path="/modul/bizbize-riders/*" element={<Navigate to="/#uygulamalar" replace />} />
             <Route path="/modul/tekamul-yolunda/*" element={<Navigate to="/#uygulamalar" replace />} />
             <Route path="/modul/:moduleId/calisma" element={wrap('Çalışma defteri', <ModuleWorkspacePage />)} />
             <Route path="/modul/*" element={<Navigate to="/" replace />} />
