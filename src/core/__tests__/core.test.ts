@@ -523,7 +523,7 @@ test('original Mihrap Akademisi backup maps real lessons and preserves local edi
 
 test('application links use the verified independent publications', async () => {
   const { INDEPENDENT_APPLICATIONS, independentApplicationHref, independentSourceUrl } = await import('../../integrations/shared/liveApplications.ts');
-  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 11);
+  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 12);
   assert.equal(independentApplicationHref('dijital-kutuphanem'), 'https://dijital-k-t-phanem.ai.studio/');
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusicprofinal.pages.dev/');
   assert.equal(independentSourceUrl('tekamul-yolunda'), undefined);
@@ -532,6 +532,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('zeka-pro-ligi'), 'https://zeka-pro-ligim.pages.dev/');
   assert.equal(independentApplicationHref('mihrap-ve-minber'), 'https://mihrap-ve-minber.pages.dev/');
   assert.equal(independentApplicationHref('deneme-analiz'), 'https://deneme-analiz-amk.pages.dev/');
+  assert.equal(independentApplicationHref('ayin-ogrencisi'), 'https://ayinogrencisi.vercel.app/');
   assert.equal(independentApplicationHref('kulliyat-gunlugum'), 'https://kulliyatgunlugum.pages.dev/');
   assert.equal(independentApplicationHref('oyun-kulubu'), 'https://turnuva-satranc.vercel.app/');
   assert.equal(independentApplicationHref('yap-hamleni'), independentApplicationHref('oyun-kulubu'));
