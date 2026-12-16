@@ -11,7 +11,6 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'bilge-akademi': 'https://bilge-akademi4.pages.dev/',
   'zeka-pro-ligi': 'https://zeka-pro-ligim.pages.dev/',
   'deneme-analiz': 'https://deneme-analiz-amk.pages.dev/',
-  'ayin-ogrencisi': 'https://ayinogrencisi.vercel.app/',
   'kulliyat-gunlugum': 'https://kulliyatgunlugum.pages.dev/',
   'oyun-kulubu': 'https://turnuva-satranc.vercel.app/',
   'ogretmen-dosyasi': 'https://ogretmen-dosya.vercel.app/',
