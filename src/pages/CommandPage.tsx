@@ -179,7 +179,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   return (
     <section className="cm-box" aria-label="Aile programı">
       <div className="cm-line flex-wrap">
-        <strong className="text-sm text-[var(--accent)]">Oku · Düşün · Yaşa · Anlat</strong>
+        <strong className="text-sm text-[var(--accent)]">Oku-Düşün-Yaşa-Paylaş</strong>
         {draft === null && <button type="button" className="cm-soft" onClick={() => {
           edit(text);
         }}>{text ? 'Programı düzenle' : 'Programı ekle'}</button>}
