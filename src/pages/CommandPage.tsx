@@ -60,18 +60,21 @@ const icons = { talk: Headphones, poem: Feather, game: Puzzle, memory: Moon };
 const planKey = 'evren.localWeeklyPlan.v1';
 const progressKey = 'evren.localPlanChecks.v1';
 const weekNames = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-const planNames = ['Ailemle Birlikte Yetişiyorum', 'Neslimi Yetiştiriyorum'];
+const familyTitle = 'Ailemle Yetişiyorum';
 
-function parsePlans(text: string) {
-  return text.replace(/\r/g, '').split(/^---[ \t]*$/m).map(part => {
-    const lines = part.trim().split('\n').map(line => line.trim());
-    return { days: lines.slice(0, 7), extras: lines.slice(7).filter(Boolean) };
-  });
+// Older entries contain two schedules separated by a line of three dashes.
+function familyText(value: string) {
+  return value.replace(/\r/g, '').split(/^[ \t]*---[ \t]*$/m, 1)[0].trim();
 }
 
-function loadPlans() {
+function parseFamily(text: string) {
+  const lines = text.split('\n').map(line => line.trim());
+  return { days: lines.slice(0, 7), extras: lines.slice(7).filter(Boolean) };
+}
+
+function loadFamilyPlan() {
   try {
-    const text = localStorage.getItem(planKey) || '';
+    const text = familyText(localStorage.getItem(planKey) || '');
     const keys: unknown = JSON.parse(localStorage.getItem(progressKey) || '[]');
     if (!Array.isArray(keys) || !keys.every(k => typeof k === 'string')) throw new Error();
     return { text, checks: new Set<string>(keys), failed: false };
@@ -80,17 +83,17 @@ function loadPlans() {
   }
 }
 
-function LocalPlans({ day }: { day: string }) {
-  const [{ text, checks, failed }, update] = useState(loadPlans);
+function FamilyPlan({ day }: { day: string }) {
+  const [{ text, checks, failed }, update] = useState(loadFamilyPlan);
   const [draft, edit] = useState<string | null>(null);
   const [error, report] = useState('');
   const selected = (date(day).getDay() + 6) % 7;
-  if (failed) return <p role="alert" className="cm-box">Yerel programlar okunamadı. Tarayıcı depolamasını kontrol et.</p>;
+  if (failed) return <p role="alert" className="cm-box">Aile programı okunamadı. Tarayıcı depolamasını kontrol et.</p>;
 
   function save(value: string) {
-    const plans = parsePlans(value);
-    if (value && (plans.length !== 2 || plans.some(p => p.days.length !== 7 || p.days.some(d => !d)))) {
-      report('İki programı ayrı satırdaki --- ile ayır. Her biri için yedi gün gir. Boş günlere çizgi koy.');
+    const { days } = parseFamily(value);
+    if (value && (days.length !== 7 || days.some(d => !d))) {
+      report('Yedi gün için birer satır gir. Boş günlere çizgi koy.');
       return;
     }
     try {
@@ -116,39 +119,37 @@ function LocalPlans({ day }: { day: string }) {
     } catch { report('İşaret kaydedilemedi. Tarayıcı depolamasını kontrol et.'); }
   }
 
-  const plans = parsePlans(text);
+  const plan = parseFamily(text);
+  const task = plan.days[selected];
+  // Keep the original family index so existing daily checks remain valid.
+  const id = JSON.stringify([day, 0, task]);
   return (
-    <section className="cm-box" aria-label="Aile ve nesil programları">
+    <section className="cm-box" aria-label="Aile programı">
       <div className="cm-line flex-wrap">
         <strong className="text-sm text-[var(--accent)]">Oku · Düşün · Yaşa · Anlat</strong>
         {draft === null && <button type="button" className="cm-soft" onClick={() => {
-          edit(text && plans.length === 1 ? text + '\n---\n' : text);
-        }}>{text ? 'Programları düzenle' : 'Programları ekle'}</button>}
+          edit(text);
+        }}>{text ? 'Programı düzenle' : 'Programı ekle'}</button>}
       </div>
       {draft !== null ? (
         <div className="mt-3">
-          <label htmlFor="local-plans">Önce aile, ardından nesil programını yaz. İkisini ayrı satırdaki --- ile ayır.
-            Her bölümde ilk yedi satır pazartesiden pazara etkinlikler, sonraki satırlar ek faaliyetlerdir. Boş günler için - kullan.</label>
+          <label htmlFor="local-plans">Pazartesiden pazara her gün için bir satır yaz. Boş günlere - koy. Sonraki satırlara beceri ve gelişim notlarını ekleyebilirsin.</label>
           <textarea id="local-plans" rows={12} autoComplete="off" spellCheck={false}
             value={draft} onChange={e => { edit(e.target.value); report(''); }} />
           <p className="mb-3 text-sm">Program ve işaretler yalnızca bu tarayıcıda saklanır. Yedeğe girmez. Site verilerini temizlersen silinir.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="cm-gold" disabled={!draft.trim()} onClick={() => save(draft.trim())}>Kaydet</button>
+            <button type="button" className="cm-gold" disabled={!familyText(draft)} onClick={() => save(familyText(draft))}>Kaydet</button>
             <button type="button" className="cm-soft" onClick={() => { edit(null); report(''); }}>Vazgeç</button>
             {text && <button type="button" className="cm-soft" onClick={() => {
-              if (confirm('İki program ve tüm işaretler bu tarayıcıdan silinsin mi?')) save('');
-            }}>Programları sil</button>}
+              if (confirm('Aile programı ve işaretleri bu tarayıcıdan silinsin mi?')) save('');
+            }}>Programı sil</button>}
           </div>
         </div>
-      ) : planNames.map((name, i) => {
-        const plan = plans[i];
-        const task = plan?.days[selected];
-        const id = JSON.stringify([day, i, task]);
-        return (
-          <div key={name} className="mt-3 break-words border-t border-[var(--line)] pt-3">
+      ) : (
+          <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
             <details>
-              <summary className="cursor-pointer font-semibold">{name}</summary>
-              {plan?.days.length === 7 ? (
+              <summary className="cursor-pointer font-semibold">{familyTitle}</summary>
+              {plan.days.length === 7 ? (
                 <div className="my-2 rounded-xl bg-[var(--tint)] p-3">
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
                     {plan.days.map((line, n) => line === '-' ? null : (
@@ -160,15 +161,8 @@ function LocalPlans({ day }: { day: string }) {
                   </dl>
                   {plan.extras.length > 0 && (
                     <div className="mt-2 border-t border-[var(--line)] pt-2">
-                      <strong>{i === 0 ? 'Beceri ve gelişim' : 'Aylık etkinlikler'}</strong>
-                      {plan.extras.map((line, n) => {
-                        if (i === 0) return <p key={n}>{line}</p>;
-                        const monthKey = JSON.stringify([day.slice(0, 7), i, line]);
-                        return <label key={n} className="flex min-h-9 items-center gap-2">
-                          <input type="checkbox" checked={checks.has(monthKey)} onChange={() => toggle(monthKey)} />
-                          {line}
-                        </label>;
-                      })}
+                      <strong>Beceri ve gelişim</strong>
+                      {plan.extras.map((line, n) => <p key={n}>{line}</p>)}
                     </div>
                   )}
                 </div>
@@ -177,13 +171,12 @@ function LocalPlans({ day }: { day: string }) {
             {task && task !== '-' ? (
               <label className="flex min-h-10 cursor-pointer items-center gap-2">
                 <input type="checkbox" checked={checks.has(id)} onChange={() => toggle(id)}
-                  aria-label={name + ' · ' + task + ' tamamlandı'} />
+                  aria-label={familyTitle + ' · ' + task + ' tamamlandı'} />
                 <span className={checks.has(id) ? 'line-through' : ''}>{task}</span>
               </label>
             ) : task === '-' && <p className="mt-1 text-sm">Bugün planlı etkinlik yok.</p>}
           </div>
-        );
-      })}
+      )}
       {error && <p role="alert">{error}</p>}
     </section>
   );
@@ -479,7 +472,7 @@ export default function CommandPage() {
           })}
         </div>
       </div>
-      <LocalPlans day={day} />
+      <FamilyPlan day={day} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
