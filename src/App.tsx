@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ModuleErrorBoundary } from './components/common/ModuleErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
+// Komuta Merkezi is a main entry point; load it with the app shell.
+import CommandPage from './pages/CommandPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
 import { independentApplicationHref } from './integrations/shared/liveApplications';
@@ -23,7 +25,6 @@ const IndependentWorkspacePage = lazy(() =>
 const IntegratedApplicationPage = lazy(() =>
   import('./integrations/shared/IntegratedApplicationPage').then((m) => ({ default: m.IntegratedApplicationPage }))
 );
-const CommandPage = lazy(() => import('./pages/CommandPage'));
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
