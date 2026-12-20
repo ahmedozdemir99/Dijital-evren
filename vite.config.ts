@@ -10,6 +10,36 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inline-app-shell-styles',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle: {
+          order: 'post',
+          handler(_options, bundle) {
+            const html = bundle['index.html'];
+            if (html?.type !== 'asset' || typeof html.source !== 'string') {
+              this.error('Could not locate the app shell during the build.');
+            }
+            let inlined = false;
+            html.source = html.source.replace(
+              /<link\b[^>]*rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/g,
+              (tag, file) => {
+                const css = bundle[file];
+                if (css?.type !== 'asset' || typeof css.source !== 'string') return tag;
+                // The generated shell stylesheet is self-contained. Never inline
+                // CSS that relies on paths relative to its original asset URL.
+                if (/<\/style|@import|url\(\s*['"]?(?![a-z][a-z0-9+.-]*:|\/|#)[^'")\s]/i.test(css.source)) {
+                  this.error('Expected a self-contained stylesheet for the app shell.');
+                }
+                inlined = true;
+                return `<style id="evren-app-styles">${css.source}</style>`;
+              },
+            );
+            if (!inlined) this.error('Could not inline the app shell stylesheet.');
+          },
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icons/evrenim-orbit.svg', 'icons/evrenim-orbit-180.png'],
@@ -46,14 +76,14 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/komuta(?:\/?)(?:\?|$)/],
+          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/(?:komuta\/?)?(?:\?|$)/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {
-              // Komuta Merkezi should open the current online release, not a
-              // previously installed app shell. Keep the shell for offline use.
+              // Avoid serving stale HTML at either main entry point. The
+              // same-version precached shell still works without a connection.
               urlPattern: ({ request, url, sameOrigin }) =>
-                sameOrigin && request.mode === 'navigate' && /^\/komuta\/?$/.test(url.pathname),
+                sameOrigin && request.mode === 'navigate' && /^\/(?:komuta\/?)?$/.test(url.pathname),
               handler: 'NetworkOnly',
               options: {
                 fetchOptions: { cache: 'no-cache' },
