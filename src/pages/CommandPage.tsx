@@ -83,7 +83,8 @@ function loadFamilyPlan() {
   }
 }
 
-function FamilyPlan({ day }: { day: string }) {
+function FamilyPlan({ day, week }: { day: string; week: string[] }) {
+  const [expanded, setExpanded] = useState(false);
   const [{ text, checks, failed }, update] = useState(loadFamilyPlan);
   const [draft, edit] = useState<string | null>(null);
   const [error, report] = useState('');
@@ -120,9 +121,53 @@ function FamilyPlan({ day }: { day: string }) {
   }
 
   const plan = parseFamily(text);
-  const task = plan.days[selected];
-  // Keep the original family index so existing daily checks remain valid.
-  const id = JSON.stringify([day, 0, task]);
+  const daily = plan.days.flatMap((line, i) => !line || line === '-' ? [] : [{
+    id: JSON.stringify([week[i], 0, line]), title: line, index: i, initial: false,
+  }]);
+  const skills = plan.extras.flatMap(line => {
+    const match = line.match(/^(.+?)\s*·\s*(.+)$/);
+    const group = match?.[1].trim() || '';
+    const parts = match ? match[2].split(',') : [line];
+    return parts.map(part => part.trim()).filter(Boolean).map(part => {
+      const name = part.replace(/^✅\s*/, '');
+      return {
+        id: JSON.stringify(['skill', group, name]),
+        title: group ? group + ' · ' + name : name,
+        initial: part.startsWith('✅'),
+      };
+    });
+  });
+
+  type Item = { id: string; title: string; initial: boolean; index?: number };
+  function done(item: Item) {
+    // A pre-marked skill starts complete. A stored check reverses its initial state.
+    return checks.has(item.id) !== item.initial;
+  }
+  function meter(items: Item[], label: string) {
+    const count = items.filter(done).length;
+    const percent = items.length ? Math.round(100 * count / items.length) : 0;
+    return (
+      <div className="mt-2">
+        <div className="cm-line text-sm" aria-live="polite">
+          <strong>{label}</strong>
+          <span className="font-semibold tabular-nums text-[var(--mint)]">{count}/{items.length} · %{percent}</span>
+        </div>
+        <progress aria-label={label} className="w-full" value={count} max={items.length || 1} />
+      </div>
+    );
+  }
+  function row(item: Item, n: number) {
+    const checked = done(item);
+    return (
+      <label key={item.id + ':' + n} className="flex min-h-10 cursor-pointer items-center gap-2 py-1">
+        <input type="checkbox" checked={checked} onChange={() => toggle(item.id)} />
+        {item.index !== undefined && <span className={item.index === selected ? 'font-semibold text-[var(--mint)]' : ''}>
+          {weekNames[item.index]}
+        </span>}
+        <span className={checked ? 'min-w-0 line-through' : 'min-w-0'}>{item.title}</span>
+      </label>
+    );
+  }
   return (
     <section className="cm-box" aria-label="Aile programı">
       <div className="cm-line flex-wrap">
@@ -133,7 +178,7 @@ function FamilyPlan({ day }: { day: string }) {
       </div>
       {draft !== null ? (
         <div className="mt-3">
-          <label htmlFor="local-plans">Pazartesiden pazara her gün için bir satır yaz. Boş günlere - koy. Sonraki satırlara beceri ve gelişim notlarını ekleyebilirsin.</label>
+          <label htmlFor="local-plans">Pazartesiden pazara her gün için bir satır yaz. Boş günlere - koy. Sonraki satırlara becerileri tek tek yaz. Tamamlananlara ✅ ekleyebilirsin.</label>
           <textarea id="local-plans" rows={12} autoComplete="off" spellCheck={false}
             value={draft} onChange={e => { edit(e.target.value); report(''); }} />
           <p className="mb-3 text-sm">Program ve işaretler yalnızca bu tarayıcıda saklanır. Yedeğe girmez. Site verilerini temizlersen silinir.</p>
@@ -146,36 +191,30 @@ function FamilyPlan({ day }: { day: string }) {
           </div>
         </div>
       ) : (
-          <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
-            <details>
-              <summary className="cursor-pointer font-semibold">{familyTitle}</summary>
-              {plan.days.length === 7 ? (
-                <div className="my-2 rounded-xl bg-[var(--tint)] p-3">
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
-                    {plan.days.map((line, n) => line === '-' ? null : (
-                      <div key={weekNames[n]} className="contents">
-                        <dt className={n === selected ? 'font-bold text-[var(--mint)]' : ''}>{weekNames[n]}</dt>
-                        <dd>{line}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {plan.extras.length > 0 && (
-                    <div className="mt-2 border-t border-[var(--line)] pt-2">
-                      <strong>Beceri ve gelişim</strong>
-                      {plan.extras.map((line, n) => <p key={n}>{line}</p>)}
-                    </div>
-                  )}
-                </div>
-              ) : <p className="mt-1 text-sm">Haftalık program henüz eklenmedi.</p>}
-            </details>
-            {task && task !== '-' ? (
-              <label className="flex min-h-10 cursor-pointer items-center gap-2">
-                <input type="checkbox" checked={checks.has(id)} onChange={() => toggle(id)}
-                  aria-label={familyTitle + ' · ' + task + ' tamamlandı'} />
-                <span className={checks.has(id) ? 'line-through' : ''}>{task}</span>
-              </label>
-            ) : task === '-' && <p className="mt-1 text-sm">Bugün planlı etkinlik yok.</p>}
-          </div>
+        <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+            className="w-full text-left font-semibold">
+            <span className="flex-1">{familyTitle}</span>
+            <ChevronRight aria-hidden="true" size={18} className={expanded ? 'rotate-90' : ''} />
+          </button>
+          {text ? (
+            <>
+              {meter(daily, 'Haftalık çetele')}
+              {expanded ? (
+                <>
+                  {daily.map(row)}
+                  <div className="mt-2 border-t border-[var(--line)] pt-2">
+                    {skills.length ? (
+                      <>{meter(skills, 'Beceri ve Gelişim')}{skills.map(row)}</>
+                    ) : <p className="text-sm">Beceri ve Gelişim için programın yedinci satırından sonra becerilerini ekle.</p>}
+                  </div>
+                </>
+              ) : daily.some(item => item.index === selected)
+                ? daily.filter(item => item.index === selected).map(row)
+                : <p className="mt-1 text-sm">Seçili gün için etkinlik yok.</p>}
+            </>
+          ) : <p className="mt-1 text-sm">Çeteleyi başlatmak için Programı ekle düğmesini kullan.</p>}
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
     </section>
@@ -472,7 +511,7 @@ export default function CommandPage() {
           })}
         </div>
       </div>
-      <FamilyPlan day={day} />
+      <FamilyPlan day={day} week={week} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
