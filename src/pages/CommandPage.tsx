@@ -158,13 +158,21 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   }
   function row(item: Item, n: number) {
     const checked = done(item);
+    const isDay = item.index !== undefined;
+    const icon = isDay ? item.title.match(/^(\p{Extended_Pictographic}\S*)\s+(?=\S)/u) : null;
+    const columns = isDay ? '1.15em 6.8em 1.3em minmax(0, 1fr)' : '1.15em minmax(0, 1fr)';
     return (
-      <label key={item.id + ':' + n} className="flex min-h-10 cursor-pointer items-center gap-2 py-1">
-        <input type="checkbox" checked={checked} onChange={() => toggle(item.id)} />
+      <label key={item.id + ':' + n}
+        className="grid min-h-10 cursor-pointer items-start gap-x-1.5 py-2 leading-5"
+        style={{ gridTemplateColumns: columns }}>
+        <input type="checkbox" className="mt-0.5 size-4" checked={checked} onChange={() => toggle(item.id)} />
         {item.index !== undefined && <span className={item.index === selected ? 'font-semibold text-[var(--mint)]' : ''}>
           {weekNames[item.index]}
         </span>}
-        <span className={checked ? 'min-w-0 line-through' : 'min-w-0'}>{item.title}</span>
+        {isDay && <span className="text-center">{icon?.[1]}</span>}
+        <span className={checked ? 'min-w-0 line-through' : 'min-w-0'}>
+          {icon ? item.title.slice(icon[0].length) : item.title}
+        </span>
       </label>
     );
   }
