@@ -57,6 +57,88 @@ function shift(s: string, n: number) {
   return iso(d);
 }
 const icons = { talk: Headphones, poem: Feather, game: Puzzle, memory: Moon };
+const weeklyPlanKey = 'evren.localWeeklyPlan.v1';
+const weekdayNames = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+function splitPlan(value: string) {
+  const lines = value.replace(/\r/g, '').trim().split('\n');
+  return { days: lines.slice(0, 7).map(line => line.trim()), notes: lines.slice(7).join('\n').trim() };
+}
+
+function LocalWeeklyPlan({ selected }: { selected: number }) {
+  const [value, setValue] = useState(() => {
+    try { return localStorage.getItem(weeklyPlanKey) ?? ''; }
+    catch { return ''; }
+  });
+  const [draft, edit] = useState<string | null>(null);
+  const [problem, report] = useState('');
+  const { days, notes } = splitPlan(value);
+
+  function savePlan(text: string) {
+    const plan = splitPlan(text);
+    if (text && (plan.days.length !== 7 || plan.days.some(line => !line))) {
+      report('Pazartesiden pazara yedi satır gir. Boş günler için çizgi kullan.');
+      return;
+    }
+    try {
+      if (text) localStorage.setItem(weeklyPlanKey, text);
+      else localStorage.removeItem(weeklyPlanKey);
+      setValue(text);
+      edit(null);
+      report('');
+    } catch {
+      report('İşlem yapılamadı. Tarayıcının yerel depolama iznini kontrol et.');
+    }
+  }
+
+  return (
+    <section className="cm-box" aria-labelledby="weekly-plan-heading">
+      <div className="cm-line flex-wrap">
+        <h2 id="weekly-plan-heading"><CalendarDays /> Ailemle Birlikte Yetişiyorum</h2>
+        {draft === null && (
+          <button type="button" className="cm-soft" onClick={() => edit(value)}>
+            {value ? 'Planı düzenle' : 'Haftalık plan ekle'}
+          </button>
+        )}
+      </div>
+      {draft !== null ? (
+        <div className="mt-3">
+          <label htmlFor="weekly-plan">Pazartesiden pazara her gün için bir satır yaz. Sonraki satırlar haftalık notlara eklenir.</label>
+          <textarea id="weekly-plan" rows={11} autoComplete="off" spellCheck={false}
+            value={draft} onChange={e => { edit(e.target.value); report(''); }} />
+          <p className="mb-3 text-sm">Yalnızca bu tarayıcıda saklanır. Yedeğe dahil edilmez. Site verilerini temizlersen plan silinir.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="cm-gold" disabled={!draft.trim()} onClick={() => savePlan(draft.trim())}>Kaydet</button>
+            <button type="button" className="cm-soft" onClick={() => { edit(null); report(''); }}>Vazgeç</button>
+            {value && <button type="button" className="cm-soft" onClick={() => {
+              if (confirm('Haftalık plan bu tarayıcıdan silinsin mi?')) savePlan('');
+            }}>Planı sil</button>}
+          </div>
+          {problem && <p role="alert">{problem}</p>}
+        </div>
+      ) : value && (
+        <div className="mt-3 break-words">
+          <p className="rounded-xl bg-[var(--tint)] p-3">
+            <strong className="mr-2 text-[var(--mint)]">{weekdayNames[selected]}</strong>{days[selected]}
+          </p>
+          <details className="mt-3">
+            <summary className="cursor-pointer font-semibold">Haftalık program ve notlar</summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+              {days.map((line, i) => (
+                <div key={weekdayNames[i]} className="contents">
+                  <dt className="font-semibold">{weekdayNames[i]}</dt>
+                  <dd className="min-w-0">{line}</dd>
+                </div>
+              ))}
+            </dl>
+            {notes && <p className="mt-3 whitespace-pre-wrap border-t border-[var(--line)] pt-3">{notes}</p>}
+          </details>
+        </div>
+      )}
+    </section>
+  );
+}
+
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
@@ -347,6 +429,7 @@ export default function CommandPage() {
           })}
         </div>
       </div>
+      <LocalWeeklyPlan selected={week.indexOf(day)} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
