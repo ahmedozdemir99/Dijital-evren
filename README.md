@@ -2,38 +2,48 @@
 
 **Slogan:** *Bilgiden düşünceye, düşünceden hayata.*
 
-Edebiyat, şiir, tarih, felsefe, mantık, matematik, bilim, sanat, maneviyat, kişisel gelişim ve günlük yaşam alanlarını tek bir modüler kişisel ekosistemde birleştiren Türkçe web uygulaması.
+Edebiyat, şiir, tarih, felsefe, mantık, matematik, bilim, sanat, maneviyat, kişisel gelişim ve günlük yaşam alanlarını bir araya getiren Türkçe kişisel dijital ekosistem.
 
-## Mimari Özeti
+## Mimari özeti
 
-- **10 entegre modül** üç ana alana dağılır.
-  - **Zihin** · Şiir Deryası, Dijital Kütüphanem, Alıntı Defterim, Sohbet Arşivi.
-  - **Keşif** · AutoMusicPro.
-  - **Yaşam** · Şahsiyet ve Tekâmül, Mihrap ve Minber, Namaz Yolculuğum, Karadeniz Asistanı, Bugün Ne Yesem.
-- **Kalıcı Yerel Depolama ve Soyut Veri Katmanı (`src/core/storage/`, `src/core/repositories/`):**
-  - IndexedDB (`DijitalEvrenimDB`, Şema v3) tabanlı kalıcı depolama; Kapsam dışı modüllerin kullanıcı kayıtları, Ayarlar’daki arşiv yedeği veya tam yedek üzerinden JSON olarak indirilebilir.
-  - Gerçek kullanıcı kayıtları ile örnek başlangıç (`isDemo: true`) kayıtları ayrılmıştır.
-- **Ortak Servisler ve Sunucu Katmanı (`server.ts`):**
-  - Evrensel Arama (`Ctrl+K`), Ortak Takvim (`/takvim`), Koleksiyonlar (`/koleksiyonlar`), Medya Merkezi (`/medya`), Bildirimler, Tema Yönetimi (Koyu / Açık / Sistem), Ayarlar, 10 bağımsız uygulama için Entegrasyon Yönetimi (`/entegrasyonlar`).
+- **9 etkin yerleşik modül**, üç ana alanda düzenlenir:
+  - **Zihin:** Şiir Deryası, Dijital Kütüphanem, Alıntı Defterim ve Sohbet Arşivi.
+  - **Keşif:** AutoMusicPro.
+  - **Yaşam:** Mihrap ve Minber, Namaz Yolculuğum, Karadeniz Asistanı ve Bugün Ne Yesem.
+- **Uygulamalar alanı:** Yerleşik modüllere ek olarak bağımsız yayınlara ait kartlar içerir. Kartlar, ilgili uygulamanın kendi canlı adresini yeni sekmede açar.
+- **Kalıcı yerel depolama:** IndexedDB (`DijitalEvrenimDB`, şema v3) kullanılır. Kullanıcı kayıtları tarayıcıda saklanır; Ayarlar bölümünden JSON yedeği dışa aktarılabilir ve desteklenen kaynak yedekleri içe alınabilir.
+- **Bulut yedekleme:** Supabase üzerindeki `dijital_evren_backups` tablosu kullanıcı kimliğine göre RLS ile korunur. Bulut yedeklemesi kullanıcı oturumu ve açık kullanıcı işlemi gerektirir.
 
-## Kurulum ve Çalıştırma
+## PWA ve çevrimdışı kullanım
+
+Vite PWA eklentisi üretim derlemesinde web uygulama manifestini ve servis çalışanını oluşturur. Kurulum simgeleri `public/icons/` altında bulunur:
+
+- `evrenim-orbit-180.png` — iOS ana ekran simgesi
+- `evrenim-orbit-192.png` — standart PWA simgesi
+- `evrenim-orbit-512.png` — yüksek çözünürlüklü PWA simgesi
+- `evrenim-orbit-maskable-512.png` — maskable PWA simgesi
+
+Uygulama içindeki **Ana Ekrana Ekle / Uygulamayı Kur** düğmesi, tarayıcının sunduğu kurulum akışını veya cihazın kurulum yönergelerini açar. Çevrimdışı kullanım, önbelleğe alınmış uygulama kabuğu ve yerel IndexedDB kayıtlarıyla sınırlıdır; sunucuya bağlı özellikler internet gerektirir.
+
+## Kurulum ve çalıştırma
 
 ```bash
 bun install --frozen-lockfile
 bun run dev
 ```
 
-Üretim derlemesi, test ve tip kontrolü:
+Üretim derlemesi, tip kontrolü ve testler:
 
 ```bash
-bun run test
 bun run lint
+bun run test
 bun run build
-NODE_ENV=production bun run start
 ```
 
-Modül başlıklarındaki **Çalışma defteri** rehberli alıştırmalar ve kişisel çalışma notları içerir. Notlar ve desteklenen yedek kayıtları Evrensel Arama üzerinden açılır. **Uygulamalar** tablosu her entegrasyonun canlı adresini açar. Desteklenen kaynak yedekleri Ayarlar’dan içe aktarılır. İçe aktarma önce önizleme sunar ve aynı kaynak kimliğine bağlı yerel düzenlemeleri korur.
+## Yayın ve doğrulama
 
-Entegrasyon ekranı, bağımsız yayınları kendi adresinde ve ayrı sekmede açar. Bu yayınların hesabı ve tarayıcı depolaması kaynak uygulamaya aittir. Desteklenen dışa aktarımlar ayrıca Dijital Evrenim’in yerel kayıtlarına alınabilir. Mihrap Akademisi’nin dersleri yerleşik çalışır. Şiir Deryası, Tekâmül ve AutoMusicPro için kaynak yedeğini kullanan entegre çalışma alanları vardır.
+Cloudflare Pages üretim yapılandırması `CLOUDFLARE.md` içinde açıklanır. GitHub Actions, pull request'lerde ve `main` dalına yapılan gönderimlerde tip kontrolü, test ve üretim derlemesini çalıştırır.
+
+Kaynak kodu testlerinin başarılı olması, Cloudflare Pages dağıtımının veya Supabase oturumunun uçtan uca çalıştığını tek başına kanıtlamaz. Canlı yayın sonrası manifest, doğrudan sayfa adresleri, `/api/health`, bulut yedekleme ve çevrimdışı kurulum ayrıca doğrulanmalıdır.
 
 [Cloudflare ve Supabase kurulum belgesi](CLOUDFLARE.md)
