@@ -1,6 +1,6 @@
 import { Cloud, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { OfflineIndicator } from '../pwa/PWAInstallButton';
+import { OfflineIndicator, PWAInstallButton } from '../pwa/PWAInstallButton';
 
 const utilityLink = 'inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10 sm:px-3 sm:text-sm';
 
@@ -19,6 +19,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      <div className="mx-auto flex max-w-5xl justify-end px-4 pt-3 sm:px-6">
+        <PWAInstallButton />
+      </div>
       <main id="main-content" className="mx-auto w-full min-w-0 max-w-5xl px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-9">
         {children}
       </main>
