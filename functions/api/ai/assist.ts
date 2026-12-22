@@ -84,3 +84,14 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     return json({ reply, text: reply });
   } catch { return json({ error: 'Asistana şu anda ulaşılamıyor. Biraz sonra tekrar deneyin.' }, 502); }
 };
+
+
+// Keep the generic Pages/worker adapter contract used by server.ts and tests.
+export const onRequest = (context: { request: Request; env: Env }) => {
+  if (context.request.method === 'POST') return onRequestPost(context);
+  if (context.request.method === 'OPTIONS') return new Response(null, {
+    status: 204,
+    headers: { Allow: 'POST, OPTIONS', 'Cache-Control': 'no-store' },
+  });
+  return json({ error: 'Yalnızca POST istekleri desteklenir.' }, 405);
+};
