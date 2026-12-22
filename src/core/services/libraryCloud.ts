@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -155,6 +156,18 @@ export function useLibraryCloud() {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
+      const code = (e as { code?: string })?.code;
+      // Mobile browsers and strict popup settings may block popups. Fall back
+      // to a full-page redirect using the same Firebase Google provider.
+      if (code === 'auth/popup-blocked') {
+        try {
+          await signInWithRedirect(auth, new GoogleAuthProvider());
+          return;
+        } catch (redirectError) {
+          set({ ...empty, status: 'out', message: explain(redirectError) });
+          return;
+        }
+      }
       set({ ...empty, status: 'out', message: explain(e) });
     }
   }
