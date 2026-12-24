@@ -1,5 +1,7 @@
 # Dijital Evrenim — Nihai Denetim ve Mimari Güncelleme Raporu (`FINAL_AUDIT.md`)
 
+> **Arşiv belgesi:** Eski 23 modüllü sürümü anlatır. Güncel yapı (9 yerleşik modül) için [README](README.md) dosyasına bakın.
+
 **Tarih:** 2026-11-26  
 **Kapsam:** **1–3–6–23** Nihai Mimarisi (1 Bütünleşik Ana Uygulama, 3 Ana Alan, 6 Tematik Merkez, 23 İşlevsel Modül), Ortak Çekirdek Servisler, IndexedDB v3 Katmanı, Sunucu API Katmanı (`server.ts`), Entegrasyonlar, PWA Yapısı ve Güvenlik Kontrolleri
 

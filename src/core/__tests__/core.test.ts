@@ -459,16 +459,31 @@ test('external source adapters preserve native formats and repeatable identities
   }
 });
 
-test('portal health works and the retired assistant cannot contact an AI provider', async (t) => {
+test('portal health works and the assistant contacts no provider without configuration or a session', async (t) => {
   const { onRequestGet } = await import('../../../functions/api/health.ts');
   const { onRequest } = await import('../../../functions/api/ai/assist.ts');
   const outbound = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected network call'); });
   const health = onRequestGet();
   assert.deepEqual(await health.json(), { status: 'ok', app: 'Dijital Evrenim' });
-  const retired = onRequest();
-  assert.equal(retired.status, 410);
-  assert.equal(retired.headers.get('Cache-Control'), 'no-store');
+
+  const call = (method: string, env: Record<string, string> = {}) =>
+    onRequest({ request: new Request('https://evren.test/api/ai/assist', { method }), env });
+  const unconfigured = await call('POST');
+  assert.equal(unconfigured.status, 503);
+  assert.equal(unconfigured.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await call('POST', { GEMINI_API_KEY: 'k', AI_ALLOWED_USER_IDS: 'u' })).status, 401);
+  assert.equal((await call('GET')).status, 405);
   assert.equal(outbound.mock.callCount(), 0);
+});
+
+test('CSV book import keeps quoted delimiters and accepts semicolon files', () => {
+  const [comma] = parseCsvBooks('\uFEFFtitle,author,category,pages\n"Suç, Ceza ve ""Diğer""",Dostoyevski,Roman,687');
+  assert.equal(comma.title, 'Suç, Ceza ve "Diğer"');
+  assert.equal(comma.author, 'Dostoyevski');
+  assert.equal(comma.totalPages, 687);
+  const [semi] = parseCsvBooks('baslik;yazar;kategori;sayfa\nHuzur;Tanpınar;Roman, Klasik;400');
+  assert.equal(semi.category, 'Roman, Klasik');
+  assert.equal(semi.totalPages, 400);
 });
 
 test('retired module data and derived records stay in raw backups and leave the active knowledge network', async () => {

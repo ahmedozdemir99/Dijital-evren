@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, Globe, MapPin, Search, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Compass, MapPin, Search, Trash2, UtensilsCrossed } from 'lucide-react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { ModuleWorkbenchHeader } from '../../components/shared/ModuleWorkbenchHeader';
 import { RecordActionsBar } from '../../components/shared/RecordActionsBar';
@@ -332,14 +332,6 @@ export function KaradenizAssistantModule() {
                 >
                   <UtensilsCrossed className="w-3.5 h-3.5 text-[#DFA183]" />
                   Bugün Ne Yesem’e Gönder
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/modul/tarih-atlasi')}
-                  className="h-8 inline-flex items-center justify-center gap-1.5 px-3 text-xs rounded-lg border border-black/10 dark:border-white/15 whitespace-nowrap shrink-0"
-                >
-                  <Globe className="w-3.5 h-3.5 text-[#D5B477]" />
-                  Tarih Atlası Bağlamı
                 </button>
               </div>
 

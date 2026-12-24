@@ -1,5 +1,7 @@
 # Security & Architecture Summary (`1–3–6–23`)
 
+> **Arşiv belgesi:** Eski 23 modüllü sürümü anlatır. Güncel yapı (9 yerleşik modül) için [README](README.md) dosyasına bakın.
+
 Dijital Evrenim is a local-first web application backed by IndexedDB (`schemaVersion: 3`) with an optional Express proxy for Gemini AI assistance. Following the **1–3–6–23** architectural update (3 Main Domains, 6 Thematic Centers, 23 Functional Modules), all security safeguards, non-destructive schema migrations, and cross-module data flows were re-verified.
 
 ## Key Safeguards Verified

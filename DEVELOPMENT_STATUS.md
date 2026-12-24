@@ -1,5 +1,7 @@
 # Dijital Evrenim — Geliştirme ve Entegrasyon Durumu
 
+> **Arşiv belgesi:** Eski 23 modüllü sürümü anlatır. Güncel yapı (9 yerleşik modül) için [README](README.md) dosyasına bakın.
+
 > **Slogan:** Bilgiden düşünceye, düşünceden hayata.
 > **Mimari:** **1–3–6–23** (1 Bütünleşik Uygulama, 3 Ana Alan, 6 Tematik Merkez, 23 İşlevsel Modül), IndexedDB (Şema v3) Yerel Kalıcı Veri Katmanı, PWA Çevrimdışı Desteği ve İsteğe Bağlı Sunucu Tabanlı Gemini AI Servisi.
 

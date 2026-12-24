@@ -449,7 +449,7 @@ export function QuoteNotebookModule() {
         <div className="space-y-4">
           {filteredQuotes.map((quote) => {
             const rels = getRelationsForEntity(quote.id, entityRelations);
-            const conceptLinks = rels.filter((r) => r.toModule === 'zihin-atlasi');
+            const conceptLinks = rels.filter((r) => r.fromEntityId === quote.id && r.toEntityType === 'knowledge_node');
             const isFocused = focusedQuoteId === quote.id;
 
             return (

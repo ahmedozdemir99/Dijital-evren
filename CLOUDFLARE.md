@@ -11,6 +11,10 @@ GitHub deposu `ahmedozdemir99/Dijital-evren`, üretim dalı `main`. Proje kökü
 - Pages Functions: `functions/api`
 - `dist/_routes.json` yalnızca `/api/*` isteklerini Functions’a yönlendirir. Diğer rotalar SPA tarafından açılır.
 
+## Evren Asistanı
+
+`/api/ai/assist` yalnızca oturum açmış ve izin listesindeki Supabase kullanıcılarına yanıt verir. Pages projesinde `GEMINI_API_KEY` ve `AI_ALLOWED_USER_IDS` (virgülle ayrılmış kullanıcı kimlikleri) gizli değişkenlerini tanımlayın; biri eksikse uç nokta 503 döner.
+
 ## Sites
 
 `node scripts/build-sites.mjs` aynı istemciyi `dist/client` ve API Worker’ını `dist/server/index.js` altında paketler. Sites ve Cloudflare adresleri ayrı tarayıcı depolarıdır. Mevcut tarayıcı verilerini başka bir origin’e geçirmek için Ayarlar’dan bir JSON yedeği indirin ve hedef sitede birleştirme seçeneğiyle yükleyin.
