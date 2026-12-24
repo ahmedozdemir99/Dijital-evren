@@ -4,6 +4,7 @@ import { AlertCircle, Calendar, Check, Plus, ShoppingCart, Trash2, Utensils } fr
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { ModuleWorkbenchHeader } from '../../components/shared/ModuleWorkbenchHeader';
 import { RecordActionsBar } from '../../components/shared/RecordActionsBar';
+import { ingredientInPantry } from '../../core/services/integrationService';
 import type { ModuleRecord } from '../../core/types/entities';
 import { useAppStore } from '../../store/useAppStore';
 import { readKitchenBackup } from '../../integrations/shared/importedData';
@@ -20,7 +21,7 @@ const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartes
 
 export function WhatToEatModule() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { moduleRecords, moduleSettings, recordModuleOpen, addModuleRecord, deleteModuleRecord } =
+  const { moduleRecords, moduleSettings, recordModuleOpen, addModuleRecord, deleteModuleRecord, updateModuleCustomSetting } =
     useModuleStore();
 
   useEffect(() => {
@@ -48,7 +49,19 @@ export function WhatToEatModule() {
   const [tab, setTab] = useState<'recipes' | 'pantry' | 'planner'>(useImportedPantry ? 'pantry' : 'recipes');
   const [pantryInput, setPantryInput] = useState(() =>
     useImportedPantry ? readKitchenBackup(sourceRecords).selected.join(', ') : '');
-  const [weeklyPlan, setWeeklyPlan] = useState<Record<string, string>>({});
+  // Kept in module settings so the menu survives navigation and is part of the full backup.
+  const storedPlan = moduleSettings.find((s) => s.moduleId === 'bugun-ne-yesem')?.customSettings?.weeklyPlan;
+  const weeklyPlan = useMemo<Record<string, string>>(() => {
+    try {
+      return JSON.parse(String(storedPlan || '{}'));
+    } catch {
+      return {};
+    }
+  }, [storedPlan]);
+  const setWeeklyPlan = (next: Record<string, string> | ((plan: Record<string, string>) => Record<string, string>)) =>
+    void updateModuleCustomSetting('bugun-ne-yesem', {
+      weeklyPlan: JSON.stringify(typeof next === 'function' ? next(weeklyPlan) : next),
+    });
 
   // New recipe form
   const [showNew, setShowNew] = useState(false);
@@ -76,9 +89,7 @@ export function WhatToEatModule() {
     return recipes
       .map((r) => {
         const total = Math.max(1, r.payload.ingredients.length);
-        const hits = r.payload.ingredients.filter((ing) =>
-          pantryItems.some((p) => ing.toLocaleLowerCase('tr-TR').includes(p) || p.includes(ing.toLocaleLowerCase('tr-TR')))
-        );
+        const hits = r.payload.ingredients.filter((ing) => ingredientInPantry(ing, pantryItems));
         const missing = r.payload.ingredients.filter((ing) => !hits.includes(ing));
         return {
           recipe: r,
@@ -97,8 +108,7 @@ export function WhatToEatModule() {
       const rec = recipes.find((r) => r.id === recId);
       if (!rec) continue;
       for (const ing of rec.payload.ingredients) {
-        const has = pantryItems.some((p) => ing.toLocaleLowerCase('tr-TR').includes(p));
-        if (!has) needed.add(ing);
+        if (!ingredientInPantry(ing, pantryItems)) needed.add(ing);
       }
     }
     return Array.from(needed);

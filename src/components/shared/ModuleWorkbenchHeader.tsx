@@ -1,4 +1,5 @@
 import { IndependentApplicationLink } from '../../integrations/shared/IndependentApplicationLink';
+import { requestBackupDownload } from '../../core/services/backupFolder';
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import {
@@ -59,12 +60,7 @@ export function ModuleWorkbenchHeader({
   const handleExportJson = async () => {
     const bundle = await exportBundle(moduleId);
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${moduleId}-yedek-${localDateIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    requestBackupDownload(blob, `${moduleId}-yedek-${localDateIso()}.json`);
     setFeedback('Modül JSON yedeği indirildi.');
     setTimeout(() => setFeedback(null), 2500);
   };
@@ -78,13 +74,8 @@ export function ModuleWorkbenchHeader({
         headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')
       ),
     ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${moduleId}-${localDateIso()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    requestBackupDownload(blob, `${moduleId}-${localDateIso()}.csv`);
     setFeedback('CSV dosyası dışa aktarıldı.');
     setTimeout(() => setFeedback(null), 2500);
   };

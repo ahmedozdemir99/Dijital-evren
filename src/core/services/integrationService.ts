@@ -296,22 +296,52 @@ export function buildCalendarEvents(data: {
   return events.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function parseCsvBooks(csvText: string): Array<Omit<Book, 'id' | 'createdAt' | 'updatedAt'>> {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length < 2) return [];
+/** RFC 4180 style rows: quoted cells may contain delimiters, quotes and line breaks. */
+function parseCsvRows(text: string): string[][] {
+  const source = text.replace(/^\uFEFF/, '');
+  const headerLine = source.split(/\r?\n/, 1)[0];
+  // Spreadsheet programs with a Turkish locale export semicolon-separated files.
+  const delimiter = headerLine.split(';').length > headerLine.split(',').length ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted) {
+      if (char !== '"') cell += char;
+      else if (source[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (char === '"' && !cell.trim()) {
+      cell = '';
+      quoted = true;
+    } else if (char === delimiter) {
+      row.push(cell.trim());
+      cell = '';
+    } else if (char === '\n') {
+      row.push(cell.trim());
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else cell += char;
+  }
+  row.push(cell.trim());
+  rows.push(row);
+  return rows.filter((cells) => cells.some(Boolean));
+}
 
-  const header = lines[0].split(',').map((h) => h.trim().toLocaleLowerCase('tr-TR'));
+export function parseCsvBooks(csvText: string): Array<Omit<Book, 'id' | 'createdAt' | 'updatedAt'>> {
+  const rows = parseCsvRows(csvText);
+  if (rows.length < 2) return [];
+
+  const header = rows[0].map((h) => h.toLocaleLowerCase('tr-TR'));
   const titleIdx = header.findIndex((h) => h.includes('title') || h.includes('baslik') || h.includes('kitap'));
   const authorIdx = header.findIndex((h) => h.includes('author') || h.includes('yazar'));
   const catIdx = header.findIndex((h) => h.includes('cat') || h.includes('kategori') || h.includes('tur'));
   const pagesIdx = header.findIndex((h) => h.includes('page') || h.includes('sayfa'));
 
   const result: Array<Omit<Book, 'id' | 'createdAt' | 'updatedAt'>> = [];
-  for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+  for (const cols of rows.slice(1)) {
     const title = cols[titleIdx >= 0 ? titleIdx : 0];
     if (!title) continue;
     result.push({
@@ -325,4 +355,14 @@ export function parseCsvBooks(csvText: string): Array<Omit<Book, 'id' | 'created
     });
   }
   return result;
+}
+
+/** True when a pantry entry names the ingredient, comparing whole words ("un" is not in "sabun"). */
+export function ingredientInPantry(ingredient: string, pantry: string[]): boolean {
+  const words = (text: string) => ` ${normalizeText(text)} `;
+  const target = words(ingredient);
+  return pantry.some((item) => {
+    const owned = words(item);
+    return owned.trim() !== '' && (target.includes(owned) || owned.includes(target));
+  });
 }

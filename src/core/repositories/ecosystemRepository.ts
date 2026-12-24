@@ -1285,7 +1285,7 @@ export class IndexedDbEcosystemRepository {
     if (mode === 'replace') {
       if (scope === 'full') {
         if (!Array.isArray(d.books) || !Array.isArray(d.quotes) || !Array.isArray(d.knowledgeNodes) ||
-            !Array.isArray(d.entityRelations) || !Array.isArray(d.quickNotes)) {
+            !Array.isArray(d.entityRelations) || !Array.isArray(d.quickNotes) || !Array.isArray(d.moduleRecords)) {
           throw new Error('Tam yedekte zorunlu kayıt listeleri eksik.');
         }
         await restoreRecords([

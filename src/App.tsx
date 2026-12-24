@@ -29,6 +29,10 @@ const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
+const CollectionsPage = lazy(() =>
+  import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
+);
+
 const ModuleWorkspacePage = lazy(() =>
   import('./pages/ModuleWorkspacePage').then((m) => ({ default: m.ModuleWorkspacePage }))
 );
@@ -160,6 +164,7 @@ export default function App() {
             <Route path="/entegrasyonlar" element={wrap('Entegrasyonlar', <IntegrationsPage />)} />
             <Route path="/komuta" element={wrap("Komuta Merkezi", <CommandPage />)} />
             <Route path="/gunce" element={<Navigate replace to="/komuta" />} />
+            <Route path="/koleksiyonlar" element={wrap('Koleksiyonlar', <CollectionsPage />)} />
             <Route path="/ayarlar" element={wrap('Ayarlar', <SettingsPage />)} />
 
             <Route path="/modul/siir-deryasi" element={wrap('Şiir Deryası', <PoetrySeaModule />)} />
