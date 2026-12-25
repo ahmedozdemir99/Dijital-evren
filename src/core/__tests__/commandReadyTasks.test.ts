@@ -23,7 +23,7 @@ test('Hazır görev seçicisi uygulamaya göre gerçekten farklı seçenekler g�
   assert.deepEqual(siir.map(t => t.id), ['poem', 'ready-poetry-browse']);
   assert.equal(siir[0].url, poem.url);
   assert.deepEqual(readyCommandTasks([poem], [], id => id !== 'siir-deryasi', 'siir-deryasi'), []);
-  assert.equal(readyCommandTasks([], [], all, 'konu-kartlari')[0].url, 'https://konu-kartlari.vercel.app/#konu-arsivi');
+  assert.equal(readyCommandTasks([], [], all, 'konu-kartlari')[0].url, 'https://konu-kartlari.pages.dev/#konu-arsivi');
 });
 
 test('Oyun Kulübü aynı oyun adresini günün oyunundan ayrı ikinci bir görev olarak önermez', () => {
