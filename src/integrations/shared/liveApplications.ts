@@ -1,7 +1,5 @@
 export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'dijital-kutuphanem': 'https://dijital-k-t-phanem.ai.studio/',
-  'bizbize-riders': 'https://bizbize-riders4.pages.dev/',
-  autovision: 'https://autovision-5r0.pages.dev/',
   'alinti-defterim': 'https://al-nt-defterim.pages.dev/',
   'sohbet-arsivi': 'https://sohbet-arsivi-ejs.pages.dev/',
   'siir-deryasi': 'https://siir-deryasi.pages.dev/',
