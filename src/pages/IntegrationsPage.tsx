@@ -99,6 +99,16 @@ export function ApplicationLauncher() {
                 </span>
                 <span className="max-w-full wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
               </IndependentApplicationLink>
+              {(appId === 'bizbize-riders' || appId === 'autovision') && (
+                <a
+                  href={`/app-logos/${appId}.${appId === 'autovision' ? 'svg' : 'png'}`}
+                  download={`${appId}-ikon.${appId === 'autovision' ? 'svg' : 'png'}`}
+                  className="text-[0.65rem] font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  aria-label={`${name} ikonunu indir`}
+                >
+                  İkonu indir
+                </a>
+              )}
             </li>
           );
         })}
