@@ -548,7 +548,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('mihrap-ve-minber'), 'https://mihrap-ve-minber.pages.dev/');
   assert.equal(independentApplicationHref('deneme-analiz'), 'https://deneme-analiz-amk.pages.dev/');
   assert.equal(independentSourceUrl('ayin-ogrencisi'), undefined);
-  assert.equal(independentApplicationHref('matematik-bilgi-yarismasi'), 'https://matematik-yarisma-studio.vercel.app/');
+  assert.equal(independentApplicationHref('matematik-bilgi-yarismasi'), 'https://matematik-yarismasi.pages.dev/');
   assert.equal(independentApplicationHref('kulliyat-gunlugum'), 'https://kulliyatgunlugum.pages.dev/');
   assert.equal(independentApplicationHref('oyun-kulubu'), 'https://turnuva-satranc.vercel.app/');
   assert.equal(independentApplicationHref('yap-hamleni'), independentApplicationHref('oyun-kulubu'));
@@ -556,7 +556,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentSourceUrl('yazili-asistani'), 'https://yazili-asistan.pages.dev/');
   assert.equal(independentApplicationHref('yazili-asistani'), 'https://yazili-asistan.pages.dev/');
   assert.equal(independentApplicationHref('carpim-adasi'), 'https://carpmtable.vercel.app/');
-  assert.equal(independentApplicationHref('konu-kartlari'), 'https://konu-kartlari.vercel.app/');
+  assert.equal(independentApplicationHref('konu-kartlari'), 'https://konu-kartlari.pages.dev/');
   assert.equal(independentApplicationHref('hayal-defteri'), 'https://hayal-defteri.vercel.app/');
   assert.equal(independentSourceUrl('bizbize-riders'), undefined);
   assert.equal(independentSourceUrl('zekalig'), undefined);
