@@ -92,23 +92,13 @@ export function ApplicationLauncher() {
                   className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
                     <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
                     {localLogos.has(appId) && (
-                      <img alt="" src={`/app-logos/${appId}.${["tekamul-yolunda-v4", "autovision"].includes(appId) ? "svg" : "png"}`} width={144} height={144} decoding="async"
+                      <img alt="" src={`/app-logos/${appId}.${["tekamul-yolunda-v4", "autovision", "bizbize-riders"].includes(appId) ? "svg" : "png"}`} width={144} height={144} decoding="async"
                         className="absolute inset-0 size-full object-contain"
                         onError={({ currentTarget }) => { currentTarget.hidden = true; }} />
                     )}
                 </span>
                 <span className="max-w-full wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
               </IndependentApplicationLink>
-              {(appId === 'bizbize-riders' || appId === 'autovision') && (
-                <a
-                  href={`/app-logos/${appId}.${appId === 'autovision' ? 'svg' : 'png'}`}
-                  download={`${appId}-ikon.${appId === 'autovision' ? 'svg' : 'png'}`}
-                  className="text-[0.65rem] font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
-                  aria-label={`${name} ikonunu indir`}
-                >
-                  İkonu indir
-                </a>
-              )}
             </li>
           );
         })}
