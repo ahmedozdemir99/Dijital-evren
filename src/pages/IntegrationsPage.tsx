@@ -28,17 +28,13 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'konu-kartlari': { color: 'violet', icon: BookOpen },
   'hayal-defteri': { color: 'rose', icon: NotebookPen },
   'tekamul-yolunda-v4': { color: 'emerald', icon: BookHeart },
-  'bizbize-riders': { color: 'orange', icon: Compass },
-  autovision: { color: 'slate', icon: Compass },
 };
 
 // First-party app marks, served by this portal instead of external hosts.
 const localLogos = new Set([
   'alinti-defterim',
   'automusicpro',
-  'autovision',
   'bilge-akademi',
-  'bizbize-riders',
   'bugun-ne-yesem',
   'carpim-adasi',
   'deneme-analiz',
@@ -73,8 +69,6 @@ export const applications = [
   { appId: 'konu-kartlari', name: 'Konu Kartları' },
   { appId: 'hayal-defteri', name: 'Hayal Defteri' },
   { appId: 'tekamul-yolunda-v4', name: 'Tekâmül Yolunda' },
-  { appId: 'bizbize-riders', name: 'Bizbize Riders' },
-  { appId: 'autovision', name: 'AutoVision' },
 ];
 
 export function ApplicationLauncher() {
