@@ -560,7 +560,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('carpim-adasi'), 'https://carpmtable.vercel.app/');
   assert.equal(independentApplicationHref('konu-kartlari'), 'https://konu-kartlari.pages.dev/');
   assert.equal(independentApplicationHref('hayal-defteri'), 'https://hayal-defteri.vercel.app/');
-  assert.equal(independentSourceUrl('bizbize-riders'), undefined);
+  assert.equal(independentSourceUrl('bizbize-riders'), 'https://bizbize-riders4.pages.dev/');
   assert.equal(independentSourceUrl('zekalig'), undefined);
   assert.equal(independentSourceUrl('gelisim-bulteni'), undefined);
   for (const { appId } of EXISTING_APPS_LIST) {
