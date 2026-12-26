@@ -190,7 +190,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     const wantsResearch = /araştır|kaynak|ansiklopedi|wikipedia|vikipedi|google books|kitap bilgisi|kimdir|nedir|ne zaman|güncel/i.test(prompt);
     const referenceContext = wantsResearch ? await searchReferenceSources(prompt) : '';
     const integrationContextText = integrationContext.length
-      ? '\\n\\nUYGULAMA BAĞLANTI TESTİ SONUÇLARI (yalnızca HTTP erişilebilirliği):\\n' + JSON.stringify(integrationContext).slice(0, 5000)
+      ? '\n\nUYGULAMA BAĞLANTI TESTİ SONUÇLARI (yalnızca HTTP erişilebilirliği):\n' + JSON.stringify(integrationContext).slice(0, 5000)
       : '';
     const commandContextText = commandContext.length
       ? '\n\nKULLANICININ KOMUTA MERKEZİ GÖREV ÖZETİ (son 7 gün; yalnızca başlık, etiket ve durum):\n' + JSON.stringify(commandContext).slice(0, 7000)
