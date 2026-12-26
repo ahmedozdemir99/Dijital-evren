@@ -2,6 +2,8 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { requestAssistant } from '../core/services/supabaseAdapter';
 import { useAppStore } from '../store/useAppStore';
+import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
+import { localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
@@ -113,10 +115,27 @@ export default function KomutanLogarPage() {
         .sort((a, b) => b.relevance - a.relevance)
         .slice(0, 35)
         .map(({ item }) => item);
+      const commandContext = preferences.aiPermittedDomains.kisisel
+        ? (() => {
+            const log = readCommandLog();
+            const today = localDateIso();
+            return Array.from({ length: 7 }, (_, index) => {
+              const dayDate = new Date(today + 'T12:00:00');
+              dayDate.setDate(dayDate.getDate() - index);
+              const day = localDateIso(dayDate);
+              const row = log[day];
+              return row ? {
+                day,
+                items: row.items.map(({ title, label, done }) => ({ title, label, done })),
+              } : null;
+            }).filter((day): day is NonNullable<typeof day> => day !== null);
+          })()
+        : [];
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12),
         libraryContext,
+        commandContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
@@ -247,6 +266,9 @@ export default function KomutanLogarPage() {
             </button>
           </div>
           <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Mikrofonla Türkçe konuşabilir, sesli yanıtı açabilirsin. Ses özellikleri tarayıcı desteği ve mikrofon iznine bağlıdır.</p>
+          <p className="mt-1 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">
+            Komuta Merkezi görevleri yalnızca Ayarlar'da kişisel veri paylaşım izni açıksa gönderilir. Aile programı ve özel notlar paylaşılmaz.
+          </p>
         </form>
       </section>
     </main>
