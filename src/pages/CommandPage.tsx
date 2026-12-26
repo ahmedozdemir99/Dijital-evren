@@ -179,7 +179,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   return (
     <section className="cm-box" aria-label="Aile programı">
       <div className="cm-line flex-wrap">
-        <strong className="text-sm text-[var(--accent)]">Oku-Düşün-Yaşa-Paylaş</strong>
+        <strong className="text-sm font-bold text-[var(--accent)]">Ailemle Yetişiyorum</strong>
         {draft === null && <button type="button" className="cm-soft" onClick={() => {
           edit(text);
         }}>{text ? 'Programı düzenle' : 'Programı ekle'}</button>}
@@ -202,7 +202,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
         <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
             className="w-full text-left font-semibold">
-            <span className="flex-1">{familyTitle}</span>
+            <span className="flex-1">Haftalık program</span>
             <ChevronRight aria-hidden="true" size={18} className={expanded ? 'rotate-90' : ''} />
           </button>
           {text ? (
