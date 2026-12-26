@@ -79,7 +79,7 @@ function parseCommandContext(value: unknown): CommandContextDay[] {
   return value.slice(0, 7).flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return [];
     const day = entry as Record<string, unknown>;
-    if (typeof day.day !== 'string' || !/^\d{4}-\\d{2}-\\d{2}$/.test(day.day) || !Array.isArray(day.items)) return [];
+    if (typeof day.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.day) || !Array.isArray(day.items)) return [];
     const items = day.items.slice(0, 40).flatMap((raw) => {
       if (!raw || typeof raw !== 'object') return [];
       const item = raw as Record<string, unknown>;
