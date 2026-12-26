@@ -8,18 +8,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#141923] dark:bg-[#10151E] dark:text-[#F1F3F5]">
       <header className="sticky top-0 z-30 border-b border-black/10 bg-[#F7F5F0]/95 backdrop-blur-md dark:border-white/10 dark:bg-[#10151E]/95">
-        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-1 px-3 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-1 px-3 sm:gap-4 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-1.5 font-serif text-lg font-semibold min-[360px]:text-xl sm:gap-2 sm:text-2xl">
             <img src="/icons/evrenim-orbit.svg" alt="" width={28} height={28} className="size-7 shrink-0 sm:size-9" />
             <span className="leading-tight min-[360px]:truncate">Dijital Evrenim</span>
           </Link>
+          <nav aria-label="Ana gezinme" className="hidden items-center gap-1 xl:flex">
+            <Link to="/#uygulamalar" className={utilityLink}>Uygulamalar</Link>
+            <Link to="/komuta" className={utilityLink}>Komuta Merkezi</Link>
+            <Link to="/koleksiyonlar" className={utilityLink}>Koleksiyonlar</Link>
+          </nav>
           <div className="flex shrink-0 items-center gap-0.5" aria-label="Hesap ve yedekleme">
             <Link to="/ayarlar#profil" className={utilityLink}><UserRound aria-hidden="true" className="size-4 shrink-0" /> Profil</Link>
             <Link to="/ayarlar#yedekleme" className={utilityLink}><Cloud aria-hidden="true" className="size-4 shrink-0" /> Yedekleme</Link>
           </div>
         </div>
       </header>
-      <main id="main-content" className="mx-auto w-full min-w-0 max-w-5xl px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-9">
+      <main id="main-content" className="mx-auto w-full min-w-0 max-w-7xl px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-9 xl:px-8 2xl:px-10 2xl:pt-10">
         {children}
       </main>
       <OfflineIndicator />
