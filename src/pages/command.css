@@ -568,3 +568,31 @@
   max-width: 300px;
 }
 .cm .tek-title { justify-content: flex-start; min-height: 44px; text-align: left; }
+
+
+/* Wide desktop layouts: use the extra canvas without squeezing task content. */
+@container (min-width: 1200px) {
+  .cm-cols {
+    grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+    gap: 24px;
+  }
+  .cm-box {
+    padding: 24px;
+  }
+  .cm-week {
+    gap: 28px;
+  }
+  .cm article {
+    gap: 16px;
+  }
+}
+
+@container (min-width: 1500px) {
+  .cm-cols {
+    grid-template-columns: minmax(0, 2fr) minmax(350px, 0.95fr);
+    gap: 28px;
+  }
+  .cm .cm-actions {
+    max-width: 480px;
+  }
+}
