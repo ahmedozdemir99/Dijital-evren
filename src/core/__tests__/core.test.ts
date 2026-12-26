@@ -542,7 +542,7 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('dijital-kutuphanem'), 'https://dijital-k-t-phanem.ai.studio/');
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusicprofinal.pages.dev/');
   assert.equal(independentSourceUrl('tekamul-yolunda'), undefined);
-  assert.equal(independentApplicationHref('tekamul-yolunda-v4'), 'https://tekamul-yolunda-git-main-ahmet-1b51.vercel.app/');
+  assert.equal(independentApplicationHref('tekamul-yolunda-v4'), 'https://tekamul-yolunda.vercel.app/');
   assert.equal(independentApplicationHref('bilge-akademi'), 'https://bilge-akademi4.pages.dev/');
   assert.equal(independentApplicationHref('zeka-pro-ligi'), 'https://zeka-pro-ligim.pages.dev/');
   assert.equal(independentApplicationHref('mihrap-ve-minber'), 'https://mihrap-ve-minber.pages.dev/');
