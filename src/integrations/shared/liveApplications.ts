@@ -3,7 +3,7 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'alinti-defterim': 'https://al-nt-defterim.pages.dev/',
   'sohbet-arsivi': 'https://sohbet-arsivi-ejs.pages.dev/',
   'siir-deryasi': 'https://siir-deryasi.pages.dev/',
-  'mihrap-ve-minber': 'https://mihrap-ve-minber.pages.dev/',
+  'mihrap-ve-minber': 'https://mihrap-ve-mimber.pages.dev/',
   'namaz-yolculugum': 'https://namaz-yolculugum.pages.dev/',
   'bugun-ne-yesem': 'https://bugun-ne-yesem.pages.dev/',
   'karadeniz-asistani': 'https://karadeniz-asistani.pages.dev/',
