@@ -24,7 +24,26 @@ export class ModuleErrorBoundary extends React.Component<Props, State> {
     };
   }
 
-  handleReset = () => {
+  handleReset = async () => {
+    // A lazy chunk can fail when a PWA tab is still controlled by an older
+    // service worker after a deployment. Retry against the current app shell.
+    const chunkLoadFailed = /failed to fetch dynamically imported module|importing a module script failed|loading chunk|chunkloaderror/i.test(this.state.message);
+    if (chunkLoadFailed) {
+      try {
+        if ('serviceWorker' in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map((registration) => registration.update().catch(() => undefined)));
+        }
+        if ('caches' in window) {
+          const names = await caches.keys();
+          await Promise.all(names.filter((name) => /workbox|precache/i.test(name)).map((name) => caches.delete(name)));
+        }
+      } catch {
+        // A cache cleanup failure must not prevent a normal reload.
+      }
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, message: '' });
   };
 
