@@ -1,4 +1,5 @@
 import { productionSupabase } from '../../../src/core/services/productionSupabase';
+import { ASSISTANT_APPLICATION_CATALOG } from '../../../src/core/registry/assistantCatalog';
 
 interface Env {
   GEMINI_API_KEY?: string;
@@ -28,8 +29,6 @@ function parseHistory(value: unknown): ChatMessage[] | null {
   return result;
 }
 
-import { ASSISTANT_APPLICATION_CATALOG } from '../../../src/core/registry/assistantCatalog';
-
 const LOGAR_KNOWLEDGE = `
 DİJİTAL EVREN MİMARİSİ:
 Dijital Evren; Zihin, Keşif ve Yaşam olmak üzere 3 ana alanı; İrfan, İdrak, Kozmos, Atölye, Tekâmül ve Hayat olmak üzere 6 merkezi kapsar.
@@ -48,7 +47,7 @@ DİĞER MERKEZÎ BÖLÜMLER:
 - Komutan Logar (/komutan-logar): merkezi yapay zekâ sohbeti.
 - Ayarlar (/ayarlar): profil, izinler, yedekleme ve uygulama bağlantı denetimi.
 BAĞIMSIZ UYGULAMA KATALOĞU:
-${ASSISTANT_APPLICATION_CATALOG.map((app) => `- ${app.name} [${app.area}]: ${app.purpose} Erişim türü: ${app.access === 'local_module' ? 'Dijital Evren içindeki modül alanı' : 'yalnızca bağımsız uygulama başlatıcısı'}.`).join('\\n')}
+${ASSISTANT_APPLICATION_CATALOG.map((app) => `- ${app.name} [${app.area}]: ${app.purpose} Erişim türü: ${app.access === 'local_module' ? 'Dijital Evren içindeki modül alanı' : 'yalnızca bağımsız uygulama başlatıcısı'}.`).join('\n')}
 UYGULAMA YÖNLENDİRME:
 - Uygulama veya modül açılması istendiğinde katalogdaki tam adı kullanarak `aç: Uygulama Adı` komutunu öner. Kullanıcı komutu gönderdiğinde arayüz bir onay kartı gösterir. Onay verilmeden açma işlemi yapılmaz.
 - Bir uygulamanın katalogda bulunması, onun veritabanına, API'sine veya kullanıcı hesabına erişimin olduğu anlamına gelmez.
