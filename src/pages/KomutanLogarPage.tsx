@@ -1,0 +1,145 @@
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Bot, Send, Sparkles, Trash2 } from 'lucide-react';
+import { requestAssistant } from '../core/services/supabaseAdapter';
+
+type Message = { role: 'user' | 'model'; text: string };
+
+const starters = [
+  'Bugünkü işlerimi planlamama yardım et.',
+  '6. sınıf matematik için etkinlik hazırla.',
+  'Bir şiiri edebî açıdan inceleyelim.',
+  'Dijital Evren’de aradığım bölümü bulmama yardım et.',
+];
+
+export default function KomutanLogarPage() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const endRef = useRef<HTMLDivElement>(null);
+
+  async function sendMessage(value = draft) {
+    const text = value.trim();
+    if (!text || busy) return;
+    const next = [...messages, { role: 'user' as const, text }];
+    setMessages(next);
+    setDraft('');
+    setError('');
+    setBusy(true);
+    try {
+      const response = await requestAssistant({
+        message: text,
+        history: messages.slice(-12),
+      });
+      const payload = await response.json() as { reply?: string; text?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
+      const reply = payload.reply || payload.text;
+      if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
+      setMessages((current) => [...current, { role: 'model', text: reply }]);
+      window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendMessage();
+  }
+
+  function onInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-4xl flex-col gap-5">
+      <section className="overflow-hidden rounded-3xl border border-[#D6B782]/25 bg-gradient-to-br from-[#152638] via-[#203B4A] to-[#14212D] p-5 text-white shadow-xl sm:p-8">
+        <div className="flex items-center gap-4">
+          <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[#E9C98E]/40 bg-[#E9C98E]/10 text-[#E9C98E]">
+            <Bot className="size-8" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E9C98E]">Dijital Evren · Merkezi yapay zekâ</p>
+            <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">Komutan Logar</h1>
+          </div>
+        </div>
+        <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">
+          Tek asistanın. Araştırma, öğretmenlik, matematik, edebiyat, planlama ve Dijital Evren’deki çalışmalarında yanında.
+        </p>
+        <div className="mt-4 flex items-center gap-2 text-xs text-[#E9C98E]">
+          <Sparkles className="size-4" aria-hidden="true" />
+          <span>Bir asistan, bütün evren.</span>
+        </div>
+      </section>
+
+      <section className="flex flex-1 flex-col overflow-hidden rounded-3xl border border-current/10 bg-white dark:bg-[#182533]">
+        <div className="flex items-center justify-between gap-3 border-b border-current/10 px-4 py-3 sm:px-5">
+          <div>
+            <h2 className="font-semibold">Sohbet</h2>
+            <p className="text-xs text-[#64748B] dark:text-[#AAB6C4]">Mesajların bu oturum boyunca tutulur.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => { setMessages([]); setError(''); }}
+            disabled={busy || messages.length === 0}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-current/10 px-3 text-xs font-medium disabled:opacity-40"
+          >
+            <Trash2 className="size-4" aria-hidden="true" /> Sohbeti temizle
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 p-4 sm:p-5" aria-live="polite">
+          {messages.length === 0 ? (
+            <div className="mx-auto max-w-xl py-8 text-center">
+              <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#D6B782]/15 text-[#A98243] dark:text-[#E9C98E]">
+                <Bot className="size-8" aria-hidden="true" />
+              </div>
+              <h3 className="mt-4 text-lg font-semibold">Emrinizdeyim demeyeceğim… Ne yapıyoruz?</h3>
+              <p className="mt-2 text-sm text-[#64748B] dark:text-[#AAB6C4]">Sorunu yaz veya aşağıdaki başlangıçlardan birini seç.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {starters.map((item) => (
+                  <button key={item} type="button" onClick={() => void sendMessage(item)} disabled={busy}
+                    className="rounded-full border border-current/10 px-3 py-2 text-left text-xs hover:border-[#D6B782] hover:bg-[#D6B782]/10 disabled:opacity-50">
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : messages.map((message, index) => (
+            <div key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+              <div className={message.role === 'user'
+                ? 'max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#203B4A] px-4 py-3 text-sm leading-6 text-white'
+                : 'max-w-[94%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-[#F1F3F5] px-4 py-3 text-sm leading-7 text-[#18212B] dark:bg-[#243545] dark:text-[#F1F3F5]'}>
+                {message.text}
+              </div>
+            </div>
+          ))}
+          {busy && <div className="text-sm text-[#64748B] dark:text-[#AAB6C4]">Komutan Logar düşünüyor…</div>}
+          {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+          <div ref={endRef} />
+        </div>
+
+        <form onSubmit={submit} className="border-t border-current/10 p-3 sm:p-4">
+          <label htmlFor="logar-message" className="sr-only">Komutan Logar’a mesaj yaz</label>
+          <div className="flex items-end gap-2 rounded-2xl border border-current/15 bg-[#F7F8F8] p-2 focus-within:border-[#B99A65] dark:bg-[#111B25]">
+            <textarea id="logar-message" value={draft} onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={onInputKeyDown} rows={2} maxLength={12000}
+              placeholder="Komutan Logar’a ne yapmak istediğini yaz…"
+              className="max-h-40 min-h-12 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-[#18212B] outline-none placeholder:text-[#82909D] dark:text-white"
+            />
+            <button type="submit" disabled={busy || !draft.trim()} aria-label="Mesajı gönder"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#D6B782] text-[#15212B] transition hover:bg-[#E6C993] disabled:cursor-not-allowed disabled:opacity-40">
+              <Send className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Önemli bilgileri göndermeden önce gözden geçir.</p>
+        </form>
+      </section>
+    </main>
+  );
+}
