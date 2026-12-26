@@ -6,6 +6,7 @@ import { folderPickerAvailable, pickBackupFolder, readBackupFolder, requestBacku
 import { localDateIso } from '../core/services/integrationService';
 import type { ExportBundle } from '../core/types/entities';
 import { ApplicationBackupSettings } from '../integrations/shared/ApplicationBackupSettings';
+import { IntegrationHealthPanel } from '../integrations/shared/IntegrationHealthPanel';
 import { useAppStore } from '../store/useAppStore';
 
 const panel = 'rounded-2xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-[#1C2633] sm:p-5';
@@ -97,6 +98,8 @@ export function SettingsPage() {
         </label>
         <button type="submit" disabled={busy} className={button}>Kaydet</button>
       </form>
+
+      <IntegrationHealthPanel />
 
       <div id="yedekleme" className="scroll-mt-20 space-y-3">
         <CloudBackupPanel />
