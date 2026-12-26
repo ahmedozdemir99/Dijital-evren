@@ -29,6 +29,8 @@ const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
+const KomutanLogarPage = lazy(() => import('./pages/KomutanLogarPage'));
+
 const CollectionsPage = lazy(() =>
   import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
 );
@@ -163,6 +165,7 @@ export default function App() {
             <Route path="/entegrasyonlar/:appId" element={wrap('Bağımsız uygulama', <IntegratedApplicationPage />)} />
             <Route path="/entegrasyonlar" element={wrap('Entegrasyonlar', <IntegrationsPage />)} />
             <Route path="/komuta" element={wrap("Komuta Merkezi", <CommandPage />)} />
+            <Route path="/komutan-logar" element={wrap("Komutan Logar", <KomutanLogarPage />)} />
             <Route path="/gunce" element={<Navigate replace to="/komuta" />} />
             <Route path="/koleksiyonlar" element={wrap('Koleksiyonlar', <CollectionsPage />)} />
             <Route path="/ayarlar" element={wrap('Ayarlar', <SettingsPage />)} />
