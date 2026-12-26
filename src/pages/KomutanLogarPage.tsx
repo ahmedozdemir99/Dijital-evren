@@ -2,10 +2,13 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { requestAssistant } from '../core/services/supabaseAdapter';
 import { useAppStore } from '../store/useAppStore';
-import { readCommandLog } from '../core/services/commandBackup';
-import { localDateIso } from '../core/services/integrationService';
+import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
+import { generateId, localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
+type PendingCommandAction =
+  | { kind: 'add'; title: string }
+  | { kind: 'complete'; day: string; taskId: string; title: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
 type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
@@ -25,6 +28,7 @@ const starters = [
 
 export default function KomutanLogarPage() {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [pendingAction, setPendingAction] = useState<PendingCommandAction | null>(null);
   const books = useAppStore((state) => state.books);
   const quotes = useAppStore((state) => state.quotes);
   const moduleRecords = useAppStore((state) => state.moduleRecords);
@@ -142,12 +146,66 @@ export default function KomutanLogarPage() {
       const reply = payload.reply || payload.text;
       if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
       setMessages((current) => [...current, { role: 'model', text: reply }]);
+      setPendingAction(proposeCommandAction(text));
       if (voiceReplies) speak(reply);
       window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  function proposeCommandAction(value: string): PendingCommandAction | null {
+    const add = value.match(/^(?:görev ekle|görev oluştur)\\s*:\\s*(.+)$/i);
+    if (add?.[1]?.trim()) return { kind: 'add', title: add[1].trim().slice(0, 180) };
+    const complete = value.match(/^(?:görevi tamamla|görev tamamla)\\s*:\\s*(.+)$/i);
+    if (!complete?.[1]?.trim()) return null;
+    const query = complete[1].trim().toLocaleLowerCase('tr-TR');
+    const log = readCommandLog();
+    const matches = Object.entries(log).flatMap(([day, row]) => row.items
+      .filter((task) => !task.done && task.title.toLocaleLowerCase('tr-TR').includes(query))
+      .map((task) => ({ kind: 'complete' as const, day, taskId: task.id, title: task.title })));
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function applyPendingAction() {
+    if (!pendingAction) return;
+    try {
+      const log = readCommandLog();
+      if (pendingAction.kind === 'add') {
+        const day = localDateIso();
+        const row = log[day] || { items: [], note: '' };
+        if (row.items.some((task) => task.title.toLocaleLowerCase('tr-TR') === pendingAction.title.toLocaleLowerCase('tr-TR'))) {
+          setError('Bu görev bugün zaten kayıtlı.');
+          return;
+        }
+        log[day] = {
+          ...row,
+          items: [...row.items, { id: generateId('logar'), title: pendingAction.title, label: 'Komutan Logar', url: '', done: false }],
+        };
+      } else {
+        const row = log[pendingAction.day];
+        if (!row || !row.items.some((task) => task.id === pendingAction.taskId)) {
+          setError('Görev artık listede bulunmuyor. Komuta Merkezi listesini yenile.');
+          setPendingAction(null);
+          return;
+        }
+        log[pendingAction.day] = {
+          ...row,
+          items: row.items.map((task) => task.id === pendingAction.taskId ? { ...task, done: true } : task),
+        };
+      }
+      localStorage.setItem(COMMAND_KEY, JSON.stringify(log));
+      window.dispatchEvent(new Event('evren:command-updated'));
+      const confirmation = pendingAction.kind === 'add'
+        ? `“${pendingAction.title}” görevi bugünün Komuta Merkezi listesine eklendi.`
+        : `“${pendingAction.title}” görevi tamamlandı olarak işaretlendi.`;
+      setPendingAction(null);
+      setError('');
+      setMessages((current) => [...current, { role: 'model', text: confirmation }]);
+    } catch {
+      setError('Görev kaydedilemedi. Tarayıcı depolamasını kontrol et.');
     }
   }
 
@@ -240,6 +298,18 @@ export default function KomutanLogarPage() {
                 Komutan Logar yazıyor…
                 <span className="ml-1 inline-flex animate-pulse">•••</span>
               </span>
+            </div>
+          )}
+          {pendingAction && (
+            <div className="mx-auto w-full max-w-[94%] rounded-xl border border-[#B99A65]/40 bg-[#D6B782]/10 p-3 text-sm">
+              <p className="font-semibold">Komuta Merkezi işlemi onay bekliyor</p>
+              <p className="mt-1">{pendingAction.kind === 'add'
+                ? `Bugünün listesine “${pendingAction.title}” görevi eklenecek.`
+                : `“${pendingAction.title}” görevi tamamlandı olarak işaretlenecek.`}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={applyPendingAction} className="min-h-10 rounded-lg bg-[#D6B782] px-4 font-semibold text-[#15212B]">Onayla ve uygula</button>
+                <button type="button" onClick={() => setPendingAction(null)} className="min-h-10 rounded-lg border border-current/20 px-4">Vazgeç</button>
+              </div>
             </div>
           )}
           {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
