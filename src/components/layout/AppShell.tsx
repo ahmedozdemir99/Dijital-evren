@@ -20,6 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <nav aria-label="Ana gezinme" className="hidden items-center gap-1 xl:flex">
             <Link to="/#uygulamalar" className={utilityLink}>Uygulamalar</Link>
             <Link to="/komuta" className={utilityLink}>Komuta Merkezi</Link>
+            <Link to="/komutan-logar" className={utilityLink}>Komutan Logar</Link>
             <Link to="/koleksiyonlar" className={utilityLink}>Koleksiyonlar</Link>
           </nav>
           <div className="flex shrink-0 items-center gap-0.5" aria-label="Arama, hesap ve yedekleme">
