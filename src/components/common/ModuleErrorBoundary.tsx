@@ -1,6 +1,9 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 
+const CHUNK_ERROR = /failed to fetch dynamically imported module|importing a module script failed|loading chunk|chunkloaderror/i;
+const RELOADED_AT = 'evren-chunk-reload';
+
 interface Props {
   moduleName?: string;
   children: React.ReactNode;
@@ -24,10 +27,22 @@ export class ModuleErrorBoundary extends React.Component<Props, State> {
     };
   }
 
+  componentDidCatch(error: Error) {
+    if (!CHUNK_ERROR.test(error.message)) return;
+    // Recover once without asking; the time limit prevents a reload loop.
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT)) < 60000) return;
+      sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+    } catch {
+      return;
+    }
+    void this.handleReset();
+  }
+
   handleReset = async () => {
     // A lazy chunk can fail when a PWA tab is still controlled by an older
     // service worker after a deployment. Retry against the current app shell.
-    const chunkLoadFailed = /failed to fetch dynamically imported module|importing a module script failed|loading chunk|chunkloaderror/i.test(this.state.message);
+    const chunkLoadFailed = CHUNK_ERROR.test(this.state.message);
     if (chunkLoadFailed) {
       try {
         if ('serviceWorker' in navigator) {
