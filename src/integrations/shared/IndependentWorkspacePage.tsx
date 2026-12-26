@@ -14,7 +14,7 @@ export function IndependentWorkspacePage() {
   useEffect(() => {
     const previous = document.title;
     if (isMusic) document.title = 'AutoMusicPro | Çalışma alanı';
-    if (isWrittenAssistant) document.title = 'Yazılı Asistanı | Dijital Evren';
+    if (isWrittenAssistant) document.title = 'Öğretmen Asistanı | Dijital Evren';
     return () => { document.title = previous; };
   }, [isMusic, isWrittenAssistant]);
 
@@ -22,9 +22,9 @@ export function IndependentWorkspacePage() {
 
   if (isWrittenAssistant && sourceUrl) return (
     <main className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-white">
-      <p role="status" className="absolute inset-0 grid place-items-center text-sm text-gray-500">Yazılı Asistanı açılıyor…</p>
+      <p role="status" className="absolute inset-0 grid place-items-center text-sm text-gray-500">Öğretmen Asistanı açılıyor…</p>
       <iframe
-        title="Yazılı Asistanı"
+        title="Öğretmen Asistanı"
         src={sourceUrl}
         className="relative block h-full min-h-0 w-full border-0"
         loading="eager"
