@@ -13,9 +13,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#F7F5F0] text-[#141923] dark:bg-[#10151E] dark:text-[#F1F3F5]">
       <header className="sticky top-0 z-30 border-b border-black/10 bg-[#F7F5F0]/95 backdrop-blur-md dark:border-white/10 dark:bg-[#10151E]/95">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-1 px-3 sm:gap-4 sm:px-6">
-          <Link to="/" className="flex min-w-0 items-center gap-1.5 font-serif text-lg font-semibold min-[360px]:text-xl sm:gap-2 sm:text-2xl">
+          <Link to="/" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-serif text-base font-semibold min-[360px]:text-lg sm:gap-2 sm:text-2xl">
             <img src="/icons/evrenim-orbit.svg" alt="" width={28} height={28} className="size-7 shrink-0 sm:size-9" />
-            <span className="leading-tight min-[360px]:truncate">Dijital Evrenim</span>
+            <span className="leading-tight">Dijital Evrenim</span>
           </Link>
           <nav aria-label="Ana gezinme" className="hidden items-center gap-1 xl:flex">
             <Link to="/#uygulamalar" className={utilityLink}>Uygulamalar</Link>
@@ -24,8 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="flex shrink-0 items-center gap-0.5" aria-label="Arama, hesap ve yedekleme">
             <button type="button" onClick={() => setSearchOpen(true)} aria-label="Kayıtlarda ara" className={utilityLink}><Search aria-hidden="true" className="size-4 shrink-0" /><span className="hidden sm:inline">Ara</span></button>
-            <Link to="/ayarlar#profil" className={utilityLink}><UserRound aria-hidden="true" className="size-4 shrink-0" /> Profil</Link>
-            <Link to="/ayarlar#yedekleme" className={utilityLink}><Cloud aria-hidden="true" className="size-4 shrink-0" /> Yedekleme</Link>
+            <Link to="/ayarlar#profil" aria-label="Profil" className={utilityLink}><UserRound aria-hidden="true" className="size-4 shrink-0" /><span className="hidden sm:inline">Profil</span></Link>
+            <Link to="/ayarlar#yedekleme" aria-label="Yedekleme" className={utilityLink}><Cloud aria-hidden="true" className="size-4 shrink-0" /><span className="hidden sm:inline">Yedekleme</span></Link>
           </div>
         </div>
       </header>
