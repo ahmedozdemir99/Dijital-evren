@@ -1,4 +1,4 @@
-export const TEK_ORIGIN = 'https://tekamul-yolunda.vercel.app';
+export const TEK_ORIGIN = 'https://tekamul-yolunda-git-main-ahmet-1b51.vercel.app';
 export const TEK_EVENT = 'evren-tekamul';
 export const TEK_KEY = 'evren.tekamul.v1';
 type Target = { name: string; count: number; goal: number };
