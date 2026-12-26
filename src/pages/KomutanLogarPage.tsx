@@ -27,6 +27,7 @@ export default function KomutanLogarPage() {
   const quotes = useAppStore((state) => state.quotes);
   const moduleRecords = useAppStore((state) => state.moduleRecords);
   const knowledgeNodes = useAppStore((state) => state.knowledgeNodes);
+  const preferences = useAppStore((state) => state.preferences);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -69,6 +70,10 @@ export default function KomutanLogarPage() {
   async function sendMessage(value = draft) {
     const text = value.trim();
     if (!text || busy) return;
+    if (!preferences.aiAssistantEnabled) {
+      setError('Yapay zekâ asistanı ayarlardan devre dışı bırakılmış. Kullanmak için Ayarlar bölümünden izin vermelisin.');
+      return;
+    }
     const next = [...messages, { role: 'user' as const, text }];
     setMessages(next);
     setDraft('');
@@ -81,27 +86,27 @@ export default function KomutanLogarPage() {
         return terms.reduce((total, term) => total + (haystack.includes(term) ? 2 : 0), 0);
       };
       const libraryItems = [
-        ...books.filter((book) => !book.isDemo && !book.isArchived).map((book) => ({
+        ...(preferences.aiPermittedDomains.genel ? books.filter((book) => !book.isDemo && !book.isArchived).map((book) => ({
           type: 'book', title: book.title, author: book.author, category: book.category,
           status: book.status, progress: book.totalPages ? Math.round(book.currentPage / book.totalPages * 100) : 0,
           notes: book.notes?.slice(0, 700),
-        })),
-        ...quotes.filter((quote) => !quote.isDemo && !quote.isArchived).map((quote) => ({
+        })) : []),
+        ...(preferences.aiPermittedDomains.genel ? quotes.filter((quote) => !quote.isDemo && !quote.isArchived).map((quote) => ({
           type: 'quote', title: quote.sourceTitle, author: quote.author, text: quote.text.slice(0, 900),
           page: quote.pageNumber, tags: quote.tags,
-        })),
-        ...knowledgeNodes.filter((node) => !node.isDemo).map((node) => ({
+        })) : []),
+        ...(preferences.aiPermittedDomains.genel ? knowledgeNodes.filter((node) => !node.isDemo && ['dijital-kutuphanem', 'alinti-defterim', 'siir-deryasi'].includes(node.sourceModule)).map((node) => ({
           type: 'knowledge_node', title: node.title, summary: node.summary.slice(0, 700),
           sourceModule: node.sourceModule, tags: node.tags,
-        })),
-        ...moduleRecords.filter((record) => record.moduleId === 'siir-deryasi' &&
+        })) : []),
+        ...(preferences.aiPermittedDomains.genel ? moduleRecords.filter((record) => record.moduleId === 'siir-deryasi' &&
           !record.isDemo && !record.isArchived && record.privacyDomain === 'genel' &&
           (record.payload as { isPersonal?: boolean })?.isPersonal !== true)
           .map((record) => {
             const payload = record.payload as { poetName?: string; lines?: string; theme?: string; notes?: string };
             return { type: 'poem', title: record.title, poet: payload.poetName || record.subtitle,
               theme: payload.theme, text: (payload.lines || '').slice(0, 1800), notes: payload.notes?.slice(0, 400) };
-          }),
+          }) : []),
       ];
       const libraryContext = libraryItems
         .map((item) => ({ item, relevance: score(JSON.stringify(item)) }))
