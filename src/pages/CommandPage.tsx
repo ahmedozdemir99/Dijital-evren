@@ -27,8 +27,6 @@ import {
   localDateIso as iso,
   buildCalendarEvents,
 } from '../core/services/integrationService';
-import { ROUTINE_KEY, carryOverTasks, dueRoutineTasks, mergeRoutines, parseRoutines, readRoutines, streak, type Routine } from '../core/services/commandRoutines';
-import { CommandRoutinePanel } from './CommandRoutinePanel';
 import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
@@ -241,7 +239,6 @@ export default function CommandPage() {
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
   const [restoreStatus, setRestoreStatus] = useState('');
-  const [routines, setRoutines] = useState(readRoutines);
   const [readyApp, setReadyApp] = useState('');
   const [picked, setPicked] = useState<{day: string; id: string}>({day: '', id: ''});
   const [added, setAdded] = useState<{day: string; title: string}>({day: '', title: ''});
@@ -315,27 +312,8 @@ export default function CommandPage() {
   useEffect(() => {
     if (initialized && day === today && !log[day]) save(defaults());
   }, [initialized, today, day]);
-  useEffect(() => {
-    if (!initialized || day !== today) return;
-    const row = read()[day];
-    if (!row) return;
-    const due = dueRoutineTasks(routines, day, row.items, row.excluded);
-    if (due.length) save([...row.items, ...due], row.note);
-  }, [initialized, today, day, routines]);
-  function saveRoutines(next: Routine[]) {
-    try {
-      localStorage.setItem(ROUTINE_KEY, JSON.stringify(next));
-      setRoutines(next);
-      warn('');
-    } catch {
-      warn('Tekrarlayan görev kaydedilemedi. Tarayıcı depolamasını kontrol et.');
-    }
-  }
   const tek = useTek();
   const forDay = (date:string):{done:boolean}[] => [...(log[date]?.items || []), ...counted(tek[date])];
-  const carried = day === today ? carryOverTasks(log, day) : [];
-  const run = streak((d) => forDay(d).some((t) => t.done), today);
-  const next = items.find((t) => !t.done);
   const total = stats(forDay(day)),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));
@@ -401,7 +379,7 @@ export default function CommandPage() {
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek(), routines: readRoutines() }, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek() }, null, 2)], { type: 'application/json' }),
     );
     a.download = 'Komuta-Merkezi-Yedek-' + today + '.json';
     a.click();
@@ -419,7 +397,6 @@ export default function CommandPage() {
       const before = { log: read(), tek: readTek() };
       const merged = mergeCommandBackup(before, incoming);
       persistCommandBackup(merged);
-      saveRoutines(mergeRoutines(readRoutines(), parseRoutines(JSON.parse(raw)?.routines)));
       setLog(merged.log);
       window.dispatchEvent(new Event(TEK_EVENT));
       warn('');
@@ -543,20 +520,6 @@ export default function CommandPage() {
           })}
         </div>
       </div>
-      {day === today && (
-        <section className="cm-box" aria-label="Sırada ne var">
-          <h2>Sırada ne var</h2>
-          <p>{next ? next.title : items.length ? 'Bugünün görevleri tamam.' : 'Bugün için görev yok.'}</p>
-          {next?.url && <a className="cm-gold" href={next.url}>Aç</a>}
-          {active[0] && <p>Okunan kitap: {active[0].title} · sayfa {active[0].currentPage}/{active[0].totalPages}</p>}
-          <p>Kesintisiz gün: {run}</p>
-          {carried.length > 0 && (
-            <button type="button" className="cm-soft" onClick={() => save([...items, ...carried])}>
-              Dünden kalan {carried.length} görevi aktar
-            </button>
-          )}
-        </section>
-      )}
       <FamilyPlan day={day} week={week} />
       {error && (
         <p role="alert" className="cm-box">
@@ -603,7 +566,6 @@ export default function CommandPage() {
       </section>
       <KulliyatProgressPanel today={today} />
       <TekamulPanel data={tek[day]} day={day} today={today}/>
-      <CommandRoutinePanel routines={routines} onChange={saveRoutines} />
       <fieldset className="cm-cols">
         <div>
           <section className="cm-box">
