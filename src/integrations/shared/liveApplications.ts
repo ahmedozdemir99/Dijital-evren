@@ -18,7 +18,7 @@ export const INDEPENDENT_APPLICATIONS: Record<string, string> = {
   'yazili-asistani': 'https://yazili-asistan.pages.dev/',
   'carpim-adasi': 'https://carpmtable.vercel.app/',
   'konu-kartlari': 'https://konu-kartlari.pages.dev/',
-  'hayal-defteri': 'https://hayal-defteri.vercel.app/',
+  'hayal-defteri': 'https://hayal-defteri.pages.dev/',
   'tekamul-yolunda-v4': 'https://tekamul-yolunda.vercel.app/',
 };
 
