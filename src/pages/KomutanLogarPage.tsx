@@ -1,9 +1,19 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
-import { requestAssistant } from '../core/services/supabaseAdapter';
+import { checkIntegrationHealth, requestAssistant } from '../core/services/supabaseAdapter';
+import { INDEPENDENT_APPLICATIONS } from '../integrations/shared/liveApplications';
+import { MODULES } from '../core/registry/modules';
+import { applications } from './IntegrationsPage';
 import { useAppStore } from '../store/useAppStore';
+import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
+import { generateId, localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
+type PendingCommandAction =
+  | { kind: 'add'; title: string }
+  | { kind: 'complete'; day: string; taskId: string; title: string }
+  | { kind: 'open'; href: string; external: boolean; title: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
 type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
@@ -22,7 +32,9 @@ const starters = [
 ];
 
 export default function KomutanLogarPage() {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>([]);
+  const [pendingAction, setPendingAction] = useState<PendingCommandAction | null>(null);
   const books = useAppStore((state) => state.books);
   const quotes = useAppStore((state) => state.quotes);
   const moduleRecords = useAppStore((state) => state.moduleRecords);
@@ -78,6 +90,7 @@ export default function KomutanLogarPage() {
     setMessages(next);
     setDraft('');
     setError('');
+    setPendingAction(null);
     setBusy(true);
     try {
       const terms = text.toLocaleLowerCase('tr-TR').split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
@@ -113,22 +126,115 @@ export default function KomutanLogarPage() {
         .sort((a, b) => b.relevance - a.relevance)
         .slice(0, 35)
         .map(({ item }) => item);
+      const commandContext = preferences.aiPermittedDomains.kisisel
+        ? (() => {
+            const log = readCommandLog();
+            const today = localDateIso();
+            return Array.from({ length: 7 }, (_, index) => {
+              const dayDate = new Date(today + 'T12:00:00');
+              dayDate.setDate(dayDate.getDate() - index);
+              const day = localDateIso(dayDate);
+              const row = log[day];
+              return row ? {
+                day,
+                items: row.items.map(({ title, label, done }) => ({ title, label, done })),
+              } : null;
+            }).filter((day): day is NonNullable<typeof day> => day !== null);
+          })()
+        : [];
+      const wantsIntegrationAudit = /(?:uygulama(?:ları)?|bağlantı|sistem).*(?:kontrol|denetle|durum|çalışıyor)/i.test(text);
+      const integrationContext = wantsIntegrationAudit
+        ? await checkIntegrationHealth(Object.keys(INDEPENDENT_APPLICATIONS))
+        : [];
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12),
         libraryContext,
+        commandContext,
+        integrationContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
       const reply = payload.reply || payload.text;
       if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
       setMessages((current) => [...current, { role: 'model', text: reply }]);
+      setPendingAction(proposeCommandAction(text));
       if (voiceReplies) speak(reply);
       window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  function proposeCommandAction(value: string): PendingCommandAction | null {
+    const open = value.match(/^(?:uygulama aç|modül aç|bölüm aç|aç)\s*:\s*(.+)$/i);
+    if (open?.[1]?.trim()) {
+      const query = open[1].trim().toLocaleLowerCase('tr-TR');
+      const module = MODULES.find((item) => item.name.toLocaleLowerCase('tr-TR') === query);
+      if (module) return { kind: 'open', href: module.route, external: false, title: module.name };
+      const app = applications.find((item) => item.name.toLocaleLowerCase('tr-TR') === query);
+      const href = app ? INDEPENDENT_APPLICATIONS[app.appId] : undefined;
+      if (app && href) return { kind: 'open', href, external: true, title: app.name };
+      return null;
+    }
+    const add = value.match(/^(?:görev ekle|görev oluştur)\s*:\s*(.+)$/i);
+    if (add?.[1]?.trim()) return { kind: 'add', title: add[1].trim().slice(0, 180) };
+    const complete = value.match(/^(?:görevi tamamla|görev tamamla)\s*:\s*(.+)$/i);
+    if (!complete?.[1]?.trim()) return null;
+    const query = complete[1].trim().toLocaleLowerCase('tr-TR');
+    const log = readCommandLog();
+    const matches = Object.entries(log).flatMap(([day, row]) => row.items
+      .filter((task) => !task.done && task.title.toLocaleLowerCase('tr-TR').includes(query))
+      .map((task) => ({ kind: 'complete' as const, day, taskId: task.id, title: task.title })));
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function applyPendingAction() {
+    if (!pendingAction) return;
+    try {
+      if (pendingAction.kind === 'open') {
+        if (pendingAction.external) window.open(pendingAction.href, '_blank', 'noopener,noreferrer');
+        else navigate(pendingAction.href);
+        setPendingAction(null);
+        setMessages((current) => [...current, { role: 'model', text: pendingAction.external ? `${pendingAction.title} için yeni sekme açma isteği gönderildi. Tarayıcı engellerse açılır pencereye izin ver.` : `${pendingAction.title} açıldı.` }]);
+        return;
+      }
+      const log = readCommandLog();
+      if (pendingAction.kind === 'add') {
+        const day = localDateIso();
+        const row = log[day] || { items: [], note: '' };
+        if (row.items.some((task) => task.title.toLocaleLowerCase('tr-TR') === pendingAction.title.toLocaleLowerCase('tr-TR'))) {
+          setError('Bu görev bugün zaten kayıtlı.');
+          return;
+        }
+        log[day] = {
+          ...row,
+          items: [...row.items, { id: generateId('logar'), title: pendingAction.title, label: 'Komutan Logar', url: '', done: false }],
+        };
+      } else {
+        const row = log[pendingAction.day];
+        if (!row || !row.items.some((task) => task.id === pendingAction.taskId)) {
+          setError('Görev artık listede bulunmuyor. Komuta Merkezi listesini yenile.');
+          setPendingAction(null);
+          return;
+        }
+        log[pendingAction.day] = {
+          ...row,
+          items: row.items.map((task) => task.id === pendingAction.taskId ? { ...task, done: true } : task),
+        };
+      }
+      localStorage.setItem(COMMAND_KEY, JSON.stringify(log));
+      window.dispatchEvent(new Event('evren:command-updated'));
+      const confirmation = pendingAction.kind === 'add'
+        ? `“${pendingAction.title}” görevi bugünün Komuta Merkezi listesine eklendi.`
+        : `“${pendingAction.title}” görevi tamamlandı olarak işaretlendi.`;
+      setPendingAction(null);
+      setError('');
+      setMessages((current) => [...current, { role: 'model', text: confirmation }]);
+    } catch {
+      setError('Görev kaydedilemedi. Tarayıcı depolamasını kontrol et.');
     }
   }
 
@@ -223,6 +329,20 @@ export default function KomutanLogarPage() {
               </span>
             </div>
           )}
+          {pendingAction && (
+            <div className="mx-auto w-full max-w-[94%] rounded-xl border border-[#B99A65]/40 bg-[#D6B782]/10 p-3 text-sm">
+              <p className="font-semibold">Komuta Merkezi işlemi onay bekliyor</p>
+              <p className="mt-1">{pendingAction.kind === 'add'
+                ? `Bugünün listesine “${pendingAction.title}” görevi eklenecek.`
+                : pendingAction.kind === 'complete'
+                  ? `“${pendingAction.title}” görevi tamamlandı olarak işaretlenecek.`
+                  : `${pendingAction.title} açılacak.`}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={applyPendingAction} className="min-h-10 rounded-lg bg-[#D6B782] px-4 font-semibold text-[#15212B]">Onayla ve uygula</button>
+                <button type="button" onClick={() => setPendingAction(null)} className="min-h-10 rounded-lg border border-current/20 px-4">Vazgeç</button>
+              </div>
+            </div>
+          )}
           {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
           <div ref={endRef} />
         </div>
@@ -247,6 +367,9 @@ export default function KomutanLogarPage() {
             </button>
           </div>
           <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Mikrofonla Türkçe konuşabilir, sesli yanıtı açabilirsin. Ses özellikleri tarayıcı desteği ve mikrofon iznine bağlıdır.</p>
+          <p className="mt-1 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">
+            Komuta Merkezi görevleri yalnızca Ayarlar'da kişisel veri paylaşım izni açıksa gönderilir. Aile programı ve özel notlar paylaşılmaz. Uygulama açmak için “aç: Şiir Deryası”, görev eklemek için “görev ekle: ...”, tamamlamak için “görevi tamamla: ...” yaz; işlem onayını sen verirsin.
+          </p>
         </form>
       </section>
     </main>

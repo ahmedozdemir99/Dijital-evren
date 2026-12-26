@@ -70,3 +70,32 @@ export async function requestAssistant(body: object): Promise<Response> {
     signal: AbortSignal.timeout(35000),
   });
 }
+export interface IntegrationHealthResult {
+  appId: string;
+  reachable: boolean;
+  status: number | null;
+  checkedAt: string;
+  durationMs: number;
+  message: string;
+}
+
+export async function checkIntegrationHealth(appIds: string[]): Promise<IntegrationHealthResult[]> {
+  if (!supabase) throw new Error('Supabase oturum altyapısı hazır değil.');
+  const session = await supabase.auth.getSession();
+  const token = session.data.session?.access_token;
+  if (!token) throw new Error('Bağlantı testi için önce oturum açmalısın.');
+  const results: IntegrationHealthResult[] = [];
+  for (let index = 0; index < appIds.length; index += 8) {
+    const response = await fetch('/api/integrations/health', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ appIds: appIds.slice(index, index + 8) }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const payload = await response.json() as { results?: IntegrationHealthResult[]; error?: string };
+    if (!response.ok) throw new Error(payload.error || 'Bağlantı testi tamamlanamadı.');
+    results.push(...(payload.results || []));
+  }
+  return results;
+}
+

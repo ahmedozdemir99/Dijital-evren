@@ -303,10 +303,12 @@ export default function CommandPage() {
     const onVisible = () => { if (!document.hidden) refreshDay(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('storage', refresh);
+    window.addEventListener('evren:command-updated', refresh);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('storage', refresh);
+      window.removeEventListener('evren:command-updated', refresh);
     };
   }, [today]);
   useEffect(() => {
