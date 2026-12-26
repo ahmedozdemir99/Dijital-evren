@@ -1,8 +1,17 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Bot, Send, Sparkles, Trash2 } from 'lucide-react';
+import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { requestAssistant } from '../core/services/supabaseAdapter';
 
 type Message = { role: 'user' | 'model'; text: string };
+type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
+type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionLike = {
+  lang: string; interimResults: boolean; continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null; onend: (() => void) | null;
+  start: () => void; stop: () => void;
+};
+type SpeechWindow = Window & { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
 
 const starters = [
   'Bugünkü işlerimi planlamama yardım et.',
@@ -16,6 +25,40 @@ export default function KomutanLogarPage() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
+  const [voiceReplies, setVoiceReplies] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  function toggleListening() {
+    if (listening) { recognitionRef.current?.stop(); setListening(false); return; }
+    const speechWindow = window as SpeechWindow;
+    const SpeechRecognitionCtor = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) { setError('Bu tarayıcı sesli komut desteği sunmuyor. Chrome ile tekrar deneyin.'); return; }
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'tr-TR';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+      if (transcript) setDraft(transcript);
+    };
+    recognition.onerror = () => { setListening(false); setError('Ses algılanamadı. Mikrofon iznini ve bağlantıyı kontrol edin.'); };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    setError('');
+    setListening(true);
+    try { recognition.start(); } catch { setListening(false); setError('Mikrofon başlatılamadı.'); }
+  }
+
+  function speak(text: string) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'tr-TR';
+    utterance.rate = 0.96;
+    window.speechSynthesis.speak(utterance);
+  }
   const endRef = useRef<HTMLDivElement>(null);
 
   async function sendMessage(value = draft) {
@@ -36,6 +79,7 @@ export default function KomutanLogarPage() {
       const reply = payload.reply || payload.text;
       if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
       setMessages((current) => [...current, { role: 'model', text: reply }]);
+      if (voiceReplies) speak(reply);
       window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
@@ -147,12 +191,18 @@ export default function KomutanLogarPage() {
               placeholder="Komutan Logar’a ne yapmak istediğini yaz…"
               className="max-h-40 min-h-12 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-[#18212B] outline-none placeholder:text-[#82909D] dark:text-white"
             />
+            <button type="button" onClick={toggleListening} aria-label={listening ? 'Dinlemeyi durdur' : 'Sesli komut'} title={listening ? 'Dinlemeyi durdur' : 'Sesli komut'} className={`grid size-11 shrink-0 place-items-center rounded-xl border border-current/10 ${listening ? 'bg-red-100 text-red-700' : 'text-[#536273]'}`}>
+              {listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
+            </button>
+            <button type="button" onClick={() => { setVoiceReplies((v) => !v); if (voiceReplies) window.speechSynthesis?.cancel(); }} aria-label={voiceReplies ? 'Sesli yanıtı kapat' : 'Sesli yanıtı aç'} title={voiceReplies ? 'Sesli yanıtı kapat' : 'Sesli yanıtı aç'} className={`grid size-11 shrink-0 place-items-center rounded-xl border border-current/10 ${voiceReplies ? 'bg-[#D6B782]/30 text-[#8C6B32]' : 'text-[#536273]'}`}>
+              {voiceReplies ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+            </button>
             <button type="submit" disabled={busy || !draft.trim()} aria-label="Mesajı gönder"
               className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#D6B782] text-[#15212B] transition hover:bg-[#E6C993] disabled:cursor-not-allowed disabled:opacity-40">
               <Send className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Önemli bilgileri göndermeden önce gözden geçir.</p>
+          <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Mikrofonla Türkçe konuşabilir, sesli yanıtı açabilirsin. Ses özellikleri tarayıcı desteği ve mikrofon iznine bağlıdır.</p>
         </form>
       </section>
     </main>
