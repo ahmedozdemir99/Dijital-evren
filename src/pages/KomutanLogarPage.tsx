@@ -111,7 +111,12 @@ export default function KomutanLogarPage() {
               </div>
             </div>
           ) : messages.map((message, index) => (
-            <div key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+            <div key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex items-end justify-start gap-2'}>
+              {message.role === 'model' && (
+                <span className="mb-1 grid size-9 shrink-0 place-items-center rounded-xl border border-[#D6B782]/30 bg-[#D6B782]/15 text-[#A98243] dark:text-[#E9C98E]" aria-label="Komutan Logar">
+                  <Bot className="size-5" aria-hidden="true" />
+                </span>
+              )}
               <div className={message.role === 'user'
                 ? 'max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#203B4A] px-4 py-3 text-sm leading-6 text-white'
                 : 'max-w-[94%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-[#F1F3F5] px-4 py-3 text-sm leading-7 text-[#18212B] dark:bg-[#243545] dark:text-[#F1F3F5]'}>
@@ -119,7 +124,17 @@ export default function KomutanLogarPage() {
               </div>
             </div>
           ))}
-          {busy && <div className="text-sm text-[#64748B] dark:text-[#AAB6C4]">Komutan Logar düşünüyor…</div>}
+          {busy && (
+            <div className="flex items-center gap-2" role="status" aria-label="Komutan Logar yanıt yazıyor">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[#D6B782]/30 bg-[#D6B782]/15 text-[#A98243] dark:text-[#E9C98E]">
+                <Bot className="size-5 animate-pulse" aria-hidden="true" />
+              </span>
+              <span className="rounded-2xl rounded-bl-md bg-[#F1F3F5] px-4 py-3 text-sm text-[#64748B] dark:bg-[#243545] dark:text-[#AAB6C4]">
+                Komutan Logar yazıyor…
+                <span className="ml-1 inline-flex animate-pulse">•••</span>
+              </span>
+            </div>
+          )}
           {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
           <div ref={endRef} />
         </div>
