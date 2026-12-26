@@ -84,6 +84,7 @@ export default function KomutanLogarPage() {
     setMessages(next);
     setDraft('');
     setError('');
+    setPendingAction(null);
     setBusy(true);
     try {
       const terms = text.toLocaleLowerCase('tr-TR').split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
