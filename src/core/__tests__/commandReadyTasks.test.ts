@@ -10,8 +10,8 @@ test('Hazır görevler aynı çetele maddesini veya aynı günlük şiiri iki ke
 test('Hazır görevler doğru uygulama bölümünü kullanır ve kapalı modülü önermez', () => {
   const options = readyCommandTasks([], [], () => true);
   assert.equal(options.find(t => t.id === 'ready-reading')?.url, 'https://dijital-k-t-phanem.ai.studio/?tab=today');
-  assert.equal(options.find(t => t.id === 'ready-hatim')?.url, 'https://tekamul-yolunda-git-main-ahmet-1b51.vercel.app/#progress');
-  assert.equal(options.find(t => t.id === 'ready-zikir')?.url, 'https://tekamul-yolunda-git-main-ahmet-1b51.vercel.app/#zikir');
+  assert.equal(options.find(t => t.id === 'ready-hatim')?.url, 'https://tekamul-yolunda.vercel.app/#progress');
+  assert.equal(options.find(t => t.id === 'ready-zikir')?.url, 'https://tekamul-yolunda.vercel.app/#zikir');
   assert.ok(!readyCommandTasks([], [], id => id !== 'tekamul-yolunda-v4').some(t => t.id === 'ready-hatim'));
 });
 
