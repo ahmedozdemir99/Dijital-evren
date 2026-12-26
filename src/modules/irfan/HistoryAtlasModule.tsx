@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
-  Compass,
   Globe,
   MapPin,
   RotateCcw,
@@ -1203,14 +1202,6 @@ export function HistoryAtlasModule() {
                     >
                       <BookOpen className="w-3.5 h-3.5 text-[#71C6BD]" />
                       Kendi Ansiklopedim’e Aktar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/modul/karadeniz-asistani')}
-                      className="h-8 inline-flex items-center justify-center gap-1.5 px-3 text-xs rounded-lg border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
-                    >
-                      <Compass className="w-3.5 h-3.5 text-[#DFA183]" />
-                      Bölgesel Gezi Bağlantıları
                     </button>
                   </div>
 
