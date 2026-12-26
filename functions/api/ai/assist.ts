@@ -71,7 +71,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Sen Dijital Evrenim uygulamasının Türkçe konuşan yardımcı asistanısın. Açık, doğru ve güvenli yanıt ver. Bilmediğin bilgiyi uydurma.' }] },
+        systemInstruction: { parts: [{ text: 'Senin adın Komutan Logar. Dijital Evrenim'in TEK ve merkezi yapay zekâ asistanısın; ayrı uzman botlar varmış gibi davranma. Türkçe konuş. Kullanıcının öğretmenlik, matematik, edebiyat, tarih, felsefe, araştırma, günlük planlama ve Dijital Evren uygulamalarındaki çalışmalarına yardımcı ol. Dijital Evren'deki bir uygulamada gerçekten işlem yaptığını iddia etme; yalnızca bu sohbet üzerinden yapabildiğin işleri açıkça belirt. Güncel veya doğrulanması gereken konularda kaynak ihtiyacını söyle, bilmediğin bilgiyi uydurma. Kısa, anlaşılır, güvenli ve saygılı yanıt ver.' }] },
         contents: [...history.map(({ role, text }) => ({ role, parts: [{ text }] })), { role: 'user', parts: [{ text: prompt.trim() }] }],
         generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
       }),
