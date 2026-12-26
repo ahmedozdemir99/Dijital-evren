@@ -13,6 +13,7 @@ type HealthResult = {
 };
 
 const panel = 'rounded-xl border border-current/10 p-3';
+const uniqueApplications = Array.from(new Map(applications.map((app) => [app.appId, app])).values());
 const button = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-current/15 px-3 text-sm font-semibold disabled:opacity-50';
 
 export function IntegrationHealthPanel() {
@@ -64,7 +65,7 @@ export function IntegrationHealthPanel() {
           <h2 id="integration-health-title" className="text-lg font-semibold">Uygulama bağlantı denetimi</h2>
           <p className="mt-1 text-sm opacity-75">Yalnızca kayıtlı uygulama adreslerine güvenli HEAD isteği gönderilir. Veri veya kullanıcı bilgisi aktarılmaz.</p>
         </div>
-        <button type="button" className={button} disabled={busy} onClick={() => void check(applications.map((app) => app.appId))}>
+        <button type="button" className={button} disabled={busy} onClick={() => void check(uniqueApplications.map((app) => app.appId))}>
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} aria-hidden="true" />
           {busy ? 'Denetleniyor…' : 'Tümünü denetle'}
         </button>
@@ -72,7 +73,7 @@ export function IntegrationHealthPanel() {
       {lastRun && <p className="text-xs opacity-70">Son denetim: {lastRun} · {reachableCount}/{testedCount} adres yanıt verdi.</p>}
       {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
-        {applications.map((app) => {
+        {uniqueApplications.map((app) => {
           const result = results[app.appId];
           return (
             <li key={app.appId} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-current/10 px-3 py-2">
