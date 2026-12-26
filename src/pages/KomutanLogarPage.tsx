@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
-import { requestAssistant } from '../core/services/supabaseAdapter';
+import { checkIntegrationHealth, requestAssistant } from '../core/services/supabaseAdapter';
+import { INDEPENDENT_APPLICATIONS } from '../integrations/shared/liveApplications';
 import { useAppStore } from '../store/useAppStore';
 import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
 import { generateId, localDateIso } from '../core/services/integrationService';
@@ -136,11 +137,16 @@ export default function KomutanLogarPage() {
             }).filter((day): day is NonNullable<typeof day> => day !== null);
           })()
         : [];
+      const wantsIntegrationAudit = /(?:uygulama(?:ları)?|bağlantı|sistem).*(?:kontrol|denetle|durum|çalışıyor)/i.test(text);
+      const integrationContext = wantsIntegrationAudit
+        ? await checkIntegrationHealth(Object.keys(INDEPENDENT_APPLICATIONS))
+        : [];
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12),
         libraryContext,
         commandContext,
+        integrationContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
