@@ -166,6 +166,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   try {
     const auth = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(7000),
     });
     if (!auth.ok) return json({ error: 'Oturum doğrulanamadı. Yeniden giriş yapın.' }, 401);
     const user = await auth.json() as { id?: string };
