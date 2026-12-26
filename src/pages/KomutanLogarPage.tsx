@@ -1,7 +1,10 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { checkIntegrationHealth, requestAssistant } from '../core/services/supabaseAdapter';
 import { INDEPENDENT_APPLICATIONS } from '../integrations/shared/liveApplications';
+import { MODULES } from '../core/registry/modules';
+import { applications } from './IntegrationsPage';
 import { useAppStore } from '../store/useAppStore';
 import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
 import { generateId, localDateIso } from '../core/services/integrationService';
@@ -9,7 +12,8 @@ import { generateId, localDateIso } from '../core/services/integrationService';
 type Message = { role: 'user' | 'model'; text: string };
 type PendingCommandAction =
   | { kind: 'add'; title: string }
-  | { kind: 'complete'; day: string; taskId: string; title: string };
+  | { kind: 'complete'; day: string; taskId: string; title: string }
+  | { kind: 'open'; href: string; external: boolean; title: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
 type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
@@ -28,6 +32,7 @@ const starters = [
 ];
 
 export default function KomutanLogarPage() {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>([]);
   const [pendingAction, setPendingAction] = useState<PendingCommandAction | null>(null);
   const books = useAppStore((state) => state.books);
@@ -164,6 +169,16 @@ export default function KomutanLogarPage() {
   }
 
   function proposeCommandAction(value: string): PendingCommandAction | null {
+    const open = value.match(/^(?:uygulama aç|modül aç|bölüm aç|aç)\\s*:\\s*(.+)$/i);
+    if (open?.[1]?.trim()) {
+      const query = open[1].trim().toLocaleLowerCase('tr-TR');
+      const module = MODULES.find((item) => item.name.toLocaleLowerCase('tr-TR') === query);
+      if (module) return { kind: 'open', href: module.route, external: false, title: module.name };
+      const app = applications.find((item) => item.name.toLocaleLowerCase('tr-TR') === query);
+      const href = app ? INDEPENDENT_APPLICATIONS[app.appId] : undefined;
+      if (app && href) return { kind: 'open', href, external: true, title: app.name };
+      return null;
+    }
     const add = value.match(/^(?:görev ekle|görev oluştur)\s*:\s*(.+)$/i);
     if (add?.[1]?.trim()) return { kind: 'add', title: add[1].trim().slice(0, 180) };
     const complete = value.match(/^(?:görevi tamamla|görev tamamla)\s*:\s*(.+)$/i);
@@ -179,6 +194,13 @@ export default function KomutanLogarPage() {
   function applyPendingAction() {
     if (!pendingAction) return;
     try {
+      if (pendingAction.kind === 'open') {
+        if (pendingAction.external) window.open(pendingAction.href, '_blank', 'noopener,noreferrer');
+        else navigate(pendingAction.href);
+        setPendingAction(null);
+        setMessages((current) => [...current, { role: 'model', text: `${pendingAction.title} açıldı.` }]);
+        return;
+      }
       const log = readCommandLog();
       if (pendingAction.kind === 'add') {
         const day = localDateIso();
@@ -312,7 +334,9 @@ export default function KomutanLogarPage() {
               <p className="font-semibold">Komuta Merkezi işlemi onay bekliyor</p>
               <p className="mt-1">{pendingAction.kind === 'add'
                 ? `Bugünün listesine “${pendingAction.title}” görevi eklenecek.`
-                : `“${pendingAction.title}” görevi tamamlandı olarak işaretlenecek.`}</p>
+                : pendingAction.kind === 'complete'
+                  ? `“${pendingAction.title}” görevi tamamlandı olarak işaretlenecek.`
+                  : `${pendingAction.title} açılacak.`}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={applyPendingAction} className="min-h-10 rounded-lg bg-[#D6B782] px-4 font-semibold text-[#15212B]">Onayla ve uygula</button>
                 <button type="button" onClick={() => setPendingAction(null)} className="min-h-10 rounded-lg border border-current/20 px-4">Vazgeç</button>
