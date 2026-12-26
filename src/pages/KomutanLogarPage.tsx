@@ -157,9 +157,9 @@ export default function KomutanLogarPage() {
   }
 
   function proposeCommandAction(value: string): PendingCommandAction | null {
-    const add = value.match(/^(?:görev ekle|görev oluştur)\\s*:\\s*(.+)$/i);
+    const add = value.match(/^(?:görev ekle|görev oluştur)\s*:\s*(.+)$/i);
     if (add?.[1]?.trim()) return { kind: 'add', title: add[1].trim().slice(0, 180) };
-    const complete = value.match(/^(?:görevi tamamla|görev tamamla)\\s*:\\s*(.+)$/i);
+    const complete = value.match(/^(?:görevi tamamla|görev tamamla)\s*:\s*(.+)$/i);
     if (!complete?.[1]?.trim()) return null;
     const query = complete[1].trim().toLocaleLowerCase('tr-TR');
     const log = readCommandLog();
