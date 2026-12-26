@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { requestAssistant } from '../core/services/supabaseAdapter';
 import { useAppStore } from '../store/useAppStore';
-import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
+import { readCommandLog } from '../core/services/commandBackup';
 import { localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
