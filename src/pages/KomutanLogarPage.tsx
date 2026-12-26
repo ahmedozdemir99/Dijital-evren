@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { requestAssistant } from '../core/services/supabaseAdapter';
+import { useAppStore } from '../store/useAppStore';
 
 type Message = { role: 'user' | 'model'; text: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
@@ -22,6 +23,9 @@ const starters = [
 
 export default function KomutanLogarPage() {
   const [messages, setMessages] = useState<Message[]>([]);
+  const books = useAppStore((state) => state.books);
+  const quotes = useAppStore((state) => state.quotes);
+  const moduleRecords = useAppStore((state) => state.moduleRecords);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -70,9 +74,28 @@ export default function KomutanLogarPage() {
     setError('');
     setBusy(true);
     try {
+      const libraryContext = [
+        ...books.filter((book) => !book.isDemo && !book.isArchived).map((book) => ({
+          type: 'book', title: book.title, author: book.author, category: book.category,
+          status: book.status, progress: book.totalPages ? Math.round(book.currentPage / book.totalPages * 100) : 0,
+        })),
+        ...quotes.filter((quote) => !quote.isDemo && !quote.isArchived).map((quote) => ({
+          type: 'quote', title: quote.sourceTitle, author: quote.author, text: quote.text.slice(0, 900),
+          page: quote.pageNumber, tags: quote.tags,
+        })),
+        ...moduleRecords.filter((record) => record.moduleId === 'siir-deryasi' &&
+          !record.isDemo && !record.isArchived && record.privacyDomain === 'genel' &&
+          (record.payload as { isPersonal?: boolean })?.isPersonal !== true)
+          .map((record) => {
+            const payload = record.payload as { poetName?: string; lines?: string; theme?: string };
+            return { type: 'poem', title: record.title, poet: payload.poetName,
+              theme: payload.theme, text: (payload.lines || '').slice(0, 1800) };
+          }),
+      ].slice(0, 80);
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12),
+        libraryContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
