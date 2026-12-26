@@ -169,7 +169,7 @@ export default function KomutanLogarPage() {
   }
 
   function proposeCommandAction(value: string): PendingCommandAction | null {
-    const open = value.match(/^(?:uygulama aç|modül aç|bölüm aç|aç)\\s*:\\s*(.+)$/i);
+    const open = value.match(/^(?:uygulama aç|modül aç|bölüm aç|aç)\s*:\s*(.+)$/i);
     if (open?.[1]?.trim()) {
       const query = open[1].trim().toLocaleLowerCase('tr-TR');
       const module = MODULES.find((item) => item.name.toLocaleLowerCase('tr-TR') === query);
@@ -198,7 +198,7 @@ export default function KomutanLogarPage() {
         if (pendingAction.external) window.open(pendingAction.href, '_blank', 'noopener,noreferrer');
         else navigate(pendingAction.href);
         setPendingAction(null);
-        setMessages((current) => [...current, { role: 'model', text: `${pendingAction.title} açıldı.` }]);
+        setMessages((current) => [...current, { role: 'model', text: pendingAction.external ? `${pendingAction.title} için yeni sekme açma isteği gönderildi. Tarayıcı engellerse açılır pencereye izin ver.` : `${pendingAction.title} açıldı.` }]);
         return;
       }
       const log = readCommandLog();
