@@ -64,7 +64,7 @@ export function IntegrationHealthPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="integration-health-title" className="text-lg font-semibold">Uygulama bağlantı denetimi</h2>
-          <p className="mt-1 text-sm opacity-75">Yalnızca kayıtlı uygulama adreslerine güvenli HEAD isteği gönderilir. Veri veya kullanıcı bilgisi aktarılmaz.</p>
+          <p className="mt-1 text-sm opacity-75">Kayıtlı uygulama adreslerine yalnızca HEAD isteği gönderilir. Oturum, denetim endpointinde doğrulanır; harici uygulamalara kullanıcı verisi gönderilmez.</p>
         </div>
         <button type="button" className={button} disabled={busy} onClick={() => void check(uniqueApplications.map((app) => app.appId))}>
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} aria-hidden="true" />
