@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bot, Send, Sparkles, Trash2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { checkIntegrationHealth, requestAssistant } from '../core/services/supabaseAdapter';
@@ -31,9 +31,19 @@ const starters = [
   'Dijital Evren’de aradığım bölümü bulmama yardım et.',
 ];
 
+const CHAT_KEY = 'evren-logar-chat';
+/** The chat survives moving between pages; it is gone when the tab closes. */
+function readChat(): Message[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(CHAT_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter((m): m is Message => typeof m?.text === 'string' && (m.role === 'user' || m.role === 'model')) : [];
+  } catch { return []; }
+}
+const plainText = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*\*\s+/gm, '• ');
+
 export default function KomutanLogarPage() {
   const navigate = useNavigate();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(readChat);
   const [pendingAction, setPendingAction] = useState<PendingCommandAction | null>(null);
   const books = useAppStore((state) => state.books);
   const quotes = useAppStore((state) => state.quotes);
@@ -79,9 +89,22 @@ export default function KomutanLogarPage() {
   }
   const endRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-40))); } catch { /* storage is optional */ }
+  }, [messages]);
+
   async function sendMessage(value = draft) {
     const text = value.trim();
     if (!text || busy) return;
+    // Task and open commands run on this device, so they work without the AI service.
+    const command = proposeCommandAction(text);
+    if (command) {
+      setMessages((current) => [...current, { role: 'user', text }]);
+      setDraft('');
+      setError('');
+      setPendingAction(command);
+      return;
+    }
     if (!preferences.aiAssistantEnabled) {
       setError('Yapay zekâ asistanı ayarlardan devre dışı bırakılmış. Kullanmak için Ayarlar bölümünden izin vermelisin.');
       return;
@@ -148,7 +171,7 @@ export default function KomutanLogarPage() {
         : [];
       const response = await requestAssistant({
         message: text,
-        history: messages.slice(-12),
+        history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })),
         libraryContext,
         commandContext,
         integrationContext,
@@ -158,10 +181,11 @@ export default function KomutanLogarPage() {
       const reply = payload.reply || payload.text;
       if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
       setMessages((current) => [...current, { role: 'model', text: reply }]);
-      setPendingAction(proposeCommandAction(text));
       if (voiceReplies) speak(reply);
       window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
     } catch (cause) {
+      setMessages(messages);
+      setDraft(text);
       setError(cause instanceof Error ? cause.message : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
     } finally {
       setBusy(false);
@@ -314,7 +338,7 @@ export default function KomutanLogarPage() {
               <div className={message.role === 'user'
                 ? 'max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#203B4A] px-4 py-3 text-sm leading-6 text-white'
                 : 'max-w-[94%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-[#F1F3F5] px-4 py-3 text-sm leading-7 text-[#18212B] dark:bg-[#243545] dark:text-[#F1F3F5]'}>
-                {message.text}
+                {message.role === 'model' ? plainText(message.text) : message.text}
               </div>
             </div>
           ))}
