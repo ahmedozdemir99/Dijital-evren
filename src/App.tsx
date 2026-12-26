@@ -6,6 +6,7 @@ import { AppShell } from './components/layout/AppShell';
 import CommandPage from './pages/CommandPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
+import { IndependentWorkspacePage } from './integrations/shared/IndependentWorkspacePage';
 import { independentApplicationHref } from './integrations/shared/liveApplications';
 import { useAppStore } from './store/useAppStore';
 
@@ -19,9 +20,6 @@ function MihrapApplicationRedirect() {
   return <a href={href} className="underline">Mihrap ve Minber’i aç</a>;
 }
 
-const IndependentWorkspacePage = lazy(() =>
-  import('./integrations/shared/IndependentWorkspacePage').then((m) => ({ default: m.IndependentWorkspacePage }))
-);
 const IntegratedApplicationPage = lazy(() =>
   import('./integrations/shared/IntegratedApplicationPage').then((m) => ({ default: m.IntegratedApplicationPage }))
 );

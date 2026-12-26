@@ -22,10 +22,11 @@ export function IndependentWorkspacePage() {
 
   if (isWrittenAssistant && sourceUrl) return (
     <main className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-white">
+      <p role="status" className="absolute inset-0 grid place-items-center text-sm text-gray-500">Yazılı Asistanı açılıyor…</p>
       <iframe
         title="Yazılı Asistanı"
         src={sourceUrl}
-        className="block h-full min-h-0 w-full border-0 bg-white"
+        className="relative block h-full min-h-0 w-full border-0"
         loading="eager"
         referrerPolicy="strict-origin-when-cross-origin"
         allow="clipboard-read; clipboard-write"

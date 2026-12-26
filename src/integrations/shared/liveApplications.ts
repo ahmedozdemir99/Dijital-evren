@@ -30,3 +30,16 @@ export function independentSourceUrl(appId: string): string | undefined {
 export function independentApplicationHref(appId: string) {
   return independentSourceUrl(appId) ?? `/uygulamalar/${encodeURIComponent(appId)}`;
 }
+
+const warmed = new Set<string>();
+/** Open the connection while the finger is still on the tile, so the app starts sooner. */
+export function preconnectApplication(href: string) {
+  if (typeof document === 'undefined' || !href.startsWith('https://')) return;
+  const origin = new URL(href).origin;
+  if (warmed.has(origin)) return;
+  warmed.add(origin);
+  const link = document.createElement('link');
+  link.rel = 'preconnect';
+  link.href = origin;
+  document.head.appendChild(link);
+}
