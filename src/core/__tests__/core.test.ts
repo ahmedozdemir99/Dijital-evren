@@ -538,7 +538,7 @@ test('original Mihrap Akademisi backup maps real lessons and preserves local edi
 
 test('application links use the verified independent publications', async () => {
   const { INDEPENDENT_APPLICATIONS, independentApplicationHref, independentSourceUrl } = await import('../../integrations/shared/liveApplications.ts');
-  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 12);
+  assert.equal(Object.keys(INDEPENDENT_APPLICATIONS).length, EXISTING_APPS_LIST.length + 13);
   assert.equal(independentApplicationHref('dijital-kutuphanem'), 'https://dijital-k-t-phanem.ai.studio/');
   assert.equal(independentApplicationHref('automusicpro'), 'https://automusicprofinal.pages.dev/');
   assert.equal(independentSourceUrl('tekamul-yolunda'), undefined);
