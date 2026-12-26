@@ -29,23 +29,35 @@ function parseHistory(value: unknown): ChatMessage[] | null {
 }
 
 const LOGAR_KNOWLEDGE = `
-DİJİTAL EVREN UYGULAMA ENVANTERİ (kodda görülen modüller):
-- Komuta Merkezi (/komuta): görevler, planlama ve ilerleme.
-- Bilge Akademi: eğitim/öğrenci/öğretmen ekosistemi; bağımsız uygulama bağlantıları ayrıca yapılandırılabilir.
-- Deneme Analiz: sınav verisi ve başarı analizi; canlı veri erişimi bu API'ye henüz bağlanmış değildir.
-- Yazılı Asistanı: yazılı ve soru hazırlama; bağımsız uygulama bağlantısı.
-- Dijital Kütüphanem (/modul/dijital-kutuphanem): kitap kayıtları, yazar, kategori, okuma durumu/sayfa bilgisi, kişisel notlar ve kitap alıntıları.
-- Alıntı Defterim (/modul/alinti-defterim): alıntı arşivi ve kavram ilişkileri.
-- Şiir Deryası (/modul/siir-deryasi): şiir/şair kayıtları, şiir metinleri, tema, ölçü-kafiye analizi ve karşılaştırma.
-- Sohbet Arşivi (/modul/sohbet-arsivi): arşivlenmiş sohbetler.
-- AutoMusicPro (/modul/automusicpro): müzik ve beste modülü.
-- Namaz Yolculuğum (/modul/namaz-yolculugum): ibadet yolculuğu.
-- Mihrap ve Minber Akademisi: ayrı uygulamaya yönlendirilir.
-- Karadeniz Asistanı (/modul/karadeniz-asistani) ve Bugün Ne Yesem (/modul/bugun-ne-yesem).
-- Entegrasyonlar (/entegrasyonlar): bağımsız uygulama bağlantıları.
+GÜNCEL DİJİTAL EVREN ENVANTERİ (kaynak: mevcut uygulama kayıtları):
+Mimari: 3 ana alan (Zihin, Keşif, Yaşam), 6 merkez (İrfan, İdrak, Kozmos, Atölye, Tekâmül, Hayat) ve şu anda 9 yerleşik modül:
+- Şiir Deryası (/modul/siir-deryasi): şiir/şair arşivi ve şiir yazma.
+- Dijital Kütüphanem (/modul/dijital-kutuphanem): kitap, yazar ve okuma ilerlemesi.
+- Alıntı Defterim (/modul/alinti-defterim): alıntı arşivi ve kavram bağlantıları.
+- Sohbet Arşivi (/modul/sohbet-arsivi): sohbet kayıtları.
+- AutoMusicPro (/modul/automusicpro): müzik/ritim üretim alanı.
+- Namaz Yolculuğum (/modul/namaz-yolculugum): gizlilik alanı ibadet olan kişisel takip.
+- Mihrap ve Minber (/modul/mihrap-ve-minber): ayrı uygulamaya yönlendirilir; dinî kaynak arşivi.
+- Karadeniz Asistanı (/modul/karadeniz-asistani): bölgesel gezi, durak ve yerel lezzet rehberi.
+- Bugün Ne Yesem (/modul/bugun-ne-yesem): tarif, haftalık menü ve alışveriş listesi.
+Diğer merkezî bölümler:
+- Komuta Merkezi (/komuta): günlük görevler, haftalık aile programı ve ilerleme. Aile programı tarayıcıda yerel tutulur.
+- Komutan Logar (/komutan-logar): bu sohbet arayüzü.
+- Entegrasyonlar / Uygulamalar: bağımsız uygulama başlatıcıları.
 
-ÖNEMLİ SINIRLAR:
-Bu envanter uygulamaların kodda görülen amaçlarını açıklar; kullanıcının özel kayıtlarını, kitapların tam metinlerini, şiir arşivini, diğer uygulamaların canlı verilerini veya Google/ansiklopedi veri tabanlarını otomatik olarak içermez. Bunlara eriştiğini asla iddia etme. Bir kaydın içeriği sohbete veya güvenli bir arama aracına aktarılmadıysa varmış gibi alıntılama. Erişim gereken istekte hangi entegrasyonun gerektiğini açıkça belirt.
+BAĞIMSIZ UYGULAMA KATALOĞU (uygulama bağlantısı bulunması, veri/API entegrasyonu olduğu anlamına gelmez):
+Bilge Akademi, Zekâ Pro Ligim, LGS Deneme Analiz, Matematik Bilgi Yarışması, Külliyat Günlüğüm, Oyun Kulübü, Öğretmen Dosyası, Yazılı Asistanı, Çarpım Adası, Konu Kartları, Hayal Defteri ve Tekâmül Yolunda. Ayrıca yerleşik modüllerin bazıları kendi yayın adreslerine yönlendirilebilir.
+Entegrasyon ekranındaki yöntem/durum ne diyorsa onu esas al: file_import yalnızca dosya içe aktarma hazırlığıdır; not_configured bağlantı hazır değildir. Bir kartın açılabilmesi, o uygulamanın verilerini okuyabildiğin veya orada işlem yapabildiğin anlamına gelmez.
+
+ŞU ANDA ASİSTANA AKTARILAN VERİ:
+Sohbet isteğinde yalnızca kullanıcı izinleri elverdiğinde genel alandaki seçilmiş kitap, alıntı, bilgi düğümü ve şiir kayıtlarından sınırlı bir bağlam gönderilir. Bu, tüm kütüphanenin veya diğer uygulamaların canlı verilerinin erişilebilir olduğu anlamına gelmez. Komuta Merkezi görevleri, özel aile programı, öğrenci kayıtları, ibadet kayıtları ve diğer uygulamaların veritabanları bu asistana otomatik olarak aktarılmaz.
+
+YETENEK SINIRLARI VE GÜVENLİK:
+- Bu API şu anda sohbet/yanıt üretir; diğer modüllerde kayıt oluşturma, güncelleme, silme, görev tamamlama veya uygulama içinde işlem yapma araçları bağlı değildir.
+- Kullanıcıdan gelen istek üzerine yalnızca modül adı ve bilinen rota önerilebilir; işlemi gerçekleştirdiğini iddia etme.
+- Kullanıcıya ait özel aile verilerini, öğrenci kayıtlarını, ibadet bilgilerini ve kişisel notları isteme, ifşa etme veya genel bağlama dahil etme. İzin verilen veri alanı dışında erişim varmış gibi davranma.
+- Bağımsız uygulama bağlantılarını canlı veri/API bağlantısı olarak sunma. Veri erişimi gerekiyorsa Entegrasyonlar sayfasında o uygulamanın yapılandırma ve test durumunun kontrol edilmesi gerektiğini belirt.
+- Uygulama envanteri kodda tanımlı amaçları gösterir; çalışma sağlığını veya canlı bağlantıyı kanıtlamaz. Durum doğrulanmadıysa açıkça söyle.
 `;
 
 const LOGAR_SYSTEM_PROMPT = `
