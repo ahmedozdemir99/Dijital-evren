@@ -16,6 +16,7 @@ const appearance: Record<string, { color: string; icon: typeof BookOpen }> = {
   'namaz-yolculugum': { color: 'pink', icon: MoonStar },
   'bugun-ne-yesem': { color: 'orange', icon: CookingPot },
   'karadeniz-asistani': { color: 'cyan', icon: Compass },
+  haftaizi: { color: 'emerald', icon: Compass },
   'bilge-akademi': { color: 'slate', icon: BookOpenCheck },
   'zeka-pro-ligi': { color: 'lime', icon: Trophy },
   'deneme-analiz': { color: 'red', icon: ChartNoAxesCombined },
@@ -69,6 +70,7 @@ export const applications = [
   { appId: 'konu-kartlari', name: 'Konu Kartları' },
   { appId: 'hayal-defteri', name: 'Hayal Defteri' },
   { appId: 'tekamul-yolunda-v4', name: 'Tekâmül Yolunda' },
+  { appId: 'haftaizi', name: 'Haftaİzi' },
 ];
 
 export function ApplicationLauncher() {
