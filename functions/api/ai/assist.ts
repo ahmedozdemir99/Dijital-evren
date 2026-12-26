@@ -38,7 +38,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   const apiKey = env.GEMINI_API_KEY?.trim();
   const ids = new Set((env.AI_ALLOWED_USER_IDS || '').split(/[\s,;]+/).map((id) => id.trim()).filter(Boolean));
-  if (!apiKey || ids.size === 0) return json({ error: 'Komutan Logar'ın sunucu yapılandırması eksik.' }, 503);
+  if (!apiKey || ids.size === 0) return json({ error: 'Komutan Logar sunucu yapılandırması eksik.' }, 503);
 
   const token = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: 'Oturum açmanız gerekiyor.' }, 401);
