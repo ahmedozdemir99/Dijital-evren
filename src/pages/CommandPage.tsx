@@ -547,7 +547,7 @@ export default function CommandPage() {
         <section className="cm-box" aria-label="Sırada ne var">
           <h2>Sırada ne var</h2>
           <p>{next ? next.title : items.length ? 'Bugünün görevleri tamam.' : 'Bugün için görev yok.'}</p>
-          {next?.url && <a className="cm-gold" href={next.url}>Aç</a>}
+          {next?.url && <a className="cm-gold my-2 inline-flex min-h-11 items-center justify-center rounded-xl px-5" href={next.url}>Aç</a>}
           {active[0] && <p>Okunan kitap: {active[0].title} · sayfa {active[0].currentPage}/{active[0].totalPages}</p>}
           <p>Kesintisiz gün: {run}</p>
           {carried.length > 0 && (
