@@ -201,7 +201,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
       ) : (
         <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-            className="w-full text-left font-semibold">
+            className="flex w-full items-center justify-between gap-3 text-left font-semibold">
             <span className="flex-1">Haftalık program</span>
             <ChevronRight aria-hidden="true" size={18} className={expanded ? 'rotate-90' : ''} />
           </button>
