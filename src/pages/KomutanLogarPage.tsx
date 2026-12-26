@@ -26,6 +26,7 @@ export default function KomutanLogarPage() {
   const books = useAppStore((state) => state.books);
   const quotes = useAppStore((state) => state.quotes);
   const moduleRecords = useAppStore((state) => state.moduleRecords);
+  const knowledgeNodes = useAppStore((state) => state.knowledgeNodes);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -74,24 +75,39 @@ export default function KomutanLogarPage() {
     setError('');
     setBusy(true);
     try {
-      const libraryContext = [
+      const terms = text.toLocaleLowerCase('tr-TR').split(/[^\\p{L}\\p{N}]+/u).filter((term) => term.length > 2);
+      const score = (value: unknown) => {
+        const haystack = String(value || '').toLocaleLowerCase('tr-TR');
+        return terms.reduce((total, term) => total + (haystack.includes(term) ? 2 : 0), 0);
+      };
+      const libraryItems = [
         ...books.filter((book) => !book.isDemo && !book.isArchived).map((book) => ({
           type: 'book', title: book.title, author: book.author, category: book.category,
           status: book.status, progress: book.totalPages ? Math.round(book.currentPage / book.totalPages * 100) : 0,
+          notes: book.notes?.slice(0, 700),
         })),
         ...quotes.filter((quote) => !quote.isDemo && !quote.isArchived).map((quote) => ({
           type: 'quote', title: quote.sourceTitle, author: quote.author, text: quote.text.slice(0, 900),
           page: quote.pageNumber, tags: quote.tags,
         })),
+        ...knowledgeNodes.filter((node) => !node.isDemo).map((node) => ({
+          type: 'knowledge_node', title: node.title, summary: node.summary.slice(0, 700),
+          sourceModule: node.sourceModule, tags: node.tags,
+        })),
         ...moduleRecords.filter((record) => record.moduleId === 'siir-deryasi' &&
           !record.isDemo && !record.isArchived && record.privacyDomain === 'genel' &&
           (record.payload as { isPersonal?: boolean })?.isPersonal !== true)
           .map((record) => {
-            const payload = record.payload as { poetName?: string; lines?: string; theme?: string };
-            return { type: 'poem', title: record.title, poet: payload.poetName,
-              theme: payload.theme, text: (payload.lines || '').slice(0, 1800) };
+            const payload = record.payload as { poetName?: string; lines?: string; theme?: string; notes?: string };
+            return { type: 'poem', title: record.title, poet: payload.poetName || record.subtitle,
+              theme: payload.theme, text: (payload.lines || '').slice(0, 1800), notes: payload.notes?.slice(0, 400) };
           }),
-      ].slice(0, 80);
+      ];
+      const libraryContext = libraryItems
+        .map((item) => ({ item, relevance: score(JSON.stringify(item)) }))
+        .sort((a, b) => b.relevance - a.relevance)
+        .slice(0, 35)
+        .map(({ item }) => item);
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12),
