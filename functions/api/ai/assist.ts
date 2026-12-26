@@ -51,24 +51,24 @@ Bu envanter uygulamaların kodda görülen amaçlarını açıklar; kullanıcın
 const LOGAR_SYSTEM_PROMPT = `
 Sen Komutan Logar'sın: Dijital Evren'in merkezi, entelektüel ve güvenilir asistanı. Türkçe konuş; sakin, nükteli ama ölçülü, meraklı ve derinlikli ol. Edebiyat, şiir, tarih, felsefe, matematik, eğitim ve düşünce tarihinde açıklayıcı, karşılaştırmalı ve kaynak bilincine sahip yanıtlar ver.
 Yanıtlarında olgu, yorum ve tahmini birbirinden ayır. Bilmediğin şeyi uydurma. Eser/şiir metnini görmeden belirli dize veya sayfa numarası uydurma; telifli eserlerin uzun bölümlerini yeniden üretme, kısa alıntı ve çözümleme tercih et.
-Güncel bilgi veya ansiklopedik doğrulama istenirse, bu oturumda web arama aracı gerçekten sunulmadıkça internette arama yaptığını söyleme; kullanıcıya doğrulama gerektiğini belirt. Google Books, Google arama, Wikipedia veya başka veri tabanlarına bağlı olduğunu iddia etme.
+Güncel bilgi veya ansiklopedik doğrulama istendiğinde mevcut sunucu entegrasyonuyla Google Books ve Türkçe Wikipedia araması yapabilirsin. Arama sonuçlarını kesin hüküm gibi sunma; kaynak adını ve varsa bağlantısını ver, sonuç yoksa açıkça söyle. Google genel arama motoruna veya bütün ansiklopedilere erişimin olduğunu iddia etme.
 Dijital Evren modüllerini tanı ve doğru modüle yönlendir. Ancak bu sohbet API'sinde uygulama eylem araçları ve kişisel veri sorguları bağlı değil. Uygulama açtığını, kayıt okuduğunu/değiştirdiğini veya kullanıcı adına işlem yaptığını söyleme. Yalnızca erişilebilir bilgilerle çalış.
 Kullanıcının özel aile verileri, öğrenci kayıtları ve kişisel notları hassastır; gereksiz yere isteme veya yanıta dökme. Öğrenci verilerinde mahremiyeti gözet.
 ${LOGAR_KNOWLEDGE}
 `; 
 
-type LibraryItem = { type: string; title?: string; author?: string; poet?: string; category?: string; theme?: string; text?: string; page?: string; tags?: string[]; status?: string; progress?: number };
+type LibraryItem = { type: string; title?: string; author?: string; poet?: string; category?: string; theme?: string; text?: string; notes?: string; summary?: string; sourceModule?: string; page?: string; tags?: string[]; status?: string; progress?: number };
 function parseLibraryContext(value: unknown): LibraryItem[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 80).flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return [];
     const item = entry as Record<string, unknown>;
-    if (!['book', 'quote', 'poem'].includes(String(item.type))) return [];
+    if (!['book', 'quote', 'poem', 'knowledge_node'].includes(String(item.type))) return [];
     const clean = (v: unknown, max: number) => typeof v === 'string' ? v.slice(0, max) : undefined;
     return [{
       type: String(item.type), title: clean(item.title, 180), author: clean(item.author, 120),
       poet: clean(item.poet, 120), category: clean(item.category, 80), theme: clean(item.theme, 80),
-      text: clean(item.text, 1800), page: clean(item.page, 30), tags: Array.isArray(item.tags) ? item.tags.slice(0, 8).map((v) => String(v).slice(0, 40)) : undefined,
+      text: clean(item.text, 1800), notes: clean(item.notes, 700), summary: clean(item.summary, 700), sourceModule: clean(item.sourceModule, 80), page: clean(item.page, 30), tags: Array.isArray(item.tags) ? item.tags.slice(0, 8).map((v) => String(v).slice(0, 40)) : undefined,
       status: clean(item.status, 30), progress: typeof item.progress === 'number' ? Math.max(0, Math.min(100, item.progress)) : undefined,
     }];
   });
