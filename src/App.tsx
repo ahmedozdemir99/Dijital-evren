@@ -2,13 +2,14 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ModuleErrorBoundary } from './components/common/ModuleErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
-// Komuta Merkezi is a main entry point; load it with the app shell.
-import CommandPage from './pages/CommandPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { IntegrationsPage } from './pages/IntegrationsPage';
-import { IndependentWorkspacePage } from './integrations/shared/IndependentWorkspacePage';
 import { independentApplicationHref } from './integrations/shared/liveApplications';
 import { useAppStore } from './store/useAppStore';
+
+// Keep route-level screens in separate chunks so the first screen downloads less code.
+const CommandPage = lazy(() => import('./pages/CommandPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })));
+const IndependentWorkspacePage = lazy(() => import('./integrations/shared/IndependentWorkspacePage').then((m) => ({ default: m.IndependentWorkspacePage })));
 
 // Core Ecosystem Pages
 function MihrapApplicationRedirect() {
