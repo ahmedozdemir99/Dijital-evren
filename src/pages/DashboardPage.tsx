@@ -28,7 +28,6 @@ export function DashboardPage() {
       <Link to="/komutan-logar" className="group flex items-center gap-4 rounded-2xl border border-[#D6B782]/30 bg-gradient-to-r from-[#172B3B] to-[#254657] p-4 text-white shadow-sm transition hover:border-[#D6B782]/70 hover:shadow-md sm:p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-[#E9C98E]/30 bg-[#E9C98E]/10 text-[#E9C98E]"><Bot className="size-7" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-[#E9C98E]">Dijital Evren'in tek yapay zekâ asistanı</span>
           <span className="mt-1 block font-serif text-xl font-semibold sm:text-2xl">Komutan Logar</span>
           <span className="mt-1 block text-xs text-slate-200 sm:text-sm">Sor, araştır, planla ve üret.</span>
         </span>
