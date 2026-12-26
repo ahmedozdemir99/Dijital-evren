@@ -368,7 +368,7 @@ export default function KomutanLogarPage() {
           </div>
           <p className="mt-2 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">Enter gönderir · Shift + Enter yeni satır açar. Mikrofonla Türkçe konuşabilir, sesli yanıtı açabilirsin. Ses özellikleri tarayıcı desteği ve mikrofon iznine bağlıdır.</p>
           <p className="mt-1 px-1 text-[11px] text-[#64748B] dark:text-[#AAB6C4]">
-            Komuta Merkezi görevleri yalnızca Ayarlar'da kişisel veri paylaşım izni açıksa gönderilir. Aile programı ve özel notlar paylaşılmaz.
+            Komuta Merkezi görevleri yalnızca Ayarlar'da kişisel veri paylaşım izni açıksa gönderilir. Aile programı ve özel notlar paylaşılmaz. Uygulama açmak için “aç: Şiir Deryası”, görev eklemek için “görev ekle: ...”, tamamlamak için “görevi tamamla: ...” yaz; işlem onayını sen verirsin.
           </p>
         </form>
       </section>
