@@ -19,10 +19,10 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     } catch { return json({ error: 'Geçersiz istek kaynağı.' }, 403); }
   }
 
-  const token = (request.headers.get('Authorization') || '').match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: 'Oturum açmanız gerekiyor.' }, 401);
 
-  const supabaseUrl = (env.SUPABASE_URL || productionSupabase.url).replace(/\\/$/, '');
+  const supabaseUrl = (env.SUPABASE_URL || productionSupabase.url).replace(/\/$/, '');
   const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || productionSupabase.publishableKey;
   try {
     const auth = await fetch(`${supabaseUrl}/auth/v1/user`, {
