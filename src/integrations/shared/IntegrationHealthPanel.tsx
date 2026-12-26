@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { applications } from '../../pages/IntegrationsPage';
+import { INDEPENDENT_APPLICATIONS } from './liveApplications';
 import { supabase } from '../../core/services/supabaseAdapter';
 
 type HealthResult = {
@@ -13,7 +14,7 @@ type HealthResult = {
 };
 
 const panel = 'rounded-xl border border-current/10 p-3';
-const uniqueApplications = Array.from(new Map(applications.map((app) => [app.appId, app] as const)).values());
+const uniqueApplications = Array.from(new Map(applications.filter((app) => Object.hasOwn(INDEPENDENT_APPLICATIONS, app.appId)).map((app) => [app.appId, app] as const)).values());
 const button = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-current/15 px-3 text-sm font-semibold disabled:opacity-50';
 
 export function IntegrationHealthPanel() {
