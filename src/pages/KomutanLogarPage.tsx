@@ -75,7 +75,7 @@ export default function KomutanLogarPage() {
     setError('');
     setBusy(true);
     try {
-      const terms = text.toLocaleLowerCase('tr-TR').split(/[^\\p{L}\\p{N}]+/u).filter((term) => term.length > 2);
+      const terms = text.toLocaleLowerCase('tr-TR').split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
       const score = (value: unknown) => {
         const haystack = String(value || '').toLocaleLowerCase('tr-TR');
         return terms.reduce((total, term) => total + (haystack.includes(term) ? 2 : 0), 0);
