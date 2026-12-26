@@ -42,6 +42,7 @@ const localLogos = new Set([
   'matematik-bilgi-yarismasi',
   'dijital-kutuphanem',
   'hayal-defteri',
+  'haftaizi',
   'karadeniz-asistani',
   'konu-kartlari',
   'kulliyat-gunlugum',
@@ -88,7 +89,7 @@ export function ApplicationLauncher() {
                   className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
                     <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
                     {localLogos.has(appId) && (
-                      <img alt="" src={`/app-logos/${appId}.${["tekamul-yolunda-v4", "autovision", "bizbize-riders"].includes(appId) ? "svg" : "png"}`} width={144} height={144} decoding="async"
+                      <img alt="" src={`/app-logos/${appId}.${["tekamul-yolunda-v4", "autovision", "bizbize-riders", "haftaizi"].includes(appId) ? "svg" : "png"}`} width={144} height={144} decoding="async"
                         className="absolute inset-0 size-full object-contain"
                         onError={({ currentTarget }) => { currentTarget.hidden = true; }} />
                     )}
