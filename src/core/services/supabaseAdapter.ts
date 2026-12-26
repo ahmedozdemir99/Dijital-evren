@@ -62,7 +62,7 @@ export async function writeBackup(bundle: ExportBundle, previousRevision: number
 export async function requestAssistant(body: object): Promise<Response> {
   const session = await supabase?.auth.getSession();
   const token = session?.data.session?.access_token;
-  if (!token) throw new Error('Komutan Logar'ı kullanmak için önce Ayarlar sayfasından Supabase oturumu açın.');
+  if (!token) throw new Error("Komutan Logar’ı kullanmak için önce Ayarlar sayfasından Supabase oturumu açın.");
   return fetch('/api/ai/assist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
