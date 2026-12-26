@@ -553,8 +553,8 @@ test('application links use the verified independent publications', async () => 
   assert.equal(independentApplicationHref('oyun-kulubu'), 'https://turnuva-satranc.vercel.app/');
   assert.equal(independentApplicationHref('yap-hamleni'), independentApplicationHref('oyun-kulubu'));
   assert.equal(independentApplicationHref('ogretmen-dosyasi'), 'https://ogretmen-dosya.vercel.app/');
-  assert.equal(independentSourceUrl('yazili-asistani'), 'https://yazili-asistan.pages.dev/');
-  assert.equal(independentApplicationHref('yazili-asistani'), 'https://yazili-asistan.pages.dev/');
+  assert.equal(independentSourceUrl('yazili-asistani'), 'https://yazili-asistan.vercel.app/');
+  assert.equal(independentApplicationHref('yazili-asistani'), 'https://yazili-asistan.vercel.app/');
   assert.equal(independentApplicationHref('carpim-adasi'), 'https://carpmtable.vercel.app/');
   assert.equal(independentApplicationHref('konu-kartlari'), 'https://konu-kartlari.pages.dev/');
   assert.equal(independentApplicationHref('hayal-defteri'), 'https://hayal-defteri.pages.dev/');
