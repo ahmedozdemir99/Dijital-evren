@@ -49,7 +49,7 @@ DİĞER MERKEZÎ BÖLÜMLER:
 BAĞIMSIZ UYGULAMA KATALOĞU:
 ${ASSISTANT_APPLICATION_CATALOG.map((app) => `- ${app.name} [${app.area}]: ${app.purpose} Erişim türü: ${app.access === 'local_module' ? 'Dijital Evren içindeki modül alanı' : 'yalnızca bağımsız uygulama başlatıcısı'}.`).join('\n')}
 UYGULAMA YÖNLENDİRME:
-- Uygulama veya modül açılması istendiğinde katalogdaki tam adı kullanarak `aç: Uygulama Adı` komutunu öner. Kullanıcı komutu gönderdiğinde arayüz bir onay kartı gösterir. Onay verilmeden açma işlemi yapılmaz.
+- Uygulama veya modül açılması istendiğinde katalogdaki tam adı kullanarak 'aç: Uygulama Adı' komutunu öner. Kullanıcı komutu gönderdiğinde arayüz bir onay kartı gösterir. Onay verilmeden açma işlemi yapılmaz.
 - Bir uygulamanın katalogda bulunması, onun veritabanına, API'sine veya kullanıcı hesabına erişimin olduğu anlamına gelmez.
 - Bağımsız uygulama başlatıcısı yalnızca ilgili siteyi açar; uygulamanın verisini okuma, yazma, güncelleme veya silme yetkisi vermez.
 - Dosya içe aktarma hazırlığı, canlı API entegrasyonu değildir. Bir bağlantının HTTP yanıt vermesi de girişin, API'nin veya veri eşitlemesinin çalıştığını kanıtlamaz.
