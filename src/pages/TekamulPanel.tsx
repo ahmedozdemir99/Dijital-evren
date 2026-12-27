@@ -46,27 +46,31 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
   return <div className="cm-stat">
     <div className="cm-line flex-wrap"><strong>Beş vakit farz namaz</strong><b>{completed}/5</b></div>
     <div className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{farzNames.map(prayer => <label key={prayer} className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-2 text-sm"><input type="checkbox" checked={!!ledger.days[day]?.[prayer]} disabled={!editable} onChange={() => toggle(prayer)} /><span className={ledger.days[day]?.[prayer] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>{prayer}</span></label>)}</div>
-    <section className="mt-3 rounded-xl border-2 border-rose-500/70 bg-rose-500/5 p-3">
-      <div className="flex items-center justify-between gap-2"><strong className="text-rose-700 dark:text-rose-300">Kaza Namazları</strong><b className="text-sm">{pending.length} bekleyen</b></div>
-      <p className="mt-1 text-xs text-[var(--muted)]">Her vakit için kaza borcun ayrı takip edilir. Kıldığın kazayı aynı vakitten düşür.</p>
-      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {farzNames.map(prayer => {
-          const prayerPending = pending.filter(item => item.prayer === prayer);
-          const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
-          return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-[var(--surface)] p-2">
-            <span className="text-sm font-semibold">{prayer}</span>
-            <div className="flex items-center gap-2">
-              <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
-              <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
-                className="rounded-lg border border-rose-500/50 px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
-                Kaza kıldım
-              </button>
-            </div>
-          </div>;
-        })}
+    <details className="mt-3 rounded-xl border-2 border-rose-500/70 bg-rose-500/5 p-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-rose-700 dark:text-rose-300">
+        <span>Kaza Namazları</span><span className="text-sm">{pending.length} bekleyen</span>
+      </summary>
+      <div className="mt-2">
+        <p className="text-xs text-[var(--muted)]">Her vakit için kaza borcun ayrı takip edilir. Kıldığın kazayı aynı vakitten düşür.</p>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {farzNames.map(prayer => {
+            const prayerPending = pending.filter(item => item.prayer === prayer);
+            const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+            return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-[var(--surface)] p-2">
+              <span className="text-sm font-semibold">{prayer}</span>
+              <div className="flex items-center gap-2">
+                <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
+                <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
+                  className="rounded-lg border border-rose-500/50 px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+                  Kaza kıldım
+                </button>
+              </div>
+            </div>;
+          })}
+        </div>
+        {pending.length === 0 && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Bekleyen kaza namazı yok.</p>}
       </div>
-      {pending.length === 0 && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Bekleyen kaza namazı yok.</p>}
-    </section>
+    </details>
     <details className="mt-3" open>
       <summary className="cursor-pointer font-medium">Nafileler · {nafileCompleted}/4</summary>
       <div className="mt-2 grid grid-cols-2 gap-2">{nafileNames.map(prayer => {
