@@ -18,7 +18,7 @@ test('Hazır görevler doğru uygulama bölümünü kullanır ve kapalı modül�
 test('Hazır görev seçicisi uygulamaya göre gerçekten farklı seçenekler gösterir', () => {
   const all = () => true;
   const tekamul = readyCommandTasks([poem], [], all, 'tekamul-yolunda-v4');
-  assert.deepEqual(tekamul.map(t => t.id), ['ready-hatim', 'ready-zikir', 'ready-prayer']);
+  assert.deepEqual(tekamul.map(t => t.id), ['ready-hatim', 'ready-zikir', 'ready-rabita', 'ready-murakabe', 'ready-prayer']);
   const siir = readyCommandTasks([poem], [], all, 'siir-deryasi');
   assert.deepEqual(siir.map(t => t.id), ['poem', 'ready-poetry-browse']);
   assert.equal(siir[0].url, poem.url);
@@ -60,4 +60,17 @@ test('Cuma günü Esmâ yerine 100 metinlik salavat havuzundan haftalık öneri 
   assert.ok(!sunday.some(t => t.id.startsWith('ready-salavat-')));
   const nextFriday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25');
   assert.equal(friday.find(t => t.id.startsWith('ready-salavat-'))?.title, nextFriday.find(t => t.id.startsWith('ready-salavat-'))?.title);
+});
+
+
+test('Komuta Merkezi Tekâmül görevlerinde cuma virdini salavatla değiştirir ve rabıta/murakabeyi korur', () => {
+  const enabled = () => true;
+  const friday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25');
+  assert.ok(friday.some(t => t.id.startsWith('ready-salavat-')));
+  assert.ok(!friday.some(t => t.id === 'ready-zikir'));
+  assert.ok(friday.some(t => t.id === 'ready-rabita'));
+  assert.ok(friday.some(t => t.id === 'ready-murakabe'));
+  const weekday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-27');
+  assert.ok(weekday.some(t => t.id === 'ready-zikir'));
+  assert.ok(!weekday.some(t => t.id.startsWith('ready-salavat-')));
 });
