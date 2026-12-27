@@ -316,7 +316,12 @@ export default function CommandPage() {
     };
   }, [today]);
   useEffect(() => {
-    if (initialized && day === today && !log[day]) save(defaults());
+    if (!initialized || day !== today) return;
+    const current = read()[day];
+    if (!current) { save(defaults()); return; }
+    const existing = new Set(current.items.map(task => task.id));
+    const routines = defaults().filter(task => ['vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
+    if (routines.length) save([...current.items, ...routines], current.note);
   }, [initialized, today, day]);
   const tek = useTek();
   const forDay = (date:string):{done:boolean}[] => [...(log[date]?.items || []), ...counted(tek[date])];
