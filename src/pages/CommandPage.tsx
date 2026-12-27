@@ -229,21 +229,32 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
 }
 
 function ManeviyatKartelalari() {
+  const [openCard, setOpenCard] = useState<string | null>(null);
   const cards = [
-    { title: 'Günlük Yaşam Programım', src: '/public/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
-    { title: 'İstiğfar ve Dualar', src: '/public/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
+    { id: 'program', title: 'Günlük Yaşam Programım', src: '/public/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
+    { id: 'dua', title: 'İstiğfar ve Dualar', src: '/public/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
   ];
   return (
     <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
       <h2><BookOpen /> Günlük Maneviyat</h2>
-      <p className="mt-2 text-sm">Programını ve dua kartelanı buradan görüntüleyebilirsin. Görsele dokunarak büyük boyutta aç.</p>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <p className="mt-2 text-sm">Kartelalar kapalı durur; görüntülemek için başlığına dokun.</p>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {cards.map(card => (
-          <a key={card.src} href={card.src} target="_blank" rel="noreferrer"
-            className="block overflow-hidden rounded-xl border border-[var(--line)] focus-visible:outline focus-visible:outline-2">
-            <img src={card.src} alt={card.alt} loading="lazy" className="block h-auto w-full" />
-            <span className="block p-3 text-center font-semibold">{card.title} · Tam boy aç</span>
-          </a>
+          <div key={card.id} className="overflow-hidden rounded-xl border border-[var(--line)]">
+            <button type="button" aria-expanded={openCard === card.id}
+              aria-controls={'maneviyat-card-' + card.id}
+              onClick={() => setOpenCard(current => current === card.id ? null : card.id)}
+              className="flex w-full items-center justify-between gap-3 p-3 text-left font-semibold">
+              <span>{card.title}</span>
+              <ChevronRight size={18} className={openCard === card.id ? 'rotate-90' : ''} />
+            </button>
+            {openCard === card.id && (
+              <div id={'maneviyat-card-' + card.id} className="border-t border-[var(--line)] p-2">
+                <img src={card.src} alt={card.alt} loading="lazy" decoding="async"
+                  className="mx-auto block h-auto w-full max-h-[70vh] rounded-lg object-contain" />
+              </div>
+            )}
+          </div>
         ))}
       </div>
     </section>
