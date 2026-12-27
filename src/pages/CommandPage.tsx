@@ -37,7 +37,6 @@ import { stats } from '../core/services/tally';
 import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySalawat } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
-import { KulliyatProgressPanel } from './KulliyatProgressPanel';
 import { useTek } from '../core/services/tekamulLink';
 import { counted } from '../core/services/tekamul';
 import './command.css';
@@ -266,6 +265,8 @@ export default function CommandPage() {
     const [title, url] = pick(talks), [game, gameRoute] = pick([...games]);
     const isFriday = date(day).getDay() === 5;
     const tasks = [
+      make('quran', 'Kur’an', 'Günlük 1 hizb oku', path('kuran-yolculugum')),
+      make('meal', 'Kur’an meali', 'Günlük meal oku', path('kuran-yolculugum')),
       make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('rabita', 'Günlük rabıta', 'Günlük rabıta çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('murakabe', 'Günlük murakabe', 'Günlük murakabe çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
@@ -320,7 +321,7 @@ export default function CommandPage() {
     const current = read()[day];
     if (!current) { save(defaults()); return; }
     const existing = new Set(current.items.map(task => task.id));
-    const routines = defaults().filter(task => ['vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
+    const routines = defaults().filter(task => ['quran', 'meal', 'vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
     if (routines.length) save([...current.items, ...routines], current.note);
   }, [initialized, today, day]);
   const tek = useTek();
@@ -575,7 +576,6 @@ export default function CommandPage() {
           </div>
         ))}
       </section>
-      <KulliyatProgressPanel today={today} />
       <TekamulPanel data={tek[day]} day={day} today={today}/>
       <fieldset className="cm-cols">
         <div>
