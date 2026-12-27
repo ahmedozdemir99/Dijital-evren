@@ -42,13 +42,13 @@ function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
       if (previous.lastSweep >= clockDay) return previous;
       const qaza = [...previous.qaza];
       const known = new Set(qaza.map(item => item.id));
-      for (let cursor = moveDay(previous.lastSweep, 1); cursor < clockDay; cursor = moveDay(cursor, 1)) {
+      for (let cursor = previous.lastSweep; cursor < clockDay; cursor = moveDay(cursor, 1)) {
         farzNames.forEach(prayer => {
           const id = cursor + '-' + prayer;
           if (!previous.days[cursor]?.[prayer] && !known.has(id)) qaza.push({ id, date: cursor, prayer, completed: false });
         });
       }
-      return { ...previous, qaza, lastSweep: moveDay(clockDay, -1) };
+      return { ...previous, qaza, lastSweep: clockDay };
     });
   }, [clockDay]);
   useEffect(() => { try { localStorage.setItem(PRAYER_LEDGER_KEY, JSON.stringify(ledger)); } catch { /* visible state remains available */ } }, [ledger]);
