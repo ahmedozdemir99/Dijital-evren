@@ -29,9 +29,9 @@ const localDayFromDate = (d: Date) => d.getFullYear() + '-' + String(d.getMonth(
 const PRAYER_LEDGER_KEY = 'evren.farz-qaza.v1';
 function readPrayerLedger(): PrayerLedger {
   try { const value = JSON.parse(localStorage.getItem(PRAYER_LEDGER_KEY) || 'null');
-    if (value && typeof value === 'object' && value.days && Array.isArray(value.qaza)) return { days: value.days, qaza: value.qaza, lastSweep: typeof value.lastSweep === 'string' ? value.lastSweep : localDay() };
+    if (value && typeof value === 'object' && value.days && Array.isArray(value.qaza)) return { days: { ...value.days, [localDay()]: value.days[localDay()] || {} }, qaza: value.qaza, lastSweep: typeof value.lastSweep === 'string' ? value.lastSweep : localDay() };
   } catch { /* start with an empty ledger */ }
-  return { days: {}, qaza: [], lastSweep: localDay() };
+  return { days: { [localDay()]: {} }, qaza: [], lastSweep: localDay() };
 }
 function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
   const [ledger, setLedger] = useState<PrayerLedger>(readPrayerLedger);
@@ -42,16 +42,18 @@ function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
       if (previous.lastSweep >= clockDay) return previous;
       const qaza = [...previous.qaza];
       const known = new Set(qaza.map(item => item.id));
+      const days = { ...previous.days };
       for (let cursor = previous.lastSweep; cursor < clockDay; cursor = moveDay(cursor, 1)) {
+        days[cursor] = days[cursor] || {};
         farzNames.forEach(prayer => {
           const id = cursor + '-' + prayer;
           if (!previous.days[cursor]?.[prayer] && !known.has(id)) qaza.push({ id, date: cursor, prayer, completed: false });
         });
       }
-      return { ...previous, qaza, lastSweep: clockDay };
+      return { ...previous, days, qaza, lastSweep: clockDay };
     });
   }, [clockDay]);
-  useEffect(() => { try { localStorage.setItem(PRAYER_LEDGER_KEY, JSON.stringify(ledger)); } catch { /* visible state remains available */ } }, [ledger]);
+  useEffect(() => { try { localStorage.setItem(PRAYER_LEDGER_KEY, JSON.stringify(ledger)); window.dispatchEvent(new Event('evren-prayer-ledger')); } catch { /* visible state remains available */ } }, [ledger]);
   useEffect(() => { const sync = (event: StorageEvent) => { if (event.key === PRAYER_LEDGER_KEY) setLedger(readPrayerLedger()); }; window.addEventListener('storage', sync); return () => window.removeEventListener('storage', sync); }, []);
   const toggle = (prayer: string) => setLedger(previous => ({ ...previous, days: { ...previous.days, [day]: { ...(previous.days[day] || {}), [prayer]: !previous.days[day]?.[prayer] } } }));
   const toggleQaza = (id: string) => setLedger(previous => ({ ...previous, qaza: previous.qaza.map(item => item.id === id ? { ...item, completed: !item.completed } : item) }));
