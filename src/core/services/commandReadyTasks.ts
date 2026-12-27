@@ -19,7 +19,8 @@ const templates = [
   ['ready-talk-browse', 'sohbet-arsivi', 'Sohbet', 'Arşivden bir sohbet seç ve izle', ''],
   ['ready-quote-review', 'alinti-defterim', 'Alıntı', 'Arşivindeki bir alıntıyı gözden geçir', ''],
   ['ready-hatim', 'tekamul-yolunda-v4', 'Hatim', 'Hatimden planladığın sayfaları oku', '#progress'],
-  ['ready-zikir', 'tekamul-yolunda-v4', 'Zikir', 'Günün Esmâ ve salavat hedefini tamamla', '#zikir'],
+  ['ready-zikir', 'tekamul-yolunda-v4', 'Esmâ', 'Günün Esmâ hedefini tamamla', '#zikir'],
+  ['ready-salavat', 'tekamul-yolunda-v4', 'Salavat', 'Cuma gününe özel salavat hedefini tamamla', '#zikir'],
   ['ready-prayer', 'tekamul-yolunda-v4', 'Namaz', 'Bugünkü namaz takibini güncelle', '#checklist'],
   ['ready-prayer-review', 'namaz-yolculugum', 'Ezber tekrarı', 'Yarım kalan ezberine veya sıradaki tekrarına dön', '#ezbere-devam'],
   ['ready-risale', 'kulliyat-gunlugum', 'Risale', 'Bugünün Risale veya Mektubat okumasını yap', ''],
@@ -45,7 +46,7 @@ export function hasReadyCommandApp(appId: string) {
 type ReadyTask = Task & { appId: string };
 
 export function readyCommandTasks(
-  daily: Task[], items: Task[], enabled: (appId: string) => boolean, appFilter = '',
+  daily: Task[], items: Task[], enabled: (appId: string) => boolean, appFilter = '', dateIso = new Date().toISOString().slice(0, 10),
 ): Task[] {
   const used = new Set(items.map(task => task.id));
   const gamesUsed = new Set(items.filter(task => task.url.startsWith(clubUrl + '?')).map(task => task.url));
@@ -59,6 +60,7 @@ export function readyCommandTasks(
   ];
   return choices.flatMap(({appId, ...task}) => {
     if (!enabled(appId) || (appFilter && appId !== appFilter) || used.has(task.id)) return [];
+    if (task.id === 'ready-salavat' && new Date(dateIso + 'T12:00:00').getDay() !== 5) return [];
     if (appId === 'oyun-kulubu' && gamesUsed.has(task.url)) return [];
     if (appId === 'oyun-kulubu') gamesUsed.add(task.url);
     used.add(task.id);
