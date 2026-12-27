@@ -55,6 +55,7 @@ export default function KomutanLogarPage() {
   const moduleRecords = useAppStore((state) => state.moduleRecords);
   const knowledgeNodes = useAppStore((state) => state.knowledgeNodes);
   const preferences = useAppStore((state) => state.preferences);
+  const externalApps = useAppStore((state) => state.externalApps);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -199,12 +200,22 @@ export default function KomutanLogarPage() {
       const integrationContext = wantsIntegrationAudit
         ? await checkIntegrationHealth(Object.keys(INDEPENDENT_APPLICATIONS))
         : [];
+      const applicationContext = externalApps.slice(0, 40).map((app) => ({
+        appId: app.appId,
+        method: app.method,
+        status: app.status,
+        disabled: Boolean(app.disabled),
+        lastSyncAt: app.lastSyncAt || null,
+        lastTestAt: app.lastTestAt || null,
+        lastTestMessage: app.lastTestMessage?.slice(0, 160) || null,
+      }));
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })),
         libraryContext,
         commandContext,
         integrationContext,
+        applicationContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
