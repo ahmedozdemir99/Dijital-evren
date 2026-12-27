@@ -156,6 +156,30 @@ export async function prepareExternalImport(app: Pick<ExternalAppConfig, 'appId'
       }
       break;
     case 'tekamul-yolunda':
+      if (root.protocol === 'dijital-evren.bridge') {
+        const envelope = validateBridgeEnvelope(parsed);
+        if (envelope.appId !== 'tekamul-yolunda') throw new Error('Bu aktarım paketi Tekâmül Yolunda kaynağına ait değil.');
+        const privacyMap = { general: 'genel', personal: 'kisisel', education: 'egitim', worship: 'ibadet' } as const;
+        for (const item of envelope.records) {
+          await addRecord(item.title, {
+            bridgeProtocol: envelope.protocol,
+            bridgeVersion: envelope.version,
+            sourceAppId: envelope.appId,
+            sourceRecordId: item.id,
+            sourceRecordType: item.type,
+            exportedAt: envelope.exportedAt,
+            data: item.data,
+          }, {
+            entityType: 'external_bridge_record',
+            category: 'Tekâmül Yolunda aktarımı',
+            privacyDomain: privacyMap[item.privacy],
+            sourceModule: 'tekamul-yolunda',
+            sourceEntityId: item.id,
+            sourceLabel: item.title,
+          }, [envelope.appId, item.id]);
+        }
+        break;
+      }
       for (const row of rows(root.journal)) {
         const title = text(row.title);
         const reflectionNote = text(row.content);
