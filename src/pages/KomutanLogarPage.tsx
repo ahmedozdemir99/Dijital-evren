@@ -69,7 +69,34 @@ function renderMathExpression(expression: string, keyPrefix: string): React.Reac
 }
 
 function renderLogarText(value: string): React.ReactNode[] {
-  const text = plainText(value).replace(/\\\$/g, '
+  // Normalize escaped math delimiters and duplicated LaTeX slashes from model output.
+  const text = plainText(value)
+    .replace(/\\\$/g, '$')
+    .replace(/\\\\(?=[a-zA-Z])/g, '\\');
+  const mathPattern = /\$([^$\n]+)\$/g;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  let index = 0;
+  while ((match = mathPattern.exec(text))) {
+    if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
+    const expression = match[1].trim();
+    const fraction = expression.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+    if (fraction && Number(fraction[2]) !== 0) {
+      nodes.push(
+        <span key={'math-' + index++} className="mx-0.5 inline-flex flex-col items-center align-middle text-[0.9em] leading-tight">
+          <span className="border-b border-current px-1">{fraction[1]}</span>
+          <span className="px-1">{fraction[2]}</span>
+        </span>
+      );
+    } else {
+      nodes.push(<span key={'math-' + index++} className="inline-flex items-center align-middle">{renderMathExpression(expression, 'm' + index)}</span>);
+    }
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
+}
 
 const spokenText = (text: string) => plainText(text)
   .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/[*_`#•|>]/g, '');
