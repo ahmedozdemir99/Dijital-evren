@@ -12,18 +12,29 @@ export const nafileNames = ['Evvabin', 'Teheccüd', 'Duha', 'Kuşluk'] as const;
 
 export const nextDay = (day: string) => new Date(Date.parse(day + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
 
-/** Every finished day since the last sweep, opened or not, sends its unmarked farz prayers to qaza. */
+/**
+ * Only dates strictly earlier than the current local date are complete.
+ * Today's prayers must never become qaza during the day, even if this
+ * function is called repeatedly by the 30-second clock refresh.
+ */
 export function sweepLedger(ledger: PrayerLedger, today: string): PrayerLedger {
-  if (ledger.lastSweep >= today) return ledger;
+  if (!isDay(today) || !isDay(ledger.lastSweep) || ledger.lastSweep >= today) return ledger;
   const days = { ...ledger.days };
   const qaza = [...ledger.qaza];
   const known = new Set(qaza.map(item => item.id));
-  for (let day = ledger.lastSweep; day < today; day = nextDay(day)) {
+  let day = ledger.lastSweep;
+  while (day < today) {
+    // Defensive boundary: never create debt for the currently active date.
+    if (day >= today) break;
     days[day] = days[day] || {};
     for (const prayer of farzNames) {
       const id = day + '-' + prayer;
-      if (!days[day][prayer] && !known.has(id)) qaza.push({ id, date: day, prayer, completed: false });
+      if (!days[day][prayer] && !known.has(id)) {
+        qaza.push({ id, date: day, prayer, completed: false });
+        known.add(id);
+      }
     }
+    day = nextDay(day);
   }
   days[today] = days[today] || {};
   return { days, qaza, lastSweep: today };
