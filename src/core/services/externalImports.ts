@@ -3,6 +3,7 @@ import { ACADEMY_BACKUP_TYPE, readAcademyBackup } from '../../integrations/mihra
 import { getModuleById } from '../registry/modules';
 import type { Book, BookStatus, ExternalAppConfig, ModuleRecord, Quote } from '../types/entities';
 import { isSafeHttpUrl, parseCsvBooks, searchText } from './integrationService';
+import { validateBridgeEnvelope } from './bridgeProtocol';
 
 type Row = Record<string, unknown>;
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -182,8 +183,32 @@ export async function prepareExternalImport(app: Pick<ExternalAppConfig, 'appId'
       }
       break;
     case 'automusicpro': {
-      const data = object(root.data);
-      if (root.app === 'AutoMusic Pro 4' && data) await addRecord('AutoMusic Pro 4 arşivi', data);
+      if (root.protocol === 'dijital-evren.bridge') {
+        const envelope = validateBridgeEnvelope(parsed);
+        if (envelope.appId !== 'automusicpro') throw new Error('Bu aktarım paketi AutoMusic Pro kaynağına ait değil.');
+        const privacyMap = { general: 'genel', personal: 'kisisel', education: 'egitim', worship: 'ibadet' } as const;
+        for (const item of envelope.records) {
+          await addRecord(item.title, {
+            bridgeProtocol: envelope.protocol,
+            bridgeVersion: envelope.version,
+            sourceAppId: envelope.appId,
+            sourceRecordId: item.id,
+            sourceRecordType: item.type,
+            exportedAt: envelope.exportedAt,
+            data: item.data,
+          }, {
+            entityType: 'external_bridge_record',
+            category: 'AutoMusic Pro aktarımı',
+            privacyDomain: privacyMap[item.privacy],
+            sourceModule: 'automusicpro',
+            sourceEntityId: item.id,
+            sourceLabel: item.title,
+          }, [envelope.appId, item.id]);
+        }
+      } else {
+        const data = object(root.data);
+        if (root.app === 'AutoMusic Pro 4' && data) await addRecord('AutoMusic Pro 4 arşivi', data);
+      }
       break;
     }
     case 'mihrap-ve-minber':
