@@ -12,6 +12,16 @@ test('Açılmayan günlerin farzları da kazaya yazılır ve ikinci kez eklenmez
   assert.equal(sweepLedger({ ...swept, lastSweep: '2026-12-24' }, '2026-12-27').qaza.length, 14);
 });
 
+test('Bugünün farzları gün bitmeden kazaya eklenmez', () => {
+  const today = { days: { '2026-12-28': {} }, qaza: [], lastSweep: '2026-12-28' };
+  const swept = sweepLedger(today, '2026-12-28');
+  assert.equal(swept.qaza.length, 0);
+  assert.deepEqual(swept.days['2026-12-28'], {});
+  const nextDaySweep = sweepLedger(today, '2026-12-29');
+  assert.equal(nextDaySweep.qaza.length, 5);
+  assert.ok(nextDaySweep.qaza.every(item => item.date === '2026-12-28'));
+});
+
 test('Dünün işareti kaza listesini günceller', () => {
   const swept = sweepLedger(start, '2026-12-25');
   const marked = markPrayer(swept, '2026-12-24', 'Yatsı', true, '2026-12-25');
