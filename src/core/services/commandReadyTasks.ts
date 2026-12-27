@@ -26,7 +26,6 @@ const templates = [
   ['ready-mihrap-lesson', 'mihrap-ve-minber', 'Ders', 'Akademideki ders ilerlemeni gözden geçir', ''],
   ['ready-music', 'automusicpro', 'Müzik', 'Bugünün dinleme önerisini aç', '#bugunun-dinlemesi'],
   ['ready-recipe', 'bugun-ne-yesem', 'Tarif', 'Günün tarifini aç ve incele', '#gunun-tarifi-ac'],
-  ['ready-coast', 'karadeniz-asistani', 'Hava durumu', 'Güzergâhının veya kıyının hava durumuna bak', ''],
   ['ready-bilge', 'bilge-akademi', 'Alıştırma', 'Günlük alıştırmayı çöz', '#gunluk-alistirma'],
   ['ready-zeka', 'zeka-pro-ligi', 'Matematik', 'Günün sorusunu çöz', '#gunun-sorusu'],
   ['ready-analysis', 'deneme-analiz', 'Deneme analizi', 'Son denemenin kazanım sonuçlarını incele', ''],

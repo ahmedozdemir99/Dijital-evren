@@ -22,7 +22,6 @@ export const SOURCE_IMPORTS: Record<string, { hint: string; live?: string; file?
   'mihrap-ve-minber': { hint: 'Akademi Yedek ekranındaki JSON dosyası. Ders ilerlemesi ve notlar Dijital Evrenim’deki Akademi kayıtlarına aktarılır.', live: 'https://mihrap-ve-minber-akademisi.toughtamarind.chatgpt.site', file: true },
   'namaz-yolculugum': { hint: 'Kaynak tarayıcıdaki namaz-yolculugum:ezber verisi JSON olarak ezber çizelgesine alınabilir.', live: 'https://namaz-yolculugum.toughtamarind.chatgpt.site', file: true },
   'bugun-ne-yesem': { hint: 'Malzemeler, favori tarif kimlikleri ve alışveriş listesi içeren mutfak JSON yedeği.', live: 'https://bugun-ne-yesem-mutfak.toughtamarind.chatgpt.site', file: true },
-  'karadeniz-asistani': { hint: 'Canlı rota, hava ve deniz tahmini. Kaynak uygulama rota verisini oturum sonunda saklamıyor.' },
 };
 
 const object = (value: unknown): Row | undefined => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Row : undefined;

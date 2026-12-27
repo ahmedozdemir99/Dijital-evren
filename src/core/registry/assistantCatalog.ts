@@ -20,7 +20,7 @@ export const ASSISTANT_APPLICATION_CATALOG: AssistantApplicationEntry[] = [
   { appId: 'mihrap-ve-minber', name: 'Mihrap ve Minber', area: 'Dinî kaynaklar', purpose: 'Kaynakçalı dinî içerik, ayet-hadis kaynakları, hutbe ve sohbet metinleri.', access: 'external_launcher' },
   { appId: 'namaz-yolculugum', name: 'Namaz Yolculuğum', area: 'Maneviyat', purpose: 'Kişisel ibadet takibi ve ilerleme özeti.', access: 'external_launcher' },
   { appId: 'bugun-ne-yesem', name: 'Bugün Ne Yesem', area: 'Günlük yaşam', purpose: 'Tarifler, haftalık menü ve alışveriş listesi.', access: 'external_launcher' },
-  { appId: 'haftaizi', name: 'Haftaİzi', area: 'Planlama', purpose: 'Aile için hafta sonu gezi rotaları, bütçe, hava durumu ve çevrimdışı harita.', access: 'external_launcher' },
+  { appId: 'haftaizi', name: 'Haftaİzi', area: 'Planlama', purpose: 'Aile için hafta sonu gezi rotaları, bütçe, hava durumu ve çevrimdışı harita; Trabzon kıyısı balık avı tahmini.', access: 'external_launcher' },
   { appId: 'bilge-akademi', name: 'Bilge Akademi', area: 'Eğitim', purpose: 'Öğrenci ve öğretmen odaklı eğitim, çalışma ve öğrenme araçları.', access: 'external_launcher' },
   { appId: 'zeka-pro-ligi', name: 'Zekâ Pro Ligim', area: 'Eğitim ve oyun', purpose: 'Zekâ oyunları ve lig çalışmaları.', access: 'external_launcher' },
   { appId: 'deneme-analiz', name: 'LGS Deneme Analiz', area: 'Eğitim', purpose: 'Deneme sınavı sonuçları ve öğrenci gelişim analizi.', access: 'external_launcher' },
