@@ -170,7 +170,7 @@ export function readyCommandTasks(
   const choices: ReadyTask[] = [
     ...daily.flatMap(task => Object.hasOwn(dailyApps, task.id) ? [{ ...task, appId: dailyApps[task.id] }] : []),
     ...templates.filter(([id]) => id !== 'ready-salavat' && !(id === 'ready-zikir' && new Date(dateIso + 'T12:00:00').getDay() === 5)).map(([id, appId, label, title, suffix]) => ({ id, appId, label, title, url: path(appId) + suffix, done: false })),
-    ...(new Date(dateIso + 'T12:00:00').getDay() === 5 ? [{ id: 'ready-salavat-' + fridaySalawatForDate(dateIso), appId: 'tekamul-yolunda-v4', label: 'Cuma salavatı', title: fridaySalawat[fridaySalawatIndex(dateIso)], url: path('tekamul-yolunda-v4') + '#zikir', done: false }] : []),
+    ...(new Date(dateIso + 'T12:00:00').getDay() === 5 ? [{ id: 'ready-salavat-' + fridaySalawatForDate(dateIso), appId: 'tekamul-yolunda-v4', label: 'Cuma salavatı', title: fridaySalawat[fridaySalawatForDate(dateIso)], url: path('tekamul-yolunda-v4') + '#zikir', done: false }] : []),
     ...commandGames.map(([name, suffix]) => ({
       id: 'ready-club-' + suffix.split('=')[1].replace(/^oyna$/, 'chess'),
       appId: 'oyun-kulubu', label: 'Oyun', title: name + ' oyna', url: clubUrl + suffix, done: false,
@@ -178,7 +178,6 @@ export function readyCommandTasks(
   ];
   return choices.flatMap(({appId, ...task}) => {
     if (!enabled(appId) || (appFilter && appId !== appFilter) || used.has(task.id)) return [];
-    if (task.id === 'ready-salavat' && new Date(dateIso + 'T12:00:00').getDay() !== 5) return [];
     if (appId === 'oyun-kulubu' && gamesUsed.has(task.url)) return [];
     if (appId === 'oyun-kulubu') gamesUsed.add(task.url);
     used.add(task.id);
