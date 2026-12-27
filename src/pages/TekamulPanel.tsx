@@ -78,27 +78,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
       })}</div>
     </details>
     {day !== today && <p className="mt-1 text-xs">{editable ? 'Dünün işaretlerini düzeltebilirsin; kaza listesi buna göre güncellenir.' : 'Geçmiş gün kayıtları burada görüntülenir; düzenleme bugün ve dün için açıktır.'}</p>}
-    <section className="mt-3 rounded-xl border-2 border-rose-500/70 bg-rose-500/5 p-3">
-      <div className="flex items-center justify-between gap-2"><strong className="text-rose-700 dark:text-rose-300">Kaza Namazları</strong><b className="text-sm">{pending.length} bekleyen</b></div>
-      <p className="mt-1 text-xs text-[var(--muted)]">Her vakit için kaza borcun ayrı takip edilir. Kıldığın kazayı aynı vakitten düşür.</p>
-      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {farzNames.map(prayer => {
-          const prayerPending = pending.filter(item => item.prayer === prayer);
-          const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
-          return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-[var(--surface)] p-2">
-            <span className="text-sm font-semibold">{prayer}</span>
-            <div className="flex items-center gap-2">
-              <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
-              <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
-                className="rounded-lg border border-rose-500/50 px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
-                Kaza kıldım
-              </button>
-            </div>
-          </div>;
-        })}
-      </div>
-      {pending.length === 0 && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Bekleyen kaza namazı yok.</p>}
-    </section>
+
     {ledger.qaza.some(item => item.completed) && <details className="mt-2 text-sm"><summary>Tamamlanan kazalar ({ledger.qaza.filter(item => item.completed).length})</summary><div className="mt-2 grid gap-1">{ledger.qaza.filter(item => item.completed).map(item => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => toggleQaza(item.id)} /><span className="line-through">{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></details>}
   </div>;
 }
