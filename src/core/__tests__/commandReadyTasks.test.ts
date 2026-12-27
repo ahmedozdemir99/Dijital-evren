@@ -40,7 +40,7 @@ test('Salavat görevi yalnızca cuma günü önerilir; Esmâ görevi her gün ka
   const enabled = () => true;
   const friday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25').map(t => t.id);
   const sunday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-27').map(t => t.id);
-  assert.ok(friday.includes('ready-salavat'));
+  assert.ok(friday.some(id => id.startsWith('ready-salavat-')));
   assert.ok(!sunday.includes('ready-salavat'));
   assert.ok(friday.includes('ready-zikir'));
   assert.ok(sunday.includes('ready-zikir'));
