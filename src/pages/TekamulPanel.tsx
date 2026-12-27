@@ -141,7 +141,7 @@ export function TekamulPanel({
                 : undefined;
           return actual || { name, count: null, goal: 0 };
         })
-      : s?.targets || [];
+      : friday ? s?.targets || [] : (s?.targets || []).slice(0, 2);
   const focusTargets: FocusTarget[] = [
     ...(items.length === 3 ? items.map((entry, slot) => ({
       slot, name: entry.name, count: entry.count, goal: entry.goal,
