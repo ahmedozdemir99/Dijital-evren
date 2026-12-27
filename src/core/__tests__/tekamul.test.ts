@@ -44,22 +44,27 @@ test('Farklı gün, negatif ve bozuk veri kabul edilmez', () => {
   assert.equal(parseSummary({ ...input, targets: [{}] }, day), null);
 });
 import { suggestions } from '../services/tekamul.ts';
-test('Her gün iki ayrı Esmâ ve bir salavat gösterilir', () => {
-  for (const d of [day, '2026-12-11']) {
-    const names = suggestions(d);
-    assert.equal(new Set(names).size, 3);
-    const targets = names.map((name, i) => ({
-      name,
-      count: [100, 155, 80][i],
-      goal: 500,
-    }));
-    const s = parseSummary({ ...input, day: d, targets }, d)!;
-    assert.equal(dailyCounts(s).esma, 255);
-    assert.equal(dailyCounts(s).salavat, 80);
-    assert.equal(counted({ ...s, include: true }).length, 8);
-    assert.equal(
-      parseSummary({ ...s, targets: [...targets, targets[0]] }, d),
-      null,
-    );
-  }
+test('Günlük iki Esmâ, cuma günü ek olarak salavat gösterilir', () => {
+  const ordinaryNames = suggestions(day);
+  assert.equal(ordinaryNames.length, 2);
+  assert.equal(new Set(ordinaryNames).size, 2);
+  const ordinaryTargets = ordinaryNames.map((name, i) => ({
+    name, count: [100, 155][i], goal: 500,
+  }));
+  const ordinary = parseSummary({ ...input, day, targets: ordinaryTargets }, day)!;
+  assert.equal(dailyCounts(ordinary).esma, 255);
+  assert.equal(dailyCounts(ordinary).salavat, 15);
+
+  const friday = '2026-12-11';
+  const fridayNames = suggestions(friday);
+  assert.equal(fridayNames.length, 3);
+  assert.equal(new Set(fridayNames).size, 3);
+  const fridayTargets = fridayNames.map((name, i) => ({
+    name, count: [100, 155, 80][i], goal: 500,
+  }));
+  const fridaySummary = parseSummary({ ...input, day: friday, targets: fridayTargets }, friday)!;
+  assert.equal(dailyCounts(fridaySummary).esma, 255);
+  assert.equal(dailyCounts(fridaySummary).salavat, 80);
+  assert.equal(counted({ ...fridaySummary, include: true }).length, 8);
+  assert.equal(parseSummary({ ...fridaySummary, targets: [...fridayTargets, fridayTargets[0]] }, friday), null);
 });
