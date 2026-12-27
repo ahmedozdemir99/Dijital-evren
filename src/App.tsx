@@ -60,7 +60,7 @@ const PrayerJourneyModule = lazy(() =>
   import('./modules/tekamul/PrayerJourneyModule').then((m) => ({ default: m.PrayerJourneyModule }))
 );
 
-// Hayat (2 Modules)
+// Hayat (1 Module)
 const KaradenizAssistantModule = lazy(() =>
   import('./modules/hayat/KaradenizAssistantModule').then((m) => ({
     default: m.KaradenizAssistantModule,
