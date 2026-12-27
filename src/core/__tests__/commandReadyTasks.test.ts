@@ -34,3 +34,14 @@ test('Oyun Kulübü aynı oyun adresini günün oyunundan ayrı ikinci bir göre
   assert.ok(!remaining.some(t => t.url === game.url));
   assert.ok(remaining.some(t => t.url === 'https://turnuva-satranc.vercel.app/?oyun=sudoku'));
 });
+
+
+test('Salavat görevi yalnızca cuma günü önerilir; Esmâ görevi her gün kalır', () => {
+  const enabled = () => true;
+  const friday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25').map(t => t.id);
+  const sunday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-27').map(t => t.id);
+  assert.ok(friday.includes('ready-salavat'));
+  assert.ok(!sunday.includes('ready-salavat'));
+  assert.ok(friday.includes('ready-zikir'));
+  assert.ok(sunday.includes('ready-zikir'));
+});
