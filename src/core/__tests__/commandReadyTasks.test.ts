@@ -36,13 +36,13 @@ test('Oyun Kulübü aynı oyun adresini günün oyunundan ayrı ikinci bir göre
 });
 
 
-test('Salavat görevi yalnızca cuma günü önerilir; Esmâ görevi her gün kalır', () => {
+test('Cuma salavatı Esmâ görevinin yerini alır', () => {
   const enabled = () => true;
   const friday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25').map(t => t.id);
   const sunday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-27').map(t => t.id);
   assert.ok(friday.some(id => id.startsWith('ready-salavat-')));
-  assert.ok(!sunday.includes('ready-salavat'));
-  assert.ok(friday.includes('ready-zikir'));
+  assert.ok(!sunday.some(id => id.startsWith('ready-salavat-')));
+  assert.ok(!friday.includes('ready-zikir'));
   assert.ok(sunday.includes('ready-zikir'));
 });
 
