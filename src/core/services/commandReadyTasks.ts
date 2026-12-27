@@ -147,7 +147,7 @@ export const fridaySalawat = [
   "Allahümme salli alâ abdike ve habîbike Muhammed adede mâ zekerehü'z-zâkirûn.",
   "Allahümme salli alâ abdike ve habîbike Muhammed fi'l-evvelîne ve'l-âhirîn."
 ] as const;
-function fridaySalawatIndex(dateIso: string) {
+export function fridaySalawatForDate(dateIso: string) {
   const d = new Date(dateIso + 'T12:00:00');
   const monday = new Date(d);
   monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -170,7 +170,7 @@ export function readyCommandTasks(
   const choices: ReadyTask[] = [
     ...daily.flatMap(task => Object.hasOwn(dailyApps, task.id) ? [{ ...task, appId: dailyApps[task.id] }] : []),
     ...templates.filter(([id]) => id !== 'ready-salavat' && !(id === 'ready-zikir' && new Date(dateIso + 'T12:00:00').getDay() === 5)).map(([id, appId, label, title, suffix]) => ({ id, appId, label, title, url: path(appId) + suffix, done: false })),
-    ...(new Date(dateIso + 'T12:00:00').getDay() === 5 ? [{ id: 'ready-salavat-' + fridaySalawatIndex(dateIso), appId: 'tekamul-yolunda-v4', label: 'Cuma salavatı', title: fridaySalawat[fridaySalawatIndex(dateIso)], url: path('tekamul-yolunda-v4') + '#zikir', done: false }] : []),
+    ...(new Date(dateIso + 'T12:00:00').getDay() === 5 ? [{ id: 'ready-salavat-' + fridaySalawatForDate(dateIso), appId: 'tekamul-yolunda-v4', label: 'Cuma salavatı', title: fridaySalawat[fridaySalawatIndex(dateIso)], url: path('tekamul-yolunda-v4') + '#zikir', done: false }] : []),
     ...commandGames.map(([name, suffix]) => ({
       id: 'ready-club-' + suffix.split('=')[1].replace(/^oyna$/, 'chess'),
       appId: 'oyun-kulubu', label: 'Oyun', title: name + ' oyna', url: clubUrl + suffix, done: false,
