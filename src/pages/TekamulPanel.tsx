@@ -46,6 +46,27 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
   return <div className="cm-stat">
     <div className="cm-line flex-wrap"><strong>Beş vakit farz namaz</strong><b>{completed}/5</b></div>
     <div className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{farzNames.map(prayer => <label key={prayer} className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-sm font-semibold transition-colors ${ledger.days[day]?.[prayer] ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-200'}`}><input type="checkbox" className="h-4 w-4 shrink-0 accent-amber-600" checked={!!ledger.days[day]?.[prayer]} disabled={!editable} onChange={() => toggle(prayer)} /><span>{prayer}</span></label>)}</div>
+    <section className="mt-3 rounded-xl border-2 border-rose-500/70 bg-rose-500/5 p-3">
+      <div className="flex items-center justify-between gap-2"><strong className="text-rose-700 dark:text-rose-300">Kaza Namazları</strong><b className="text-sm">{pending.length} bekleyen</b></div>
+      <p className="mt-1 text-xs text-[var(--muted)]">Her vakit için kaza borcun ayrı takip edilir. Kıldığın kazayı aynı vakitten düşür.</p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {farzNames.map(prayer => {
+          const prayerPending = pending.filter(item => item.prayer === prayer);
+          const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+          return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-[var(--surface)] p-2">
+            <span className="text-sm font-semibold">{prayer}</span>
+            <div className="flex items-center gap-2">
+              <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
+              <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
+                className="rounded-lg border border-rose-500/50 px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+                Kaza kıldım
+              </button>
+            </div>
+          </div>;
+        })}
+      </div>
+      {pending.length === 0 && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Bekleyen kaza namazı yok.</p>}
+    </section>
     <details className="mt-3" open>
       <summary className="cursor-pointer font-medium">Nafileler · {nafileCompleted}/4</summary>
       <div className="mt-2 grid grid-cols-2 gap-2">{nafileNames.map(prayer => {
@@ -57,7 +78,27 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
       })}</div>
     </details>
     {day !== today && <p className="mt-1 text-xs">{editable ? 'Dünün işaretlerini düzeltebilirsin; kaza listesi buna göre güncellenir.' : 'Geçmiş gün kayıtları burada görüntülenir; düzenleme bugün ve dün için açıktır.'}</p>}
-    {pending.length > 0 && <div role="alert" className="mt-3 rounded-xl border-2 border-red-500 bg-red-50 p-3 text-red-800 dark:bg-red-950/30 dark:text-red-200"><strong>⚠ Kaza namazları · {pending.length} eksik</strong><p className="mt-1 text-xs">Gün sonunda işaretlenmeyen farz namazlar otomatik olarak buraya eklenir.</p><div className="mt-2 grid gap-2">{pending.map(item => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={item.completed} onChange={() => toggleQaza(item.id)} className="accent-red-600" /><span>{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></div>}
+    <section className="mt-3 rounded-xl border-2 border-rose-500/70 bg-rose-500/5 p-3">
+      <div className="flex items-center justify-between gap-2"><strong className="text-rose-700 dark:text-rose-300">Kaza Namazları</strong><b className="text-sm">{pending.length} bekleyen</b></div>
+      <p className="mt-1 text-xs text-[var(--muted)]">Her vakit için kaza borcun ayrı takip edilir. Kıldığın kazayı aynı vakitten düşür.</p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {farzNames.map(prayer => {
+          const prayerPending = pending.filter(item => item.prayer === prayer);
+          const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+          return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-[var(--surface)] p-2">
+            <span className="text-sm font-semibold">{prayer}</span>
+            <div className="flex items-center gap-2">
+              <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
+              <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
+                className="rounded-lg border border-rose-500/50 px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+                Kaza kıldım
+              </button>
+            </div>
+          </div>;
+        })}
+      </div>
+      {pending.length === 0 && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Bekleyen kaza namazı yok.</p>}
+    </section>
     {ledger.qaza.some(item => item.completed) && <details className="mt-2 text-sm"><summary>Tamamlanan kazalar ({ledger.qaza.filter(item => item.completed).length})</summary><div className="mt-2 grid gap-1">{ledger.qaza.filter(item => item.completed).map(item => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => toggleQaza(item.id)} /><span className="line-through">{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></details>}
   </div>;
 }
