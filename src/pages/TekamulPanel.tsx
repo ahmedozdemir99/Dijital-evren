@@ -289,18 +289,6 @@ export function TekamulPanel({
             <ArrowUpRight size={14} />
           </button>
           <PrayerLedgerPanel day={day} today={today} onCountChange={setFarzCount} />
-          <details>
-            <summary>
-              Nafileler ·{' '}
-              {s ? s.amounts.slice(5, 9).filter(Boolean).length + '/4' : '—'}
-            </summary>
-            <p>
-              {prayers
-                .slice(5)
-                .map((p, i) => (s?.amounts[i + 5] ? '✓ ' : '○ ') + p)
-                .join(' · ')}
-            </p>
-          </details>
         </div>
       </div>
       <div className="tek-tiles">
