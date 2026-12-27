@@ -24,7 +24,7 @@ test('bridge envelope rejects duplicate IDs and malformed metadata', () => {
 });
 test('bridge envelope rejects credential-like fields recursively', () => {
   const payload = valid();
-  payload.records[0].data.profile = { apiKey: 'do-not-transfer' };
+  (payload.records[0].data as Record<string, unknown>).profile = { apiKey: 'do-not-transfer' };
   assert.throws(() => validateBridgeEnvelope(payload), /gizli anahtar/);
 });
 test('bridge envelope rejects invalid privacy labels and empty record sets', () => {
