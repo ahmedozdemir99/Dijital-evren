@@ -7,6 +7,8 @@ import { MODULES } from '../core/registry/modules';
 import { applications } from './IntegrationsPage';
 import { useAppStore } from '../store/useAppStore';
 import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
+import { readRoutines } from '../core/services/commandRoutines';
+import { ASSISTANT_APPLICATION_CATALOG } from '../core/registry/assistantCatalog';
 import { generateId, localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
@@ -153,18 +155,39 @@ export default function KomutanLogarPage() {
         ? (() => {
             const log = readCommandLog();
             const today = localDateIso();
-            return Array.from({ length: 7 }, (_, index) => {
+            const prayerLedger = (() => {
+              try { return JSON.parse(localStorage.getItem('evren.farz-qaza.v1') || '{"days":{},"qaza":[]}') as {
+                days?: Record<string, Record<string, boolean>>;
+                qaza?: Array<{ date: string; prayer: string; completed: boolean }>;
+              }; } catch { return { days: {}, qaza: [] }; }
+            })();
+            const routines = readRoutines();
+            return Array.from({ length: 31 }, (_, index) => {
               const dayDate = new Date(today + 'T12:00:00');
               dayDate.setDate(dayDate.getDate() - index);
               const day = localDateIso(dayDate);
               const row = log[day];
-              return row ? {
-                day,
-                items: row.items.map(({ title, label, done }) => ({ title, label, done })),
-              } : null;
-            }).filter((day): day is NonNullable<typeof day> => day !== null);
+              const tasks = (row?.items || []).map(({ title, label, done }) => ({ title, label, done }));
+              const prayerNames = ['Sabah', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'];
+              const prayerChecks = prayerLedger.days?.[day];
+              if (prayerChecks) prayerNames.forEach(prayer => tasks.push({
+                title: prayer + ' namazı', label: 'Farz namaz', done: !!prayerChecks[prayer],
+              }));
+              const dueRoutines = routines.filter(routine => routine.days.includes((new Date(day + 'T12:00:00').getDay() + 6) % 7));
+              dueRoutines.forEach(routine => {
+                const existing = tasks.some(task => task.title === routine.title);
+                if (!existing) tasks.push({ title: routine.title, label: 'Tekrarlayan görev', done: !!row?.items.some(task => task.id === routine.id && task.done) });
+              });
+              if (index === 0 && prayerLedger.qaza?.length) prayerLedger.qaza.filter(item => !item.completed).forEach(item => {
+                tasks.push({ title: item.prayer + ' kaza namazı (' + item.date + ')', label: 'Bekleyen kaza', done: false });
+              });
+              return tasks.length ? { day, items: tasks } : null;
+            }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
           })()
         : [];
+      const assistantDirectory = ASSISTANT_APPLICATION_CATALOG.map(({ appId, name, area, purpose, access }) => ({
+        appId, name, area, purpose, access,
+      }));
       const wantsIntegrationAudit = /(?:uygulama(?:ları)?|bağlantı|sistem).*(?:kontrol|denetle|durum|çalışıyor)/i.test(text);
       const integrationContext = wantsIntegrationAudit
         ? await checkIntegrationHealth(Object.keys(INDEPENDENT_APPLICATIONS))
@@ -174,6 +197,7 @@ export default function KomutanLogarPage() {
         history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })),
         libraryContext,
         commandContext,
+        assistantDirectory,
         integrationContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
