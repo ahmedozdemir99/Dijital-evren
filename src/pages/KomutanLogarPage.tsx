@@ -8,7 +8,6 @@ import { applications } from './IntegrationsPage';
 import { useAppStore } from '../store/useAppStore';
 import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
 import { readRoutines } from '../core/services/commandRoutines';
-import { ASSISTANT_APPLICATION_CATALOG } from '../core/registry/assistantCatalog';
 import { generateId, localDateIso } from '../core/services/integrationService';
 
 type Message = { role: 'user' | 'model'; text: string };
@@ -185,9 +184,6 @@ export default function KomutanLogarPage() {
             }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
           })()
         : [];
-      const assistantDirectory = ASSISTANT_APPLICATION_CATALOG.map(({ appId, name, area, purpose, access }) => ({
-        appId, name, area, purpose, access,
-      }));
       const wantsIntegrationAudit = /(?:uygulama(?:ları)?|bağlantı|sistem).*(?:kontrol|denetle|durum|çalışıyor)/i.test(text);
       const integrationContext = wantsIntegrationAudit
         ? await checkIntegrationHealth(Object.keys(INDEPENDENT_APPLICATIONS))
@@ -197,7 +193,6 @@ export default function KomutanLogarPage() {
         history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })),
         libraryContext,
         commandContext,
-        assistantDirectory,
         integrationContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
