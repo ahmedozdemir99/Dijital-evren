@@ -45,7 +45,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
   const pending = ledger.qaza.filter(item => !item.completed);
   return <div className="cm-stat">
     <div className="cm-line flex-wrap"><strong>Beş vakit farz namaz</strong><b>{completed}/5</b></div>
-    <div className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{farzNames.map(prayer => <label key={prayer} className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-2 text-sm"><input type="checkbox" checked={!!ledger.days[day]?.[prayer]} disabled={!editable} onChange={() => toggle(prayer)} />{prayer}</label>)}</div>
+    <div className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{farzNames.map(prayer => <label key={prayer} className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-sm font-semibold transition-colors ${ledger.days[day]?.[prayer] ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-200'}`}><input type="checkbox" className="h-4 w-4 shrink-0 accent-amber-600" checked={!!ledger.days[day]?.[prayer]} disabled={!editable} onChange={() => toggle(prayer)} /><span>{prayer}</span></label>)}</div>
     <details className="mt-3" open>
       <summary className="cursor-pointer font-medium">Nafileler · {nafileCompleted}/4</summary>
       <div className="mt-2 grid grid-cols-2 gap-2">{nafileNames.map(prayer => {
