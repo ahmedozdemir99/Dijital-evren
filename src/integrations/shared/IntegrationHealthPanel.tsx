@@ -64,7 +64,7 @@ export function IntegrationHealthPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="integration-health-title" className="text-lg font-semibold">Uygulama bağlantı denetimi</h2>
-          <p className="mt-1 text-sm opacity-75">Kayıtlı uygulama adreslerine yalnızca HEAD isteği gönderilir. Oturum, denetim endpointinde doğrulanır; harici uygulamalara kullanıcı verisi gönderilmez.</p>
+          <p className="mt-1 text-sm opacity-75">Kayıtlı uygulama adreslerine yalnızca HEAD isteği gönderilir. Oturum, denetim endpointinde doğrulanır; harici uygulamalara kullanıcı verisi gönderilmez. Bu bir adres erişim testidir, uygulama içi API testi değildir.</p>
         </div>
         <button type="button" className={button} disabled={busy} onClick={() => void check(uniqueApplications.map((app) => app.appId))}>
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} aria-hidden="true" />
@@ -87,14 +87,18 @@ export function IntegrationHealthPanel() {
                 </p>
                 {result && <p className="text-xs opacity-60">{result.message}</p>}
               </div>
-              <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${!result ? 'bg-black/5 dark:bg-white/10' : result.reachable ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
-                {!result ? 'Bekliyor' : result.reachable ? 'Erişilebilir' : 'Hata'}
-              </span>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${!result ? 'bg-black/5 dark:bg-white/10' : result.reachable ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
+                  {!result ? 'Bekliyor' : result.reachable ? 'HTTP yanıtı var' : 'Yanıt yok'}
+                </span>
+                <button type="button" className="min-h-8 rounded-md px-2 text-xs font-semibold underline underline-offset-2 disabled:opacity-50"
+                  disabled={busy} onClick={() => void check([app.appId])}>Tekrar denetle</button>
+              </div>
             </li>
           );
         })}
       </ul>
-      <p className="text-xs opacity-65">Bu test yalnızca web adresinin yanıt verdiğini ölçer; uygulama içi giriş, API, Firebase, Gemini veya veri eşitlemesinin çalıştığını kanıtlamaz.</p>
+      <p className="text-xs opacity-65">HTTP 2xx, 3xx veya 4xx yanıtı adresin yanıt verdiğini gösterir; 5xx ve zaman aşımı hata sayılır. Bu test giriş, uygulama içi API, Firebase, Gemini veya veri eşitlemesini doğrulamaz. Her uygulamayı ayrı ayrı yeniden denetleyebilirsin.</p>
     </section>
   );
 }
