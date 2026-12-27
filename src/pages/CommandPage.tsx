@@ -346,7 +346,7 @@ export default function CommandPage() {
   ].filter((t) => !present(t) && enabled('alinti-defterim'));
   const readyApps = modules.filter((module) => hasReadyCommandApp(module.id));
   const selectedApp = readyApps.some((module) => module.id === readyApp) ? readyApp : '';
-  const ready = readyCommandTasks([...suggestions, ...extras], items, enabled, selectedApp);
+  const ready = readyCommandTasks([...suggestions, ...extras], items, enabled, selectedApp, day);
   const selectedReady = picked.day === day ? ready.find(task => task.id === picked.id) : undefined;
   function addTask(task: Task) {
     setAdded({day, title: ''});
