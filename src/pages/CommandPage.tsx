@@ -267,6 +267,7 @@ export default function CommandPage() {
     const tasks = [
       make('quran', 'Kur’an', 'Günlük 1 hizb oku'),
       make('meal', 'Kur’an meali', 'Günlük meal oku'),
+      make('tafsir', 'Tefsir ve tefekkür', 'Anlamını derinleştirmek istediğin ayetleri tefsirden incele'),
       make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('rabita', 'Günlük rabıta', 'Günlük rabıta çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('murakabe', 'Günlük murakabe', 'Günlük murakabe çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
@@ -321,7 +322,7 @@ export default function CommandPage() {
     const current = read()[day];
     if (!current) { save(defaults()); return; }
     const existing = new Set(current.items.map(task => task.id));
-    const routines = defaults().filter(task => ['quran', 'meal', 'vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
+    const routines = defaults().filter(task => ['quran', 'meal', 'tafsir', 'vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
     if (routines.length) save([...current.items, ...routines], current.note);
   }, [initialized, today, day]);
   const tek = useTek();
