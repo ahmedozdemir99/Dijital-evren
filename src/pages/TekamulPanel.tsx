@@ -55,7 +55,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
         <span>Kaza Namazları</span><span className="text-sm text-[var(--muted)]">{pending.length} bekleyen</span>
       </summary>
       <div className="mt-2">
-        <p className="text-xs text-[var(--muted)]">Gün sonunda kılınmamış olarak kalan farzlar ertesi gün otomatik eklenir. Daha önceden kalmış kazalarını da ilgili vakitten ekleyebilirsin.</p>
+        <p className="text-xs text-[var(--muted)]">Bugünün farzları gün boyunca kaza sayılmaz. Gün değiştiğinde, önceki gün işaretlenmemiş farzlar otomatik olarak kazaya eklenir. Daha önceden kalmış kazalarını da buradan ekleyebilirsin.</p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {farzNames.map(prayer => {
             const prayerPending = pending.filter(item => item.prayer === prayer);
