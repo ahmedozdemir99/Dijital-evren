@@ -14,7 +14,8 @@ type Message = { role: 'user' | 'model'; text: string };
 type PendingCommandAction =
   | { kind: 'add'; title: string }
   | { kind: 'complete'; day: string; taskId: string; title: string }
-  | { kind: 'open'; href: string; external: boolean; title: string };
+  | { kind: 'open'; href: string; external: boolean; title: string }
+  | { kind: 'notice'; text: string };
 type SpeechRecognitionResultLike = { 0: { transcript: string }; isFinal: boolean };
 type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
@@ -42,10 +43,13 @@ function readChat(): Message[] {
 }
 const plainText = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*\*\s+/gm, '• ');
 
+const spokenText = (text: string) => plainText(text)
+  .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/[*_`#•|>]/g, '');
+
 export default function KomutanLogarPage() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>(readChat);
-  const [pendingAction, setPendingAction] = useState<PendingCommandAction | null>(null);
+  const [pendingAction, setPendingAction] = useState<Exclude<PendingCommandAction, { kind: 'notice' }> | null>(null);
   const books = useAppStore((state) => state.books);
   const quotes = useAppStore((state) => state.quotes);
   const moduleRecords = useAppStore((state) => state.moduleRecords);
@@ -103,7 +107,10 @@ export default function KomutanLogarPage() {
       setMessages((current) => [...current, { role: 'user', text }]);
       setDraft('');
       setError('');
-      setPendingAction(command);
+      if (command.kind === 'notice') {
+        setMessages((current) => [...current, { role: 'model', text: command.text }]);
+        setPendingAction(null);
+      } else setPendingAction(command);
       return;
     }
     if (!preferences.aiAssistantEnabled) {
@@ -177,9 +184,13 @@ export default function KomutanLogarPage() {
                 const existing = tasks.some(task => task.title === routine.title);
                 if (!existing) tasks.push({ title: routine.title, label: 'Tekrarlayan görev', done: !!row?.items.some(task => task.id === routine.id && task.done) });
               });
-              if (index === 0 && prayerLedger.qaza?.length) prayerLedger.qaza.filter(item => !item.completed).forEach(item => {
-                tasks.push({ title: item.prayer + ' kaza namazı (' + item.date + ')', label: 'Bekleyen kaza', done: false });
-              });
+              if (index === 0 && prayerLedger.qaza?.length) {
+                const pending = prayerLedger.qaza.filter(item => !item.completed);
+                if (pending.length > 20) tasks.push({ title: 'Toplam ' + pending.length + ' bekleyen kaza (en yeni 20 tanesi listeli)', label: 'Bekleyen kaza', done: false });
+                pending.slice(-20).forEach(item => {
+                  tasks.push({ title: item.prayer + ' kaza namazı (' + item.date + ')', label: 'Bekleyen kaza', done: false });
+                });
+              }
               return tasks.length ? { day, items: tasks } : null;
             }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
           })()
@@ -200,7 +211,7 @@ export default function KomutanLogarPage() {
       const reply = payload.reply || payload.text;
       if (!reply) throw new Error('Asistan boş yanıt döndürdü. Yeniden deneyin.');
       setMessages((current) => [...current, { role: 'model', text: reply }]);
-      if (voiceReplies) speak(reply);
+      if (voiceReplies) speak(spokenText(reply));
       window.setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
     } catch (cause) {
       setMessages(messages);
@@ -231,7 +242,10 @@ export default function KomutanLogarPage() {
     const matches = Object.entries(log).flatMap(([day, row]) => row.items
       .filter((task) => !task.done && task.title.toLocaleLowerCase('tr-TR').includes(query))
       .map((task) => ({ kind: 'complete' as const, day, taskId: task.id, title: task.title })));
-    return matches.length === 1 ? matches[0] : null;
+    if (matches.length === 1) return matches[0];
+    if (!matches.length) return { kind: 'notice', text: `“${complete[1].trim()}” ile eşleşen açık bir görev bulamadım. Görev metninden bir parça yaz.` };
+    const list = matches.slice(0, 5).map((match) => `• ${match.title} (${match.day.split('-').reverse().join('.')})`).join('\n');
+    return { kind: 'notice', text: `${matches.length} görev eşleşiyor, hangisi olduğunu daha açık yaz:\n${list}` };
   }
 
   function applyPendingAction() {

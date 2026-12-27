@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
+import { COMMAND_FORMAT, mergeCommandBackup, parseCommandBackup } from '../services/commandBackup';
+import { formatCommandContext } from '../../../functions/api/ai/assist';
+
+const start = { days: { '2026-12-24': { Sabah: true } }, qaza: [], lastSweep: '2026-12-24' };
+
+test('Açılmayan günlerin farzları da kazaya yazılır ve ikinci kez eklenmez', () => {
+  const swept = sweepLedger(start, '2026-12-27');
+  assert.equal(swept.qaza.length, 14);
+  assert.equal(sweepLedger({ ...swept, lastSweep: '2026-12-24' }, '2026-12-27').qaza.length, 14);
+});
+
+test('Dünün işareti kaza listesini günceller', () => {
+  const swept = sweepLedger(start, '2026-12-25');
+  const marked = markPrayer(swept, '2026-12-24', 'Yatsı', true, '2026-12-25');
+  assert.ok(!marked.qaza.some(q => q.prayer === 'Yatsı'));
+  const undone = markPrayer(marked, '2026-12-24', 'Yatsı', false, '2026-12-25');
+  assert.equal(undone.qaza.filter(q => q.prayer === 'Yatsı').length, 1);
+});
+
+test('Yedek namaz kayıtlarını taşır, mevcut işareti korur, eski yedek de açılır', () => {
+  const current = { days: { '2026-12-24': { Sabah: false } }, qaza: [], lastSweep: '2026-12-27' };
+  const incoming = sweepLedger(start, '2026-12-25');
+  const merged = mergeLedgers(current, incoming);
+  assert.equal(merged.days['2026-12-24'].Sabah, false);
+  assert.equal(merged.lastSweep, '2026-12-25');
+  const file = JSON.stringify({ format: COMMAND_FORMAT, log: {}, tek: {}, prayers: incoming });
+  assert.deepEqual(parseCommandBackup(file).prayers, incoming);
+  assert.equal(parseCommandBackup('{}').prayers, undefined);
+  assert.deepEqual(mergeCommandBackup({ log: {}, tek: {} }, parseCommandBackup(file)).prayers, incoming);
+  assert.throws(() => parseLedger({ days: { bad: {} }, qaza: [], lastSweep: 'x' }));
+});
+
+test('Defter varsa Tekâmül’ün beş namaz sayacı yerine geçer', () => {
+  const tek = Array.from({ length: 7 }, () => ({ done: true }));
+  assert.equal(prayerAndTekItems(start, '2026-12-24', tek).tek.length, 2);
+  assert.equal(prayerAndTekItems(start, '2026-12-24', tek).farz.length, 5);
+  assert.equal(prayerAndTekItems(start, '2026-12-01', tek).tek.length, 7);
+});
+
+test('31 günlük görev özeti asistana sığar', () => {
+  const items = Array.from({ length: 16 }, (_, i) => ({ title: 'Günlük görev başlığı ' + i, label: 'Kur’an meali', done: i % 2 === 0 }));
+  const days = Array.from({ length: 31 }, (_, i) => ({ day: '2026-10-' + String(i + 1).padStart(2, '0'), items }));
+  const text = formatCommandContext(days);
+  assert.equal(text.split('\n').length, 31);
+  assert.ok(text.startsWith('2026-10-31'));
+});
