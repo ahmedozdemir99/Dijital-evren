@@ -4,7 +4,7 @@ import { ASSISTANT_APPLICATION_CATALOG } from '../registry/assistantCatalog.ts';
 
 test('Komutan Logar directory contains unique, named application entries', () => {
   const ids = ASSISTANT_APPLICATION_CATALOG.map((app) => app.appId);
-  assert.equal(ASSISTANT_APPLICATION_CATALOG.length, 22);
+  assert.equal(ASSISTANT_APPLICATION_CATALOG.length, 21);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ASSISTANT_APPLICATION_CATALOG.every((app) => app.name.trim() && app.purpose.trim()));
 });

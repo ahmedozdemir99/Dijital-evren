@@ -40,7 +40,6 @@ YERLEŞİK MODÜLLER:
 - AutoMusicPro: nota, ritim ve müzik üretim alanı.
 - Mihrap ve Minber: dinî kaynak arşivi, ayet-hadis kaynakları, hutbe ve sohbet metinleri.
 - Namaz Yolculuğum: kişisel ibadet takibi.
-- Karadeniz Asistanı: bölgesel gezi ve yerel lezzet rehberi.
 - Bugün Ne Yesem: tarif, haftalık menü ve alışveriş listesi.
 DİĞER MERKEZÎ BÖLÜMLER:
 - Komuta Merkezi (/komuta): günlük görevler, plan ve ilerleme.
