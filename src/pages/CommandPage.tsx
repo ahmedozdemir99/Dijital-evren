@@ -238,8 +238,8 @@ function ManeviyatKartelalari() {
   ];
   // Audio only, and only where the recording is exactly the text on the card.
   const recitations = [
-    { title: '1. İstiğfar', audio: '' },
-    { title: '2. Seyyidü’l-İstiğfar', audio: '' },
+    { title: '1. İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/96.mp3', note: 'Estağfirullâhe ve etûbü ileyh · hisnmuslim.com' },
+    { title: '2. Seyyidü’l-İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/79.mp3', note: 'hisnmuslim.com' },
     { title: '3. Dünya ve Ahiret Duası', audio: 'https://everyayah.com/data/Alafasy_128kbps/002201.mp3', note: 'Bakara 2/201 âyetinin tamamı · Mişârî Râşid el-Afâsî' },
     { title: '4. Kalbin Dinde Sabit Kalması Duası', audio: '' },
     { title: '5. Anne ve Baba İçin Dua', audio: '' },
