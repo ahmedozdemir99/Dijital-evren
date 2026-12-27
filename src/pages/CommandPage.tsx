@@ -265,8 +265,8 @@ export default function CommandPage() {
     const [title, url] = pick(talks), [game, gameRoute] = pick([...games]);
     const isFriday = date(day).getDay() === 5;
     const tasks = [
-      make('quran', 'Kur’an', 'Günlük 1 hizb oku', path('kuran-yolculugum')),
-      make('meal', 'Kur’an meali', 'Günlük meal oku', path('kuran-yolculugum')),
+      make('quran', 'Kur’an', 'Günlük 1 hizb oku'),
+      make('meal', 'Kur’an meali', 'Günlük meal oku'),
       make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('rabita', 'Günlük rabıta', 'Günlük rabıta çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('murakabe', 'Günlük murakabe', 'Günlük murakabe çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
