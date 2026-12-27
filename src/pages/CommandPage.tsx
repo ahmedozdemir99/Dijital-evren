@@ -30,7 +30,8 @@ import {
 import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
-import { readTek, TEK_EVENT } from '../core/services/tekamul';
+import { readTek, TEK_EVENT, type History } from '../core/services/tekamul';
+import { prayerAndTekItems, readStoredLedger, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
@@ -60,6 +61,7 @@ const planKey = 'evren.localWeeklyPlan.v1';
 const progressKey = 'evren.localPlanChecks.v1';
 const weekNames = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 const familyTitle = 'Ailemle Yetişiyorum';
+const dailyRoutineIds = ['quran', 'meal', 'tafsir', 'vird', 'rabita', 'murakabe'];
 
 // Older entries contain two schedules separated by a line of three dashes.
 function familyText(value: string) {
@@ -231,8 +233,8 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
 function ManeviyatKartelalari() {
   const [openCard, setOpenCard] = useState<string | null>(null);
   const cards = [
-    { id: 'program', title: 'Günlük Yaşam Programım', src: '/public/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
-    { id: 'dua', title: 'İstiğfar ve Dualar', src: '/public/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
+    { id: 'program', title: 'Günlük Yaşam Programım', src: '/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
+    { id: 'dua', title: 'İstiğfar ve Dualar', src: '/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
   ];
   return (
     <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
@@ -262,47 +264,64 @@ function ManeviyatKartelalari() {
 }
 
 type ProgressLog = Record<string, { items: Task[] }>;
-type PrayerLedgerView = { days?: Record<string, Record<string, boolean>> };
-function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
-  const [prayerLedger, setPrayerLedger] = useState<PrayerLedgerView>({ days: {} });
-  const [period, setPeriod] = useState<'day' | 'month' | 'year'>('day');
+function usePrayerLedger() {
+  const [ledger, setLedger] = useState(readLedgerView);
   useEffect(() => {
-    const refresh = () => {
-      try { const value = JSON.parse(localStorage.getItem('evren.farz-qaza.v1') || '{}'); setPrayerLedger(value && typeof value === 'object' ? value : { days: {} }); }
-      catch { setPrayerLedger({ days: {} }); }
-    };
-    const storage = (event: StorageEvent) => { if (!event.key || event.key === 'evren.farz-qaza.v1') refresh(); };
-    window.addEventListener('evren-prayer-ledger', refresh);
-    window.addEventListener('storage', storage);
+    const refresh = () => setLedger(readLedgerView());
+    window.addEventListener(PRAYER_EVENT, refresh);
+    window.addEventListener(PRAYER_RESTORE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
     refresh();
-    return () => { window.removeEventListener('evren-prayer-ledger', refresh); window.removeEventListener('storage', storage); };
+    return () => {
+      window.removeEventListener(PRAYER_EVENT, refresh);
+      window.removeEventListener(PRAYER_RESTORE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
   }, []);
-  const recorded = [...new Set([...Object.keys(log), ...Object.keys(prayerLedger.days || {})])].sort();
-  const dates = period === 'day' ? [day]
-    : period === 'month' ? recorded.filter(value => value.startsWith(day.slice(0, 7)))
-    : recorded.filter(value => value.startsWith(day.slice(0, 4)));
+  return ledger;
+}
+function readLedgerView() {
+  return { days: readStoredLedger()?.days ?? {} };
+}
+type Period = 'day' | 'friday' | 'week' | 'month' | 'year';
+const periodNames: Record<Period, string> = { day: 'Günlük', friday: 'Cuma', week: 'Haftalık', month: 'Aylık', year: 'Yıllık' };
+function periodDates(period: Period, day: string, recorded: string[]) {
+  const weekday = date(day).getDay();
+  if (period === 'day') return [day];
+  // The latest Friday up to the selected day.
+  if (period === 'friday') return [shift(day, -((weekday + 2) % 7))];
+  if (period === 'week') return Array.from({ length: 7 }, (_, i) => shift(day, i - ((weekday + 6) % 7)));
+  return recorded.filter(value => value.startsWith(day.slice(0, period === 'month' ? 7 : 4)));
+}
+function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: History; ledger: { days: PrayerLedger['days'] }; day: string }) {
+  const [period, setPeriod] = useState<Period>('day');
+  const recorded = [...new Set([...Object.keys(log), ...Object.keys(tek), ...Object.keys(ledger.days)])].sort();
+  const dates = periodDates(period, day, recorded);
   const report = (range: string[]) => {
-    const tasks = range.flatMap(value => log[value]?.items || []);
-    const doneTasks = tasks.filter(task => task.done).length;
     const groups = new Map<string, { total: number; done: number }>();
-    tasks.forEach(task => {
-      const label = task.label || 'Diğer';
+    const count = (label: string, finished: boolean) => {
       const group = groups.get(label) || { total: 0, done: 0 };
       group.total++;
-      if (task.done) group.done++;
+      if (finished) group.done++;
       groups.set(label, group);
+    };
+    range.forEach(value => {
+      (log[value]?.items || []).forEach(task => count(task.label || 'Diğer', task.done));
+      const extra = prayerAndTekItems(ledger, value, counted(tek[value]));
+      extra.farz.forEach(item => count('Farz namazlar', item.done));
+      extra.tek.forEach(item => count('Tekâmül', item.done));
     });
-    const prayerDays = range.filter(value => prayerLedger.days?.[value]);
-    const prayerTotal = prayerDays.length * 5;
-    const prayerDone = prayerDays.reduce((count, value) => count + ['Sabah', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'].filter(name => prayerLedger.days?.[value]?.[name]).length, 0);
-    if (prayerTotal) groups.set('Farz namazlar', { total: prayerTotal, done: prayerDone });
-    const total = tasks.length + prayerTotal;
-    const done = doneTasks + prayerDone;
+    const total = [...groups.values()].reduce((n, group) => n + group.total, 0);
+    const done = [...groups.values()].reduce((n, group) => n + group.done, 0);
     return { total, done, percent: total ? Math.round(done * 100 / total) : 0,
       groups: [...groups.entries()].map(([label, value]) => ({ label, ...value, percent: Math.round(value.done * 100 / value.total) })).sort((a,b) => a.label.localeCompare(b.label, 'tr')) };
   };
   const value = report(dates);
-  const periodTitle = period === 'day' ? 'Günlük' : period === 'month' ? 'Aylık' : 'Yıllık';
+  const periodTitle = periodNames[period];
+  const long = (value: string) => date(value).toLocaleDateString('tr-TR');
+  const periodText = period === 'day' || period === 'friday' ? long(dates[0])
+    : period === 'week' ? long(dates[0]) + ' – ' + long(dates[6])
+    : date(day).toLocaleDateString('tr-TR', period === 'month' ? { month: 'long', year: 'numeric' } : { year: 'numeric' });
   return <details className="cm-box">
     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
       <span><ChartNoAxesColumn className="inline mr-2" />İlerleme raporu</span>
@@ -311,14 +330,16 @@ function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
     <div className="mt-3">
       <div className="cm-line flex-wrap gap-2">
         <label htmlFor="command-progress-period" className="text-sm">Rapor dönemi</label>
-        <select id="command-progress-period" className="cm-soft" value={period} onChange={event => setPeriod(event.target.value as 'day' | 'month' | 'year')}>
+        <select id="command-progress-period" className="cm-soft" value={period} onChange={event => setPeriod(event.target.value as Period)}>
           <option value="day">Gün</option>
+          <option value="friday">Cuma</option>
+          <option value="week">Hafta</option>
           <option value="month">Ay</option>
           <option value="year">Yıl</option>
         </select>
       </div>
       <div className="cm-stat mt-3">
-        <div className="cm-line flex-wrap"><strong>{periodTitle} ilerleme · {period === 'day' ? new Date(day + 'T12:00:00').toLocaleDateString('tr-TR') : period === 'month' ? new Date(day + 'T12:00:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) : day.slice(0, 4)}</strong><b className="tabular-nums">%{value.percent} · {value.done}/{value.total}</b></div>
+        <div className="cm-line flex-wrap"><strong>{periodTitle} ilerleme · {periodText}</strong><b className="tabular-nums">%{value.percent} · {value.done}/{value.total}</b></div>
         <progress max={100} value={value.percent} />
         {value.groups.length ? <div className="mt-2 grid gap-2">{value.groups.map(group =>
           <div key={group.label}>
@@ -424,15 +445,19 @@ export default function CommandPage() {
     const current = read()[day];
     if (!current) { save(defaults()); return; }
     const existing = new Set(current.items.map(task => task.id));
-    const routines = defaults().filter(task => ['quran', 'meal', 'tafsir', 'vird', 'rabita', 'murakabe'].includes(task.id) && !existing.has(task.id));
+    const routines = defaults().filter(task => dailyRoutineIds.includes(task.id) && !existing.has(task.id) && !current.excluded?.includes(task.id));
     if (routines.length) save([...current.items, ...routines], current.note);
   }, [initialized, today, day]);
   const tek = useTek();
-  const forDay = (date:string):{done:boolean}[] => [...(log[date]?.items || []), ...counted(tek[date])];
+  const ledger = usePrayerLedger();
+  const forDay = (date:string):{done:boolean}[] => {
+    const extra = prayerAndTekItems(ledger, date, counted(tek[date]));
+    return [...(log[date]?.items || []), ...extra.farz, ...extra.tek];
+  };
   const total = stats(forDay(day)),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));
-  const days = Array.from(new Set([...Object.keys(log),...Object.keys(tek)]));
+  const days = Array.from(new Set([...Object.keys(log),...Object.keys(tek),...Object.keys(ledger.days)]));
   const periods = [
     ['Seçili hafta', week],
     ['Seçili ay', days.filter((s) => s.startsWith(day.slice(0, 7)))],
@@ -494,7 +519,7 @@ export default function CommandPage() {
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek() }, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined }, null, 2)], { type: 'application/json' }),
     );
     a.download = 'Komuta-Merkezi-Yedek-' + today + '.json';
     a.click();
@@ -509,11 +534,12 @@ export default function CommandPage() {
     try {
       const raw = await file.text();
       const incoming = parseCommandBackup(raw);
-      const before = { log: read(), tek: readTek() };
+      const before = { log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined };
       const merged = mergeCommandBackup(before, incoming);
       persistCommandBackup(merged);
       setLog(merged.log);
       window.dispatchEvent(new Event(TEK_EVENT));
+      window.dispatchEvent(new Event(PRAYER_RESTORE_EVENT));
       warn('');
       setRestoreStatus('Yedek birleştirildi. Aynı görev veya tarih için mevcut kayıtların korundu.');
     } catch {
@@ -637,7 +663,7 @@ export default function CommandPage() {
       </div>
       <FamilyPlan day={day} week={week} />
       <ManeviyatKartelalari />
-      <ProgressReport log={log} day={day} />
+      <ProgressReport log={log} tek={tek} ledger={ledger} day={day} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
@@ -831,7 +857,7 @@ export default function CommandPage() {
                           if (confirm('Bu madde çeteleden çıkarılsın mı?'))
                           {
                             const current = read();
-                            if (t.id.startsWith('rt-') && current[day]) {
+                            if ((t.id.startsWith('rt-') || dailyRoutineIds.includes(t.id)) && current[day]) {
                               current[day] = { ...current[day], excluded: [...(current[day].excluded ?? []), t.id] };
                               try { localStorage.setItem(key, JSON.stringify(current)); } catch { warn('Görev kaydedilemedi.'); return; }
                             }
@@ -893,7 +919,7 @@ export default function CommandPage() {
                   }} />
               </label>
             </div>
-            <p className="mt-2">Günlük çetele ve buraya aktarılmış Tekâmül özetleri dahildir. Geri yükleme kayıtları birleştirir; Tekâmül uygulamasındaki sayaçları değiştirmez. Kitap dosyaları dahil değildir.</p>
+            <p className="mt-2">Günlük çetele, farz, nafile ve kaza namazı işaretleri ile buraya aktarılmış Tekâmül özetleri dahildir. Geri yükleme kayıtları birleştirir; Tekâmül uygulamasındaki sayaçları değiştirmez. Kitap dosyaları dahil değildir.</p>
             {restoreStatus && <p role="status">{restoreStatus}</p>}
           </section>
           <section className="cm-box">

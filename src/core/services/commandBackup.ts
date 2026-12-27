@@ -1,4 +1,5 @@
 import { activeTasks } from './tally';
+import { PRAYER_LEDGER_KEY, mergeLedgers, parseLedger, type PrayerLedger } from './prayerLedger';
 import { parseSummary, TEK_KEY, type History, type Summary } from './tekamul';
 
 export const COMMAND_KEY = 'evren.ajanda.v1';
@@ -60,14 +61,16 @@ export function readCommandLog(): Log {
         : [])) as Log;
   } catch { return {}; }
 }
-export function parseCommandBackup(text: string): { log: Log; tek: History } {
+export type CommandData = { log: Log; tek: History; prayers?: PrayerLedger };
+export function parseCommandBackup(text: string): CommandData {
   if (new TextEncoder().encode(text).length > MAX_COMMAND_BYTES) throw new Error('Dosya 10 MB sınırını aşıyor.');
   const data: unknown = JSON.parse(text);
   if (object(data) && data.format === COMMAND_FORMAT)
-    return { log: validLog(data.log), tek: validHistory(data.tek) };
+    return { log: validLog(data.log), tek: validHistory(data.tek),
+      ...(data.prayers ? { prayers: parseLedger(data.prayers) } : {}) };
   return { log: validLog(data), tek: {} }; // Earlier “Tüm günleri indir” exports.
 }
-export function mergeCommandBackup(current: { log: Log; tek: History }, incoming: { log: Log; tek: History }) {
+export function mergeCommandBackup(current: CommandData, incoming: CommandData): CommandData {
   const log = { ...current.log };
   for (const [day, row] of Object.entries(incoming.log)) {
     const before = log[day];
@@ -79,20 +82,25 @@ export function mergeCommandBackup(current: { log: Log; tek: History }, incoming
       items: [...before.items, ...row.items.filter(t => !existing.has(t.id) && !excluded.has(t.id))],
     };
   }
-  return { log, tek: { ...incoming.tek, ...current.tek } };
+  const prayers = current.prayers && incoming.prayers
+    ? mergeLedgers(current.prayers, incoming.prayers) : current.prayers ?? incoming.prayers;
+  return { log, tek: { ...incoming.tek, ...current.tek }, ...(prayers ? { prayers } : {}) };
 }
-export function persistCommandBackup(data: { log: Log; tek: Record<string, Summary> }, storage: Pick<Storage,'getItem'|'setItem'|'removeItem'> = localStorage) {
-  const previous = storage.getItem(COMMAND_KEY);
-  const oldTek = storage.getItem(TEK_KEY);
-  const nextLog = JSON.stringify(data.log);
-  const nextTek = JSON.stringify(data.tek);
-  if (previous !== nextLog) storage.setItem(COMMAND_KEY, nextLog);
+export function persistCommandBackup(data: { log: Log; tek: Record<string, Summary>; prayers?: PrayerLedger }, storage: Pick<Storage,'getItem'|'setItem'|'removeItem'> = localStorage) {
+  const writes: [string, string][] = [[COMMAND_KEY, JSON.stringify(data.log)], [TEK_KEY, JSON.stringify(data.tek)]];
+  if (data.prayers) writes.push([PRAYER_LEDGER_KEY, JSON.stringify(data.prayers)]);
+  const done: [string, string | null][] = [];
   try {
-    if (oldTek !== nextTek) storage.setItem(TEK_KEY, nextTek);
+    for (const [key, next] of writes) {
+      const previous = storage.getItem(key);
+      if (previous === next) continue;
+      storage.setItem(key, next);
+      done.push([key, previous]);
+    }
   } catch (error) {
-    if (previous !== nextLog) {
-      if (previous === null) storage.removeItem(COMMAND_KEY);
-      else storage.setItem(COMMAND_KEY, previous);
+    for (const [key, previous] of done.reverse()) {
+      if (previous === null) storage.removeItem(key);
+      else storage.setItem(key, previous);
     }
     throw error;
   }
