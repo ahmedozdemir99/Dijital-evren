@@ -61,11 +61,6 @@ const PrayerJourneyModule = lazy(() =>
 );
 
 // Hayat (1 Module)
-const KaradenizAssistantModule = lazy(() =>
-  import('./modules/hayat/KaradenizAssistantModule').then((m) => ({
-    default: m.KaradenizAssistantModule,
-  }))
-);
 const WhatToEatModule = lazy(() =>
   import('./modules/hayat/WhatToEatModule').then((m) => ({ default: m.WhatToEatModule }))
 );
@@ -182,7 +177,6 @@ export default function App() {
             <Route path="/modul/mihrap-ve-minber" element={<MihrapApplicationRedirect />} />
             <Route path="/modul/namaz-yolculugum" element={wrap('Namaz Yolculuğum', <PrayerJourneyModule />)} />
 
-            <Route path="/modul/karadeniz-asistani" element={wrap('Karadeniz Asistanı', <KaradenizAssistantModule />)} />
             <Route path="/modul/bugun-ne-yesem" element={wrap('Bugün Ne Yesem', <WhatToEatModule />)} />
 
             <Route path="/modul/bizbize-riders/*" element={<Navigate to="/#uygulamalar" replace />} />
