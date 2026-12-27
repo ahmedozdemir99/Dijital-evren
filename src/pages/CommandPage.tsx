@@ -267,14 +267,14 @@ function ManeviyatKartelalari() {
                     <h3 className="font-semibold">Duaları Dinle</h3>
                     {recitations.map(item => (
                       <article key={item.title}
-                        className="grid min-h-[88px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-3 rounded-lg border border-[var(--line)] p-3">
-                        <strong className="min-w-0 break-words text-sm leading-5">{item.title}</strong>
-                        <div className="min-w-0">
+                        className="flex min-h-[124px] flex-col items-stretch gap-3 rounded-lg border border-[var(--line)] p-3">
+                        <strong className="block w-full break-words text-sm leading-5">{item.title}</strong>
+                        <div className="flex min-h-[42px] w-full items-center">
                           {item.audio ? (
-                            <audio className="block w-full max-w-full min-w-0" controls preload="none"
+                            <audio className="block h-10 w-full" controls preload="none"
                               src={item.audio} aria-label={item.title + ' ses kaydı'} />
                           ) : (
-                            <span className="block text-center text-sm text-[var(--muted)]">Ses kaydı yok</span>
+                            <span className="block w-full text-center text-sm text-[var(--muted)]">Ses kaydı yok</span>
                           )}
                         </div>
                       </article>
