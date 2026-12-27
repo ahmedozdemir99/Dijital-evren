@@ -251,7 +251,7 @@ function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; to
   };
   const monday = shiftDate(day, -((dateAtNoon(day).getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i));
-  const recorded = Object.keys(log).sort();
+  const recorded = [...new Set([...Object.keys(log), ...Object.keys(prayerLedger.days || {})])].sort();
   const monthDays = recorded.filter(value => value.startsWith(day.slice(0, 7)));
   const yearDays = recorded.filter(value => value.startsWith(day.slice(0, 4)));
   const report = (dates: string[]) => {
