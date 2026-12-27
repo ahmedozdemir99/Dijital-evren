@@ -45,6 +45,7 @@ const plainText = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace
 
 function renderMathExpression(expression: string, keyPrefix: string): React.ReactNode[] {
   const normalized = expression
+    .replace(/\\{2,}/g, '\\\\')
     .replace(/\\times/g, '×').replace(/\\cdot/g, '·').replace(/\\div/g, '÷')
     .replace(/\\pm/g, '±').replace(/\\leq?/g, '≤').replace(/\\geq?/g, '≥')
     .replace(/\\neq/g, '≠').replace(/\\pi/g, 'π');
