@@ -323,19 +323,6 @@ export const EXISTING_APPS_LIST: ExternalAppConfig[] = [
     status: 'not_configured',
     errorHistory: [],
   },
-  {
-    appId: 'karadeniz-asistani',
-    name: 'Karadeniz Asistanı',
-    centerId: 'hayat',
-    targetModuleId: 'karadeniz-asistani',
-    method: 'none',
-    endpointOrUrl: '',
-    repoUrl: 'https://github.com/ahmedozdemir99/karadeniz-asistani',
-    liveUrl: '',
-    apiUrl: '',
-    status: 'not_configured',
-    errorHistory: [],
-  },
 ];
 
 export function getDomainById(id: string): DomainDefinition | undefined {
