@@ -13,6 +13,8 @@ export const commandMemory = path('mihrap-ve-minber') + '?ders=ezber';
 export const commandMemoryTitle = 'Mihrap ve Minber’de kaldığın ezbere devam et';
 export const commandPoemTitle = 'Şiir Deryası’nda günün şiirini oku';
 export function commandTaskLink(task: Task): Task {
+  // The daily vird is only a check mark; lists saved earlier still carry its link.
+  if ((task.id === 'vird' || task.id === 'ready-zikir') && task.url) return { ...task, url: '' };
   // Keep completed and personal entries, but don't open the retired app.
   if (/^https?:\/\/(?:[a-z0-9-]+\.)?tek-mul-yolunda\.pages\.dev(?=[/?#]|$)/i.test(task.url) ||
       /^\/(?:modul|uygulamalar|entegrasyonlar)\/tekamul-yolunda(?=[/?#]|$)/.test(task.url))

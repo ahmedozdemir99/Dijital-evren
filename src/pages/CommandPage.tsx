@@ -31,7 +31,7 @@ import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBack
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
 import { readTek, TEK_EVENT, type History } from '../core/services/tekamul';
-import { prayerAndTekItems, readStoredLedger, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
+import { dayScoreItems, prayerAndTekItems, readStoredLedger, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
@@ -283,13 +283,11 @@ function usePrayerLedger() {
 function readLedgerView() {
   return { days: readStoredLedger()?.days ?? {} };
 }
-type Period = 'day' | 'friday' | 'week' | 'month' | 'year';
-const periodNames: Record<Period, string> = { day: 'Günlük', friday: 'Cuma', week: 'Haftalık', month: 'Aylık', year: 'Yıllık' };
+type Period = 'day' | 'week' | 'month' | 'year';
+const periodNames: Record<Period, string> = { day: 'Günlük', week: 'Haftalık', month: 'Aylık', year: 'Yıllık' };
 function periodDates(period: Period, day: string, recorded: string[]) {
   const weekday = date(day).getDay();
   if (period === 'day') return [day];
-  // The latest Friday up to the selected day.
-  if (period === 'friday') return [shift(day, -((weekday + 2) % 7))];
   if (period === 'week') return Array.from({ length: 7 }, (_, i) => shift(day, i - ((weekday + 6) % 7)));
   return recorded.filter(value => value.startsWith(day.slice(0, period === 'month' ? 7 : 4)));
 }
@@ -319,7 +317,7 @@ function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: Hist
   const value = report(dates);
   const periodTitle = periodNames[period];
   const long = (value: string) => date(value).toLocaleDateString('tr-TR');
-  const periodText = period === 'day' || period === 'friday' ? long(dates[0])
+  const periodText = period === 'day' ? long(dates[0])
     : period === 'week' ? long(dates[0]) + ' – ' + long(dates[6])
     : date(day).toLocaleDateString('tr-TR', period === 'month' ? { month: 'long', year: 'numeric' } : { year: 'numeric' });
   return <details className="cm-box">
@@ -332,7 +330,6 @@ function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: Hist
         <label htmlFor="command-progress-period" className="text-sm">Rapor dönemi</label>
         <select id="command-progress-period" className="cm-soft" value={period} onChange={event => setPeriod(event.target.value as Period)}>
           <option value="day">Gün</option>
-          <option value="friday">Cuma</option>
           <option value="week">Hafta</option>
           <option value="month">Ay</option>
           <option value="year">Yıl</option>
@@ -391,7 +388,7 @@ export default function CommandPage() {
       make('quran', 'Kur’an', 'Günlük 1 hizb oku'),
       make('meal', 'Kur’an meali', 'Günlük meal oku'),
       make('tafsir', 'Tefsir ve tefekkür', 'Anlamını derinleştirmek istediğin ayetleri tefsirden incele'),
-      make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla', path('tekamul-yolunda-v4') + '#zikir'),
+      make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla'),
       make('rabita', 'Günlük rabıta', 'Günlük rabıta çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('murakabe', 'Günlük murakabe', 'Günlük murakabe çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('talk', 'Günün sohbeti', title, url),
@@ -450,10 +447,7 @@ export default function CommandPage() {
   }, [initialized, today, day]);
   const tek = useTek();
   const ledger = usePrayerLedger();
-  const forDay = (date:string):{done:boolean}[] => {
-    const extra = prayerAndTekItems(ledger, date, counted(tek[date]));
-    return [...(log[date]?.items || []), ...extra.farz, ...extra.tek];
-  };
+  const forDay = (date: string) => dayScoreItems(ledger, date, today, log[date]?.items || [], counted(tek[date]));
   const total = stats(forDay(day)),
     monday = shift(day, -((date(day).getDay() + 6) % 7));
   const week = labels.map((_, i) => shift(monday, i));

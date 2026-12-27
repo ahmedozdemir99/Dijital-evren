@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
+import { dayScoreItems, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
 import { COMMAND_FORMAT, mergeCommandBackup, parseCommandBackup } from '../services/commandBackup';
 import { formatCommandContext } from '../../../functions/api/ai/assist';
 
@@ -46,4 +46,9 @@ test('31 günlük görev özeti asistana sığar', () => {
   const text = formatCommandContext(days);
   assert.equal(text.split('\n').length, 31);
   assert.ok(text.startsWith('2026-10-31'));
+});
+
+test('Ana ekran ve Komuta Merkezi bugünün beş farzını aynı sayar', () => {
+  assert.equal(dayScoreItems({ days: {} }, '2026-12-27', '2026-12-27', [{ done: true }], []).length, 6);
+  assert.equal(dayScoreItems({ days: {} }, '2026-12-01', '2026-12-27', [{ done: true }], []).length, 1);
 });

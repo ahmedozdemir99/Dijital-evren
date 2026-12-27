@@ -5,12 +5,13 @@ import { readCommandLog } from '../core/services/commandBackup';
 import { stats } from '../core/services/tally';
 import {useTek} from '../core/services/tekamulLink';
 import {counted} from '../core/services/tekamul';
+import { dayScoreItems, readStoredLedger } from '../core/services/prayerLedger';
 export function CommandShortcut() {
   const tek = useTek();
-  const t = stats([
-    ...(readCommandLog()[localDateIso()]?.items || []),
-    ...counted(tek[localDateIso()]),
-  ]);
+  const today = localDateIso();
+  const row = readCommandLog()[today];
+  // Until Komuta Merkezi has prepared today's list there is nothing to score.
+  const t = stats(row ? dayScoreItems(readStoredLedger() ?? { days: {} }, today, today, row.items, counted(tek[today])) : []);
   return (
     <Link
       to="/komuta"
