@@ -236,13 +236,14 @@ function ManeviyatKartelalari() {
     { id: 'program', title: 'Günlük Yaşam Programım', src: '/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
     { id: 'dua', title: 'İstiğfar ve Dualar', src: '/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
   ];
+  // Audio only, and only where the recording is exactly the text on the card.
   const recitations = [
-    { title: '1. İstiğfar', detail: 'Estağfirullâhe ve etûbü ileyh · Mişârî el-Afâsî', kind: 'video', id: 'e62JELLdBnQ', source: 'https://www.emaanlibrary.com/video/istighfar-100-times-astaghfirullah-by-mishary-rashid-alafasy/' },
-    { title: '2. Seyyidü’l-İstiğfar', detail: 'Mişârî Râşid el-Afâsî', kind: 'video', id: 'MfXJTDcZ_Dc', source: 'https://alafasyinshad.blogspot.com/2012/08/doaa-said-al-estghfar-mp3.html' },
-    { title: '3. Dünya ve Ahiret Duası', detail: 'Bakara 2/201 · Mişârî Râşid el-Afâsî', kind: 'link', source: 'https://pocketnoor.com/duas/good-in-both-worlds/' },
-    { title: '4. Kalbin Dinde Sabit Kalması Duası', detail: 'Mişârî Râşid el-Afâsî · Resmî kanal', kind: 'video', id: 'u4UvD2HqDnU', source: 'https://www.youtube.com/watch?v=u4UvD2HqDnU' },
-    { title: '5. Anne ve Baba İçin Dua', detail: 'Nûh 71/28 · Kur’an tilaveti', kind: 'link', source: 'https://quran.com/71/28' },
-    { title: '6. Kişisel Dua', detail: 'Bu özel metin için birebir okuyuş kaydı henüz doğrulanmadı.', kind: 'none' },
+    { title: '1. İstiğfar', audio: '' },
+    { title: '2. Seyyidü’l-İstiğfar', audio: '' },
+    { title: '3. Dünya ve Ahiret Duası', audio: 'https://everyayah.com/data/Alafasy_128kbps/002201.mp3', note: 'Bakara 2/201 âyetinin tamamı · Mişârî Râşid el-Afâsî' },
+    { title: '4. Kalbin Dinde Sabit Kalması Duası', audio: '' },
+    { title: '5. Anne ve Baba İçin Dua', audio: '' },
+    { title: '6. Kişisel Dua', audio: '' },
   ];
   return (
     <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
@@ -263,29 +264,18 @@ function ManeviyatKartelalari() {
                 <img src={card.src} alt={card.alt} loading="lazy" decoding="async"
                   className="mx-auto block h-auto w-full max-h-[70vh] rounded-lg object-contain" />
                 {card.id === 'dua' && (
-                  <div className="mt-3 grid gap-3" aria-label="Duaları dinle">
+                  <div className="mt-3 grid gap-2" aria-label="Duaları dinle">
                     <h3 className="font-semibold">Duaları Dinle</h3>
-                    <p className="text-xs text-[var(--muted)]">Sesler çevrimiçi yüklenir. Oynatmak için dokun; kayıt bulunmayan dua için benzer bir okuyuş kullanılmaz.</p>
                     {recitations.map(item => (
                       <article key={item.title} className="rounded-lg border border-[var(--line)] p-3">
                         <strong className="block text-sm">{item.title}</strong>
-                        <p className="mt-1 text-xs text-[var(--muted)]">{item.detail}</p>
-                        {item.kind === 'video' && (
-                          <div className="mt-2 aspect-video overflow-hidden rounded-lg">
-                            <iframe className="h-full w-full" src={'https://www.youtube-nocookie.com/embed/' + item.id}
-                              title={item.title + ' ses kaydı'} loading="lazy"
-                              referrerPolicy="strict-origin-when-cross-origin"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                              allowFullScreen />
-                          </div>
-                        )}
-                        {item.kind === 'link' && (
-                          <a className="mt-2 inline-flex text-sm font-semibold text-[var(--accent)] underline"
-                            href={item.source} target="_blank" rel="noreferrer">Tilaveti dinle / aç ↗</a>
-                        )}
-                        {item.kind === 'none' && <p className="mt-2 text-xs">Ses kaydı bekleniyor.</p>}
-                        {item.source && <a className="mt-2 block text-xs text-[var(--muted)] underline"
-                          href={item.source} target="_blank" rel="noreferrer">Kaynak sayfası</a>}
+                        {item.audio ? (
+                          <>
+                            <p className="mt-1 text-xs text-[var(--muted)]">{item.note}</p>
+                            <audio className="mt-2 w-full" controls preload="none" src={item.audio}
+                              aria-label={item.title + ' ses kaydı'} />
+                          </>
+                        ) : <p className="mt-1 text-xs text-[var(--muted)]">Ses kaydı henüz eklenmedi.</p>}
                       </article>
                     ))}
                   </div>
