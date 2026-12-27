@@ -45,3 +45,19 @@ test('Salavat görevi yalnızca cuma günü önerilir; Esmâ görevi her gün ka
   assert.ok(friday.includes('ready-zikir'));
   assert.ok(sunday.includes('ready-zikir'));
 });
+
+
+test('Cuma günü Esmâ yerine 100 metinlik salavat havuzundan haftalık öneri çıkar', async () => {
+  const { fridaySalawat } = await import('../services/commandReadyTasks');
+  assert.equal(fridaySalawat.length, 100);
+  assert.equal(new Set(fridaySalawat).size, 100);
+  const enabled = () => true;
+  const friday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25');
+  assert.ok(friday.some(t => t.id.startsWith('ready-salavat-')));
+  assert.ok(!friday.some(t => t.id === 'ready-zikir'));
+  const sunday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-27');
+  assert.ok(sunday.some(t => t.id === 'ready-zikir'));
+  assert.ok(!sunday.some(t => t.id.startsWith('ready-salavat-')));
+  const nextFriday = readyCommandTasks([], [], enabled, 'tekamul-yolunda-v4', '2026-12-25');
+  assert.equal(friday.find(t => t.id.startsWith('ready-salavat-'))?.title, nextFriday.find(t => t.id.startsWith('ready-salavat-'))?.title);
+});
