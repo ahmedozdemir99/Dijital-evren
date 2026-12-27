@@ -23,6 +23,7 @@ const prayers = [
 ];
 type PrayerLedger = { days: Record<string, Record<string, boolean>>; qaza: Array<{ id: string; date: string; prayer: string; completed: boolean }>; lastSweep: string };
 const farzNames = ['Sabah', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'] as const;
+const nafileNames = ['Evvabin', 'Teheccüd', 'Duha', 'Kuşluk'] as const;
 const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const moveDay = (day: string, amount: number) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate()+amount); return localDayFromDate(d); };
 const localDayFromDate = (d: Date) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -59,11 +60,22 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
   const toggle = (prayer: string) => setLedger(previous => ({ ...previous, days: { ...previous.days, [day]: { ...(previous.days[day] || {}), [prayer]: !previous.days[day]?.[prayer] } } }));
   const toggleQaza = (id: string) => setLedger(previous => ({ ...previous, qaza: previous.qaza.map(item => item.id === id ? { ...item, completed: !item.completed } : item) }));
   const completed = farzNames.filter(prayer => ledger.days[day]?.[prayer]).length;
+  const nafileCompleted = nafileNames.filter(prayer => ledger.days[day]?.['nafile:' + prayer]).length;
   useEffect(() => { onCountChange(completed); }, [completed, onCountChange]);
   const pending = ledger.qaza.filter(item => !item.completed);
   return <div className="cm-stat">
     <div className="cm-line flex-wrap"><strong>Beş vakit farz namaz</strong><b>{completed}/5</b></div>
     <div className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{farzNames.map(prayer => <label key={prayer} className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-2 text-sm"><input type="checkbox" checked={!!ledger.days[day]?.[prayer]} disabled={day !== today} onChange={() => toggle(prayer)} />{prayer}</label>)}</div>
+    <details className="mt-3" open>
+      <summary className="cursor-pointer font-medium">Nafileler · {nafileCompleted}/4</summary>
+      <div className="mt-2 grid grid-cols-2 gap-2">{nafileNames.map(prayer => {
+        const key = 'nafile:' + prayer;
+        return <label key={prayer} className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-2 text-sm">
+          <input type="checkbox" checked={!!ledger.days[day]?.[key]} disabled={day !== today} onChange={() => setLedger(previous => ({ ...previous, days: { ...previous.days, [day]: { ...(previous.days[day] || {}), [key]: !previous.days[day]?.[key] } } }))} />
+          {prayer}
+        </label>;
+      })}</div>
+    </details>
     {day !== today && <p className="mt-1 text-xs">Geçmiş gün kayıtları burada görüntülenir; düzenleme yalnızca bugün için açıktır.</p>}
     {pending.length > 0 && <div role="alert" className="mt-3 rounded-xl border-2 border-red-500 bg-red-50 p-3 text-red-800 dark:bg-red-950/30 dark:text-red-200"><strong>⚠ Kaza namazları · {pending.length} eksik</strong><p className="mt-1 text-xs">Gün sonunda işaretlenmeyen farz namazlar otomatik olarak buraya eklenir.</p><div className="mt-2 grid gap-2">{pending.map(item => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={item.completed} onChange={() => toggleQaza(item.id)} className="accent-red-600" /><span>{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></div>}
     {ledger.qaza.some(item => item.completed) && <details className="mt-2 text-sm"><summary>Tamamlanan kazalar ({ledger.qaza.filter(item => item.completed).length})</summary><div className="mt-2 grid gap-1">{ledger.qaza.filter(item => item.completed).map(item => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => toggleQaza(item.id)} /><span className="line-through">{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></details>}
