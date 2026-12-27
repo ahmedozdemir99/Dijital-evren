@@ -63,7 +63,7 @@ export const applications = [
   { appId: 'matematik-bilgi-yarismasi', name: 'Matematik Bilgi Yarışması' },
   { appId: 'kulliyat-gunlugum', name: 'Külliyat Günlüğüm' },
   { appId: 'oyun-kulubu', name: 'Oyun Kulübü' },
-  { appId: 'ogretmen-dosyasi', name: 'Öğretmen Dosyası' },
+  { appId: 'ogretmen-dosyasi', name: 'Denetim Dosyası' },
   { appId: 'yazili-asistani', name: 'Öğretmen Asistanı' },
   { appId: 'carpim-adasi', name: 'Çarpım Adası' },
   { appId: 'konu-kartlari', name: 'Konu Kartları' },
