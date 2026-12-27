@@ -34,7 +34,7 @@ import { readTek, TEK_EVENT } from '../core/services/tekamul';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
-import { hasReadyCommandApp, readyCommandTasks } from '../core/services/commandReadyTasks';
+import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySalawat } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
 import { KulliyatProgressPanel } from './KulliyatProgressPanel';
@@ -264,7 +264,11 @@ export default function CommandPage() {
     const pick = <T,>(list: T[]) =>
       list[(((num + offset) % list.length) + list.length) % list.length];
     const [title, url] = pick(talks), [game, gameRoute] = pick([...games]);
+    const isFriday = date(day).getDay() === 5;
     const tasks = [
+      make('vird', isFriday ? 'Cuma salavatı' : 'Günlük vird', isFriday ? fridaySalawat[fridaySalawatForDate(day)] : 'Günlük virdini tamamla', path('tekamul-yolunda-v4') + '#zikir'),
+      make('rabita', 'Günlük rabıta', 'Günlük rabıta çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
+      make('murakabe', 'Günlük murakabe', 'Günlük murakabe çalışmanı tamamla', path('tekamul-yolunda-v4') + '#zikir'),
       make('talk', 'Günün sohbeti', title, url),
       make('memory', 'Günün ezberi', commandMemoryTitle, commandMemory),
       make('game', 'Günün oyunu', game + ' · Bir tur oyna', path('oyun-kulubu') + gameRoute),
