@@ -228,6 +228,57 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
+type ProgressLog = Record<string, { items: Task[] }>;
+function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; today: string }) {
+  const dateAtNoon = (value: string) => new Date(value + 'T12:00:00');
+  const shiftDate = (value: string, amount: number) => {
+    const d = dateAtNoon(value);
+    d.setDate(d.getDate() + amount);
+    return iso(d);
+  };
+  const monday = shiftDate(day, -((dateAtNoon(day).getDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i));
+  const recorded = Object.keys(log).sort();
+  const monthDays = recorded.filter(value => value.startsWith(day.slice(0, 7)));
+  const yearDays = recorded.filter(value => value.startsWith(day.slice(0, 4)));
+  const report = (dates: string[]) => {
+    const tasks = dates.flatMap(value => log[value]?.items || []);
+    const done = tasks.filter(task => task.done).length;
+    const groups = new Map<string, { total: number; done: number }>();
+    tasks.forEach(task => {
+      const label = task.label || 'Diğer';
+      const group = groups.get(label) || { total: 0, done: 0 };
+      group.total++;
+      if (task.done) group.done++;
+      groups.set(label, group);
+    });
+    return { total: tasks.length, done, percent: tasks.length ? Math.round(done * 100 / tasks.length) : 0,
+      groups: [...groups.entries()].map(([label, value]) => ({ label, ...value, percent: Math.round(value.done * 100 / value.total) })).sort((a,b) => a.label.localeCompare(b.label, 'tr')) };
+  };
+  const sections = [
+    { title: 'Günlük ilerleme', dates: [day] },
+    ...(dateAtNoon(day).getDay() === 5 ? [{ title: 'Haftalık değerlendirme · Cuma', dates: week }] : []),
+    { title: 'Aylık ilerleme', dates: monthDays },
+    { title: 'Yıllık ilerleme', dates: yearDays },
+  ];
+  return <section className="cm-box" aria-label="İbadet ve görev ilerleme raporu">
+    <h2><ChartNoAxesColumn /> İlerleme raporu</h2>
+    <p className="mt-1 text-sm">Yüzdeler, ilgili dönemde çeteleye kaydedilmiş görevler üzerinden hesaplanır. Kaydı olmayan günler tamamlanmış veya eksik sayılmaz.</p>
+    {sections.map(section => {
+      const value = report(section.dates);
+      return <div className="cm-stat" key={section.title}>
+        <div className="cm-line flex-wrap"><strong>{section.title}</strong><b className="tabular-nums">%{value.percent} · {value.done}/{value.total}</b></div>
+        <progress max={100} value={value.percent} />
+        {value.groups.length ? <div className="mt-2 grid gap-2">{value.groups.map(group =>
+          <div key={group.label}>
+            <div className="cm-line text-sm"><span>{group.label}</span><span className="tabular-nums">%{group.percent} · {group.done}/{group.total}</span></div>
+            <progress max={100} value={group.percent} />
+          </div>)}</div> : <p className="mt-2 text-sm">Bu dönem için henüz çetele kaydı yok.</p>}
+      </div>;
+    })}
+  </section>;
+}
+
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
@@ -534,6 +585,7 @@ export default function CommandPage() {
         </div>
       </div>
       <FamilyPlan day={day} week={week} />
+      <ProgressReport log={log} day={day} today={today} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
