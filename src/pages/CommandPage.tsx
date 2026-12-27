@@ -229,7 +229,20 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
 }
 
 type ProgressLog = Record<string, { items: Task[] }>;
+type PrayerLedgerView = { days?: Record<string, Record<string, boolean>> };
 function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; today: string }) {
+  const [prayerLedger, setPrayerLedger] = useState<PrayerLedgerView>({ days: {} });
+  useEffect(() => {
+    const refresh = () => {
+      try { const value = JSON.parse(localStorage.getItem('evren.farz-qaza.v1') || '{}'); setPrayerLedger(value && typeof value === 'object' ? value : { days: {} }); }
+      catch { setPrayerLedger({ days: {} }); }
+    };
+    const storage = (event: StorageEvent) => { if (!event.key || event.key === 'evren.farz-qaza.v1') refresh(); };
+    window.addEventListener('evren-prayer-ledger', refresh);
+    window.addEventListener('storage', storage);
+    refresh();
+    return () => { window.removeEventListener('evren-prayer-ledger', refresh); window.removeEventListener('storage', storage); };
+  }, []);
   const dateAtNoon = (value: string) => new Date(value + 'T12:00:00');
   const shiftDate = (value: string, amount: number) => {
     const d = dateAtNoon(value);
@@ -243,7 +256,7 @@ function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; to
   const yearDays = recorded.filter(value => value.startsWith(day.slice(0, 4)));
   const report = (dates: string[]) => {
     const tasks = dates.flatMap(value => log[value]?.items || []);
-    const done = tasks.filter(task => task.done).length;
+    const doneTasks = tasks.filter(task => task.done).length;
     const groups = new Map<string, { total: number; done: number }>();
     tasks.forEach(task => {
       const label = task.label || 'Diğer';
@@ -252,7 +265,13 @@ function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; to
       if (task.done) group.done++;
       groups.set(label, group);
     });
-    return { total: tasks.length, done, percent: tasks.length ? Math.round(done * 100 / tasks.length) : 0,
+    const prayerDays = dates.filter(value => prayerLedger.days?.[value]);
+    const prayerTotal = prayerDays.length * 5;
+    const prayerDone = prayerDays.reduce((count, value) => count + ['Sabah', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'].filter(name => prayerLedger.days?.[value]?.[name]).length, 0);
+    if (prayerTotal) groups.set('Farz namazlar', { total: prayerTotal, done: prayerDone });
+    const total = tasks.length + prayerTotal;
+    const done = doneTasks + prayerDone;
+    return { total, done, percent: total ? Math.round(done * 100 / total) : 0,
       groups: [...groups.entries()].map(([label, value]) => ({ label, ...value, percent: Math.round(value.done * 100 / value.total) })).sort((a,b) => a.label.localeCompare(b.label, 'tr')) };
   };
   const sections = [
@@ -263,7 +282,7 @@ function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; to
   ];
   return <section className="cm-box" aria-label="İbadet ve görev ilerleme raporu">
     <h2><ChartNoAxesColumn /> İlerleme raporu</h2>
-    <p className="mt-1 text-sm">Yüzdeler, ilgili dönemde çeteleye kaydedilmiş görevler üzerinden hesaplanır. Kaydı olmayan günler tamamlanmış veya eksik sayılmaz.</p>
+    <p className="mt-1 text-sm">Yüzdeler, çeteleye kaydedilmiş görevler ve takip edilen farz namazlar üzerinden hesaplanır. Kaydı olmayan günler eksik sayılmaz.</p>
     {sections.map(section => {
       const value = report(section.dates);
       return <div className="cm-stat" key={section.title}>
