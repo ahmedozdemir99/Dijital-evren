@@ -33,7 +33,7 @@ function readPrayerLedger(): PrayerLedger {
   } catch { /* start with an empty ledger */ }
   return { days: { [localDay()]: {} }, qaza: [], lastSweep: localDay() };
 }
-function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
+function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: string; onCountChange: (count: number) => void }) {
   const [ledger, setLedger] = useState<PrayerLedger>(readPrayerLedger);
   const [clockDay, setClockDay] = useState(localDay);
   useEffect(() => { const timer = window.setInterval(() => setClockDay(localDay()), 30000); return () => window.clearInterval(timer); }, []);
@@ -59,6 +59,7 @@ function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
   const toggle = (prayer: string) => setLedger(previous => ({ ...previous, days: { ...previous.days, [day]: { ...(previous.days[day] || {}), [prayer]: !previous.days[day]?.[prayer] } } }));
   const toggleQaza = (id: string) => setLedger(previous => ({ ...previous, qaza: previous.qaza.map(item => item.id === id ? { ...item, completed: !item.completed } : item) }));
   const completed = farzNames.filter(prayer => ledger.days[day]?.[prayer]).length;
+  useEffect(() => { onCountChange(completed); }, [completed, onCountChange]);
   const pending = ledger.qaza.filter(item => !item.completed);
   return <div className="cm-stat">
     <div className="cm-line flex-wrap"><strong>Beş vakit farz namaz</strong><b>{completed}/5</b></div>
@@ -84,6 +85,7 @@ export function TekamulPanel({
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
   const [focusDay, setFocusDay] = useState<string>();
+  const [farzCount, setFarzCount] = useState(() => farzNames.filter(prayer => readPrayerLedger().days[day]?.[prayer]).length);
   useEffect(() => { if (focusDay && (focusDay !== day || day !== today)) setFocusDay(undefined); }, [focusDay, day, today]);
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
@@ -152,7 +154,7 @@ export function TekamulPanel({
   ];
   const goalList = goals(s);
   const tiles = [
-    ['Farz', s?.amounts.slice(0, 5).filter(Boolean).length, 'vakit'],
+    ['Farz', farzCount, 'vakit'],
     ['Salavat', counts?.salavat, 'tekrar'],
     ['Esmâ', counts?.esma, 'tekrar'],
     ['Kur’an', counts?.quran, 'sayfa'],
@@ -271,24 +273,10 @@ export function TekamulPanel({
         <div>
           <button className="tek-title" onClick={() => launch('checklist')}>
             Vakit namazları{' '}
-            {s && '· ' + s.amounts.slice(0, 5).filter(Boolean).length + '/5'}{' '}
+            {'· ' + farzCount + '/5'}{' '}
             <ArrowUpRight size={14} />
           </button>
-          <PrayerLedgerPanel day={day} today={today} />
-          <div className="tek-times">
-            {prayers.slice(0, 5).map((p, i) => (
-              <span key={p} className={s?.amounts[i] ? 'tek-done' : ''}>
-                {s?.amounts[i] ? (
-                  <Check size={16} aria-label="Tamamlandı" />
-                ) : s ? (
-                  '○'
-                ) : (
-                  '—'
-                )}
-                {p}
-              </span>
-            ))}
-          </div>
+          <PrayerLedgerPanel day={day} today={today} onCountChange={setFarzCount} />
           <details>
             <summary>
               Nafileler ·{' '}
