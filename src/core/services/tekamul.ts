@@ -203,9 +203,12 @@ const salavats = [
 ];
 export function suggestions(day: string) {
   const n = Math.floor(Date.parse(day) / 86400000);
-  return [
+  const esma = [
     names[(n * 2) % names.length],
     names[(n * 2 + 1) % names.length],
-    salavats[n % salavats.length],
   ];
+  // Salavat is a Friday-only practice; weekdays show the two daily Esma cards.
+  return new Date(day + 'T12:00:00').getDay() === 5
+    ? [...esma, salavats[Math.floor(n / 7) % salavats.length]]
+    : esma;
 }
