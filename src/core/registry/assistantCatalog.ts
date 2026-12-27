@@ -19,7 +19,6 @@ export const ASSISTANT_APPLICATION_CATALOG: AssistantApplicationEntry[] = [
   { appId: 'automusicpro', name: 'AutoMusicPro', area: 'Sanat ve müzik', purpose: 'Nota, ritim, melodi ve müzik projeleri.', access: 'local_module' },
   { appId: 'mihrap-ve-minber', name: 'Mihrap ve Minber', area: 'Dinî kaynaklar', purpose: 'Kaynakçalı dinî içerik, ayet-hadis kaynakları, hutbe ve sohbet metinleri.', access: 'external_launcher' },
   { appId: 'namaz-yolculugum', name: 'Namaz Yolculuğum', area: 'Maneviyat', purpose: 'Kişisel ibadet takibi ve ilerleme özeti.', access: 'external_launcher' },
-  { appId: 'karadeniz-asistani', name: 'Karadeniz Asistanı', area: 'Gezi ve kültür', purpose: 'Karadeniz gezi noktaları, kültürel mekânlar ve yerel lezzetler.', access: 'external_launcher' },
   { appId: 'bugun-ne-yesem', name: 'Bugün Ne Yesem', area: 'Günlük yaşam', purpose: 'Tarifler, haftalık menü ve alışveriş listesi.', access: 'external_launcher' },
   { appId: 'haftaizi', name: 'Haftaİzi', area: 'Planlama', purpose: 'Aile için hafta sonu gezi rotaları, bütçe, hava durumu ve çevrimdışı harita.', access: 'external_launcher' },
   { appId: 'bilge-akademi', name: 'Bilge Akademi', area: 'Eğitim', purpose: 'Öğrenci ve öğretmen odaklı eğitim, çalışma ve öğrenme araçları.', access: 'external_launcher' },
