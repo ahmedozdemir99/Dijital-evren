@@ -228,6 +228,28 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
+function ManeviyatKartelalari() {
+  const cards = [
+    { title: 'Günlük Yaşam Programım', src: '/public/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
+    { title: 'İstiğfar ve Dualar', src: '/public/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
+  ];
+  return (
+    <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
+      <h2><BookOpen /> Günlük Maneviyat</h2>
+      <p className="mt-2 text-sm">Programını ve dua kartelanı buradan görüntüleyebilirsin. Görsele dokunarak büyük boyutta aç.</p>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {cards.map(card => (
+          <a key={card.src} href={card.src} target="_blank" rel="noreferrer"
+            className="block overflow-hidden rounded-xl border border-[var(--line)] focus-visible:outline focus-visible:outline-2">
+            <img src={card.src} alt={card.alt} loading="lazy" className="block h-auto w-full" />
+            <span className="block p-3 text-center font-semibold">{card.title} · Tam boy aç</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 type ProgressLog = Record<string, { items: Task[] }>;
 type PrayerLedgerView = { days?: Record<string, Record<string, boolean>> };
 function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
@@ -603,6 +625,7 @@ export default function CommandPage() {
         </div>
       </div>
       <FamilyPlan day={day} week={week} />
+      <ManeviyatKartelalari />
       <ProgressReport log={log} day={day} />
       {error && (
         <p role="alert" className="cm-box">
