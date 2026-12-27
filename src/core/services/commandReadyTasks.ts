@@ -39,6 +39,118 @@ const templates = [
 const appIds = new Set([...Object.values(dailyApps), ...templates.map(([, appId]) => appId)]);
 const clubUrl = path('oyun-kulubu');
 
+// Cuma günleri için 100 dönüşümlü salavat metni.
+export const fridaySalawat = [
+  "Allahümme salli alâ Muhammed.",
+  "Allahümme salli alâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli alâ Muhammed ve alâ âlihî.",
+  "Allahümme salli alâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli alâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli alâ Muhammed salâten tâmmeten.",
+  "Allahümme salli alâ Muhammed salâten kesîraten.",
+  "Allahümme salli alâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli alâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli alâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli ve sellim alâ Muhammed.",
+  "Allahümme salli ve sellim alâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli ve sellim alâ Muhammed ve alâ âlihî.",
+  "Allahümme salli ve sellim alâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli ve sellim alâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli ve sellim alâ Muhammed salâten tâmmeten.",
+  "Allahümme salli ve sellim alâ Muhammed salâten kesîraten.",
+  "Allahümme salli ve sellim alâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli ve sellim alâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli ve sellim alâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli ve bârik alâ Muhammed.",
+  "Allahümme salli ve bârik alâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli ve bârik alâ Muhammed ve alâ âlihî.",
+  "Allahümme salli ve bârik alâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli ve bârik alâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli ve bârik alâ Muhammed salâten tâmmeten.",
+  "Allahümme salli ve bârik alâ Muhammed salâten kesîraten.",
+  "Allahümme salli ve bârik alâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli ve bârik alâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli ve bârik alâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli alâ seyyidinâ Muhammed.",
+  "Allahümme salli alâ seyyidinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli alâ seyyidinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli alâ seyyidinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli alâ seyyidinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli alâ seyyidinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli alâ seyyidinâ Muhammed salâten kesîraten.",
+  "Allahümme salli alâ seyyidinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli alâ seyyidinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli alâ seyyidinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed salâten kesîraten.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli ve sellim alâ seyyidinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli alâ nebiyyinâ Muhammed.",
+  "Allahümme salli alâ nebiyyinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli alâ nebiyyinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli alâ nebiyyinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli alâ nebiyyinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli alâ nebiyyinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli alâ nebiyyinâ Muhammed salâten kesîraten.",
+  "Allahümme salli alâ nebiyyinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli alâ nebiyyinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli alâ nebiyyinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed salâten kesîraten.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli ve sellim alâ nebiyyinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli alâ rasûlinâ Muhammed.",
+  "Allahümme salli alâ rasûlinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli alâ rasûlinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli alâ rasûlinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli alâ rasûlinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli alâ rasûlinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli alâ rasûlinâ Muhammed salâten kesîraten.",
+  "Allahümme salli alâ rasûlinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli alâ rasûlinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli alâ rasûlinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed ve alâ âlihî.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed salâten tâmmeten.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed salâten kesîraten.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli ve sellim alâ rasûlinâ Muhammed fi'l-evvelîne ve'l-âhirîn.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed ve alâ âli Muhammed.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed ve alâ âlihî.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed ve alâ âlihi ve sahbihî.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed ve alâ ezvâcihî ve zürriyyâtihî.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed salâten tâmmeten.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed salâten kesîraten.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed kemâ tuhibbu ve terdâ.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed adede mâ zekerehü'z-zâkirûn.",
+  "Allahümme salli alâ abdike ve habîbike Muhammed fi'l-evvelîne ve'l-âhirîn."
+] as const;
+function fridaySalawatIndex(dateIso: string) {
+  const d = new Date(dateIso + 'T12:00:00');
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const anchor = new Date('2026-01-05T12:00:00');
+  return ((Math.floor((monday.getTime() - anchor.getTime()) / (7 * 86400000)) % 100) + 100) % 100;
+}
+
+
 export function hasReadyCommandApp(appId: string) {
   return appIds.has(appId);
 }
@@ -46,13 +158,14 @@ export function hasReadyCommandApp(appId: string) {
 type ReadyTask = Task & { appId: string };
 
 export function readyCommandTasks(
-  daily: Task[], items: Task[], enabled: (appId: string) => boolean, appFilter = '', dateIso = new Date().toISOString().slice(0, 10),
+  daily: Task[], items: Task[], enabled: (appId: string) => boolean, appFilter = '', dateIso = new Date().toISOString().slice(0, 10), dateIso = new Date().toISOString().slice(0, 10),
 ): Task[] {
   const used = new Set(items.map(task => task.id));
   const gamesUsed = new Set(items.filter(task => task.url.startsWith(clubUrl + '?')).map(task => task.url));
   const choices: ReadyTask[] = [
     ...daily.flatMap(task => Object.hasOwn(dailyApps, task.id) ? [{ ...task, appId: dailyApps[task.id] }] : []),
-    ...templates.map(([id, appId, label, title, suffix]) => ({ id, appId, label, title, url: path(appId) + suffix, done: false })),
+    ...templates.filter(([id]) => id !== 'ready-salavat').map(([id, appId, label, title, suffix]) => ({ id, appId, label, title, url: path(appId) + suffix, done: false })),
+    ...(new Date(dateIso + 'T12:00:00').getDay() === 5 ? [{ id: 'ready-salavat-' + fridaySalawatIndex(dateIso), appId: 'tekamul-yolunda-v4', label: 'Cuma salavatı', title: fridaySalawat[fridaySalawatIndex(dateIso)], url: path('tekamul-yolunda-v4') + '#zikir', done: false }] : []),
     ...commandGames.map(([name, suffix]) => ({
       id: 'ready-club-' + suffix.split('=')[1].replace(/^oyna$/, 'chess'),
       appId: 'oyun-kulubu', label: 'Oyun', title: name + ' oyna', url: clubUrl + suffix, done: false,
