@@ -51,6 +51,15 @@ export function prayerAndTekItems(ledger: Pick<PrayerLedger, 'days'>, day: strin
   };
 }
 
+/** The one daily score, shown both on the home screen and in Komuta Merkezi. */
+export function dayScoreItems(ledger: Pick<PrayerLedger, 'days'>, day: string, today: string,
+    tasks: { done: boolean }[], tek: { done: boolean }[]) {
+  // Today's five prayers count even before the first mark has been stored.
+  const days = day === today && !ledger.days[day] ? { ...ledger.days, [day]: {} } : ledger.days;
+  const extra = prayerAndTekItems({ days }, day, tek);
+  return [...tasks, ...extra.farz, ...extra.tek];
+}
+
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
   Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;

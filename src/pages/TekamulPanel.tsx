@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { REPEATS_PER_ROUND, tesbihDisplay } from '../core/services/tesbihDisplay';
-import { ArrowUpRight, Check, Focus, Moon, RefreshCw, Sprout } from 'lucide-react';
+import { ArrowUpRight, Check, Moon, RefreshCw, Sprout } from 'lucide-react';
 import {
   dailyCounts,
   suggestions,
@@ -9,7 +9,6 @@ import {
   type Summary,
 } from '../core/services/tekamul';
 import { openTek, refreshTekConnection, stepTek, useConnection } from '../core/services/tekamulLink';
-import { TekamulFocusCounter, type FocusTarget } from './TekamulFocusCounter';
 import { localDateIso } from '../core/services/integrationService';
 import { farzNames, nafileNames, markPrayer, nextDay, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 const prayers = [
@@ -77,9 +76,7 @@ export function TekamulPanel({
   const [warning, warn] = useState('');
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
-  const [focusDay, setFocusDay] = useState<string>();
   const [farzCount, setFarzCount] = useState(() => farzNames.filter(prayer => readPrayerLedger().days[day]?.[prayer]).length);
-  useEffect(() => { if (focusDay && (focusDay !== day || day !== today)) setFocusDay(undefined); }, [focusDay, day, today]);
   useEffect(() => {
     const error = () => warn('Bu tarayıcıya ilerleme kaydedilemedi.');
     window.addEventListener('tekamul-storage-error', error);
@@ -138,13 +135,6 @@ export function TekamulPanel({
           return actual || { name, count: null, goal: 0 };
         })
       : friday ? s?.targets || [] : (s?.targets || []).slice(0, 2);
-  const focusTargets: FocusTarget[] = [
-    ...(items.length === 3 ? items.map((entry, slot) => ({
-      slot, name: entry.name, count: entry.count, goal: entry.goal,
-      label: slot === 2 ? 'Salavat' : 'Esmâ ' + (slot + 1),
-    })) : []),
-    { slot: 3, name: 'Günlük vird', label: 'Vird', count: counts?.vird ?? null, goal: 0 },
-  ];
   const goalList = goals(s);
   const tiles = [
     ['Farz', farzCount, 'vakit'],
@@ -157,25 +147,10 @@ export function TekamulPanel({
   return (
     <section className="cm-box tek">
       <h2><Sprout aria-hidden="true" /> Tekâmül Yolunda</h2>
-      <div className="cm-actions">
+      <div className="tek-open-row">
         <button type="button" className="cm-soft" onClick={() => launch('zikir')}>
           Tekâmül’ü aç <ArrowUpRight size={16} aria-hidden="true" />
         </button>
-        {day === today && <button type="button" className="cm-gold tek-focus-entry" onClick={() => setFocusDay(day)}>
-          <Focus size={16} aria-hidden="true" /> Odak Sayacı
-        </button>}
-      </div>
-      <div className="cm-sync-row">
-        <p role="status">
-        {online && day === today
-          ? 'Sayaçlar eşitleniyor. Buradaki değişiklikler Tekâmül Yolunda’ya da işlenir.'
-          : s
-            ? 'Son aktarım · ' +
-              new Date(s.saved).toLocaleString('tr-TR', {
-                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-              })
-            : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
-        </p>
         <div ref={host} hidden={!showPermission} className="cm-sync-icon" />
         {!showPermission && (
           <button type="button" className="cm-soft cm-sync-icon cm-sync-refresh"
@@ -184,9 +159,17 @@ export function TekamulPanel({
           </button>
         )}
       </div>
+      <p className="mt-2" role="status">
+        {online && day === today
+          ? 'Sayaçlar eşitleniyor. Buradaki değişiklikler Tekâmül Yolunda’ya da işlenir.'
+          : s
+            ? 'Son aktarım · ' +
+              new Date(s.saved).toLocaleString('tr-TR', {
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+              })
+            : day === today ? 'Sayaçlar kontrol ediliyor…' : 'Bu tarih için aktarılmış kayıt yok.'}
+      </p>
       {showPermission && state === 'blocked' && <p className="mt-1">İzin verilmiyorsa Tekâmül’ü bu tarayıcıda açık tut.</p>}
-      {focusDay === day && day === today && <TekamulFocusCounter day={day} targets={focusTargets}
-        online={online} inlineSaving={saving} onClose={() => setFocusDay(undefined)} />}
       {!online && !showPermission && day === today && (
         <p aria-live="polite">{
           state === 'visit' ? 'Önce Tekâmül Yolunda’yı bu tarayıcıda bir kez aç, sonra buraya dön.' :
@@ -252,16 +235,6 @@ export function TekamulPanel({
           ) : (
             <p className="mt-3">Bu tarih için sayaç kaydı yok.</p>
           )}
-          <div className="cm-stat">
-            <div className="cm-line flex-wrap">
-              <strong>Günlük vird</strong>
-              <span>
-                {counts ? tesbihDisplay(counts.vird).repeats : '—'}
-              </span>
-            </div>
-            {counts && <p className="mt-1">Çekilen: {tesbihDisplay(counts.vird).rounds}</p>}
-            {counts && controls(3, 'Vird', counts.vird)}
-          </div>
         </div>
         <div>
           <button className="tek-title" onClick={() => launch('checklist')}>
