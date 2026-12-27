@@ -47,9 +47,10 @@ function PrayerLedgerPanel({ day, today }: { day: string; today: string }) {
         days[cursor] = days[cursor] || {};
         farzNames.forEach(prayer => {
           const id = cursor + '-' + prayer;
-          if (!previous.days[cursor]?.[prayer] && !known.has(id)) qaza.push({ id, date: cursor, prayer, completed: false });
+          if (previous.days[cursor] && !previous.days[cursor][prayer] && !known.has(id)) qaza.push({ id, date: cursor, prayer, completed: false });
         });
       }
+      days[clockDay] = days[clockDay] || {};
       return { ...previous, days, qaza, lastSweep: clockDay };
     });
   }, [clockDay]);
