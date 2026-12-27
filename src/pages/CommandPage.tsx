@@ -236,11 +236,10 @@ function ManeviyatKartelalari() {
     { id: 'program', title: 'Günlük Yaşam Programım', src: '/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
     { id: 'dua', title: 'İstiğfar ve Dualar', src: '/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
   ];
-  // Audio only, and only where the recording is exactly the text on the card.
   const recitations = [
-    { title: '1. İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/96.mp3', note: 'Estağfirullâhe ve etûbü ileyh · hisnmuslim.com' },
-    { title: '2. Seyyidü’l-İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/79.mp3', note: 'hisnmuslim.com' },
-    { title: '3. Dünya ve Ahiret Duası', audio: 'https://everyayah.com/data/Alafasy_128kbps/002201.mp3', note: 'Bakara 2/201 âyetinin tamamı · Mişârî Râşid el-Afâsî' },
+    { title: '1. İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/96.mp3' },
+    { title: '2. Seyyidü’l-İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/79.mp3' },
+    { title: '3. Dünya ve Ahiret Duası', audio: 'https://everyayah.com/data/Alafasy_128kbps/002201.mp3' },
     { title: '4. Kalbin Dinde Sabit Kalması Duası', audio: '' },
     { title: '5. Anne ve Baba İçin Dua', audio: '' },
     { title: '6. Kişisel Dua', audio: '' },
@@ -267,15 +266,17 @@ function ManeviyatKartelalari() {
                   <div className="mt-3 grid gap-2" aria-label="Duaları dinle">
                     <h3 className="font-semibold">Duaları Dinle</h3>
                     {recitations.map(item => (
-                      <article key={item.title} className="rounded-lg border border-[var(--line)] p-3">
-                        <strong className="block text-sm">{item.title}</strong>
-                        {item.audio ? (
-                          <>
-                            <p className="mt-1 text-xs text-[var(--muted)]">{item.note}</p>
-                            <audio className="mt-2 w-full" controls preload="none" src={item.audio}
-                              aria-label={item.title + ' ses kaydı'} />
-                          </>
-                        ) : <p className="mt-1 text-xs text-[var(--muted)]">Ses kaydı henüz eklenmedi.</p>}
+                      <article key={item.title}
+                        className="grid min-h-[88px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-3 rounded-lg border border-[var(--line)] p-3">
+                        <strong className="min-w-0 break-words text-sm leading-5">{item.title}</strong>
+                        <div className="min-w-0">
+                          {item.audio ? (
+                            <audio className="block w-full max-w-full min-w-0" controls preload="none"
+                              src={item.audio} aria-label={item.title + ' ses kaydı'} />
+                          ) : (
+                            <span className="block text-center text-sm text-[var(--muted)]">Ses kaydı yok</span>
+                          )}
+                        </div>
                       </article>
                     ))}
                   </div>
