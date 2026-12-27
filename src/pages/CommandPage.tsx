@@ -232,6 +232,7 @@ type ProgressLog = Record<string, { items: Task[] }>;
 type PrayerLedgerView = { days?: Record<string, Record<string, boolean>> };
 function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
   const [prayerLedger, setPrayerLedger] = useState<PrayerLedgerView>({ days: {} });
+  const [period, setPeriod] = useState<'day' | 'month' | 'year'>('day');
   useEffect(() => {
     const refresh = () => {
       try { const value = JSON.parse(localStorage.getItem('evren.farz-qaza.v1') || '{}'); setPrayerLedger(value && typeof value === 'object' ? value : { days: {} }); }
@@ -243,19 +244,12 @@ function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
     refresh();
     return () => { window.removeEventListener('evren-prayer-ledger', refresh); window.removeEventListener('storage', storage); };
   }, []);
-  const dateAtNoon = (value: string) => new Date(value + 'T12:00:00');
-  const shiftDate = (value: string, amount: number) => {
-    const d = dateAtNoon(value);
-    d.setDate(d.getDate() + amount);
-    return iso(d);
-  };
-  const monday = shiftDate(day, -((dateAtNoon(day).getDay() + 6) % 7));
-  const week = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i));
   const recorded = [...new Set([...Object.keys(log), ...Object.keys(prayerLedger.days || {})])].sort();
-  const monthDays = recorded.filter(value => value.startsWith(day.slice(0, 7)));
-  const yearDays = recorded.filter(value => value.startsWith(day.slice(0, 4)));
-  const report = (dates: string[]) => {
-    const tasks = dates.flatMap(value => log[value]?.items || []);
+  const dates = period === 'day' ? [day]
+    : period === 'month' ? recorded.filter(value => value.startsWith(day.slice(0, 7)))
+    : recorded.filter(value => value.startsWith(day.slice(0, 4)));
+  const report = (range: string[]) => {
+    const tasks = range.flatMap(value => log[value]?.items || []);
     const doneTasks = tasks.filter(task => task.done).length;
     const groups = new Map<string, { total: number; done: number }>();
     tasks.forEach(task => {
@@ -265,7 +259,7 @@ function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
       if (task.done) group.done++;
       groups.set(label, group);
     });
-    const prayerDays = dates.filter(value => prayerLedger.days?.[value]);
+    const prayerDays = range.filter(value => prayerLedger.days?.[value]);
     const prayerTotal = prayerDays.length * 5;
     const prayerDone = prayerDays.reduce((count, value) => count + ['Sabah', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'].filter(name => prayerLedger.days?.[value]?.[name]).length, 0);
     if (prayerTotal) groups.set('Farz namazlar', { total: prayerTotal, done: prayerDone });
@@ -274,28 +268,33 @@ function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
     return { total, done, percent: total ? Math.round(done * 100 / total) : 0,
       groups: [...groups.entries()].map(([label, value]) => ({ label, ...value, percent: Math.round(value.done * 100 / value.total) })).sort((a,b) => a.label.localeCompare(b.label, 'tr')) };
   };
-  const sections = [
-    { title: 'Günlük ilerleme', dates: [day] },
-    ...(dateAtNoon(day).getDay() === 5 ? [{ title: 'Haftalık değerlendirme · Cuma', dates: week }] : []),
-    { title: 'Aylık ilerleme', dates: monthDays },
-    { title: 'Yıllık ilerleme', dates: yearDays },
-  ];
-  return <section className="cm-box" aria-label="İbadet ve görev ilerleme raporu">
-    <h2><ChartNoAxesColumn /> İlerleme raporu</h2>
-    <p className="mt-1 text-sm">Yüzdeler, çeteleye kaydedilmiş görevler ve takip edilen farz namazlar üzerinden hesaplanır. Kaydı olmayan günler eksik sayılmaz.</p>
-    {sections.map(section => {
-      const value = report(section.dates);
-      return <div className="cm-stat" key={section.title}>
-        <div className="cm-line flex-wrap"><strong>{section.title}</strong><b className="tabular-nums">%{value.percent} · {value.done}/{value.total}</b></div>
+  const value = report(dates);
+  const periodTitle = period === 'day' ? 'Günlük' : period === 'month' ? 'Aylık' : 'Yıllık';
+  return <details className="cm-box">
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+      <span><ChartNoAxesColumn className="inline mr-2" />İlerleme raporu</span>
+      <span className="text-sm font-normal text-[var(--muted)]">Aç / Kapat</span>
+    </summary>
+    <div className="mt-3">
+      <div className="cm-line flex-wrap gap-2">
+        <label htmlFor="command-progress-period" className="text-sm">Rapor dönemi</label>
+        <select id="command-progress-period" className="cm-soft" value={period} onChange={event => setPeriod(event.target.value as 'day' | 'month' | 'year')}>
+          <option value="day">Gün</option>
+          <option value="month">Ay</option>
+          <option value="year">Yıl</option>
+        </select>
+      </div>
+      <div className="cm-stat mt-3">
+        <div className="cm-line flex-wrap"><strong>{periodTitle} ilerleme · {period === 'day' ? new Date(day + 'T12:00:00').toLocaleDateString('tr-TR') : period === 'month' ? new Date(day + 'T12:00:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) : day.slice(0, 4)}</strong><b className="tabular-nums">%{value.percent} · {value.done}/{value.total}</b></div>
         <progress max={100} value={value.percent} />
         {value.groups.length ? <div className="mt-2 grid gap-2">{value.groups.map(group =>
           <div key={group.label}>
             <div className="cm-line text-sm"><span>{group.label}</span><span className="tabular-nums">%{group.percent} · {group.done}/{group.total}</span></div>
             <progress max={100} value={group.percent} />
           </div>)}</div> : <p className="mt-2 text-sm">Bu dönem için henüz çetele kaydı yok.</p>}
-      </div>;
-    })}
-  </section>;
+      </div>
+    </div>
+  </details>;
 }
 
 const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
