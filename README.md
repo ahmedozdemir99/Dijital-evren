@@ -6,10 +6,10 @@ Edebiyat, şiir, tarih, felsefe, mantık, matematik, bilim, sanat, maneviyat, ki
 
 ## Mimari özeti
 
-- **9 etkin yerleşik modül**, üç ana alanda düzenlenir:
+- **8 etkin yerleşik modül**, üç ana alanda düzenlenir:
   - **Zihin:** Şiir Deryası, Dijital Kütüphanem, Alıntı Defterim ve Sohbet Arşivi.
   - **Keşif:** AutoMusicPro.
-  - **Yaşam:** Mihrap ve Minber, Namaz Yolculuğum, Karadeniz Asistanı ve Bugün Ne Yesem.
+  - **Yaşam:** Mihrap ve Minber, Namaz Yolculuğum ve Bugün Ne Yesem.
 - **Uygulamalar alanı:** Yerleşik modüllere ek olarak bağımsız yayınlara ait kartlar içerir. Kartlar, ilgili uygulamanın kendi canlı adresini yeni sekmede açar.
 - **Kalıcı yerel depolama:** IndexedDB (`DijitalEvrenimDB`, şema v3) kullanılır. Kullanıcı kayıtları tarayıcıda saklanır; Ayarlar bölümünden JSON yedeği dışa aktarılabilir ve desteklenen kaynak yedekleri içe alınabilir.
 - **Bulut yedekleme:** Supabase üzerindeki `dijital_evren_backups` tablosu kullanıcı kimliğine göre RLS ile korunur. Bulut yedeklemesi kullanıcı oturumu ve açık kullanıcı işlemi gerektirir.
