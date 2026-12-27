@@ -28,13 +28,13 @@ import { evaluateMathExpression } from '../../modules/kozmos/MathLabModule.tsx';
 import { computeSolarReferenceTimes } from '../../modules/tekamul/PrayerJourneyModule.tsx';
 import type { Book, KnowledgeNode, ModuleRecord, Quote } from '../types/entities.ts';
 
-test('the module registry contains exactly the nine integrated applications', () => {
+test('the module registry contains exactly the eight integrated applications', () => {
   assert.equal(DOMAINS.length, 3);
   assert.equal(CENTERS.length, 6);
-  assert.equal(MODULES.length, 9);
+  assert.equal(MODULES.length, 8);
   const ids = new Set(MODULES.map((m) => m.id));
-  assert.equal(ids.size, 9);
-  assert.equal(EXISTING_APPS_LIST.length, 9);
+  assert.equal(ids.size, 8);
+  assert.equal(EXISTING_APPS_LIST.length, 8);
   assert.deepEqual(ids, new Set(EXISTING_APPS_LIST.map((app) => app.targetModuleId)));
   assert.ok(MODULES.every((m) => m.status === 'active'));
 
@@ -44,13 +44,13 @@ test('the module registry contains exactly the nine integrated applications', ()
   assert.equal(getCentersByDomain('yasam').length, 2);
   assert.equal(getModulesByDomain('zihin').length, 4);
   assert.equal(getModulesByDomain('kesif').length, 1);
-  assert.equal(getModulesByDomain('yasam').length, 4);
+  assert.equal(getModulesByDomain('yasam').length, 3);
   assert.equal(getModulesByCenter('irfan').length, 1);
   assert.equal(getModulesByCenter('idrak').length, 3);
   assert.equal(getModulesByCenter('kozmos').length, 0);
   assert.equal(getModulesByCenter('atolye').length, 1);
   assert.equal(getModulesByCenter('tekamul').length, 2);
-  assert.equal(getModulesByCenter('hayat').length, 2);
+  assert.equal(getModulesByCenter('hayat').length, 1);
 
   // Removed modules and merged tarih-simulatoru must not appear in active registry or feedsInto
   const retiredSet = new Set<string>(LEGACY_REMOVED_MODULE_IDS);
@@ -301,7 +301,7 @@ test('buildCalendarEvents aggregates dated books and module records respecting p
   const moduleRecords: ModuleRecord[] = [
     {
       id: 'r1',
-      moduleId: 'karadeniz-asistani',
+      moduleId: 'bugun-ne-yesem',
       entityType: 'travel_spot',
       title: 'Trabzon Sahil Rotası',
       category: 'Rota',
