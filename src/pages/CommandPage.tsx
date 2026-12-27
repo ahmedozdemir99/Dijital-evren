@@ -230,7 +230,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
 
 type ProgressLog = Record<string, { items: Task[] }>;
 type PrayerLedgerView = { days?: Record<string, Record<string, boolean>> };
-function ProgressReport({ log, day, today }: { log: ProgressLog; day: string; today: string }) {
+function ProgressReport({ log, day }: { log: ProgressLog; day: string }) {
   const [prayerLedger, setPrayerLedger] = useState<PrayerLedgerView>({ days: {} });
   useEffect(() => {
     const refresh = () => {
@@ -604,7 +604,7 @@ export default function CommandPage() {
         </div>
       </div>
       <FamilyPlan day={day} week={week} />
-      <ProgressReport log={log} day={day} today={today} />
+      <ProgressReport log={log} day={day} />
       {error && (
         <p role="alert" className="cm-box">
           {error}
