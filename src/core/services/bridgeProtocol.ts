@@ -33,20 +33,25 @@ export function validateBridgeEnvelope(input: unknown): BridgeEnvelope {
   if (typeof value.requestId !== 'string' || !safeId.test(value.requestId)) fail('Aktarım kimliği geçersiz.');
   if (typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) fail('Dışa aktarma tarihi geçersiz.');
   if (!Array.isArray(value.records) || value.records.length === 0 || value.records.length > BRIDGE_MAX_RECORDS) fail('Aktarım 1 ile 3.000 kayıt arasında olmalıdır.');
+  const appId = value.appId as string;
+  const requestId = value.requestId as string;
+  const exportedAt = value.exportedAt as string;
+  const rawRecords = value.records as unknown[];
   const seen = new Set<string>();
-  const records = value.records.map((raw) => {
+  const records = rawRecords.map((raw: unknown) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('Kayıt biçimi geçersiz.');
     const row = raw as Record<string, unknown>;
     if (typeof row.id !== 'string' || !safeId.test(row.id) || seen.has(row.id)) fail('Kayıt kimliği geçersiz veya yineleniyor.');
-    seen.add(row.id);
+    const recordId = row.id as string;
+    seen.add(recordId);
     if (typeof row.type !== 'string' || !safeId.test(row.type)) fail('Kayıt türü geçersiz.');
     if (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 240) fail('Kayıt başlığı geçersiz.');
     if (!['general', 'personal', 'education', 'worship'].includes(String(row.privacy))) fail('Gizlilik sınıfı geçersiz.');
     if (!row.data || typeof row.data !== 'object' || Array.isArray(row.data)) fail('Kayıt verisi nesne olmalıdır.');
     if (containsCredentialField(row.data)) fail('Aktarım verisi gizli anahtar veya kimlik bilgisi içeremez.');
-    return { id: row.id, type: row.type, title: row.title, privacy: row.privacy, data: row.data } as BridgeEnvelope['records'][number];
+    return { id: recordId, type: row.type as string, title: row.title as string, privacy: row.privacy as BridgeEnvelope['records'][number]['privacy'], data: row.data as Record<string, unknown> };
   });
-  const envelope: BridgeEnvelope = { protocol: BRIDGE_PROTOCOL, version: BRIDGE_VERSION, appId: value.appId, requestId: value.requestId, exportedAt: value.exportedAt, records };
+  const envelope: BridgeEnvelope = { protocol: BRIDGE_PROTOCOL, version: BRIDGE_VERSION, appId, requestId, exportedAt, records };
   if (new TextEncoder().encode(JSON.stringify(envelope)).byteLength > BRIDGE_MAX_BYTES) fail('Aktarım paketi 5 MB sınırını aşıyor.');
   return envelope;
 }
