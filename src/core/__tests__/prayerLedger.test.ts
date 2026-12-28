@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayScoreItems, removeManualQaza, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
+import { dayScoreItems, removeCompletedQaza, removeManualQaza, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
 import { COMMAND_FORMAT, mergeCommandBackup, parseCommandBackup } from '../services/commandBackup';
 import { formatCommandContext } from '../../../functions/api/ai/assist';
 
@@ -71,4 +71,14 @@ test('Geri al yalnızca elle eklenen kazayı siler', () => {
   const once = removeManualQaza(ledger, 'Sabah');
   assert.deepEqual(once.qaza.map(q => q.id), ['2026-12-27-Sabah']);
   assert.equal(removeManualQaza(once, 'Sabah'), once);
+});
+
+test('Tamamlananları silmek bekleyen kazaya ve işaretlere dokunmaz', () => {
+  const ledger = { days: { '2026-12-27': { Sabah: true } }, lastSweep: '2026-12-28', qaza: [
+    { id: 'a', date: '2026-12-27', prayer: 'Öğle', completed: false },
+    { id: 'b', date: '2026-12-27', prayer: 'Yatsı', completed: true },
+  ] };
+  const result = removeCompletedQaza(ledger);
+  assert.deepEqual(result.qaza.map(q => q.id), ['a']);
+  assert.equal(result.days, ledger.days);
 });

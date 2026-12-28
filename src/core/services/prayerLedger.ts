@@ -81,6 +81,11 @@ export function removeManualQaza(ledger: PrayerLedger, prayer: string): PrayerLe
   return ledger;
 }
 
+/** Removes the completed entries the user says were written by mistake; debts stay. */
+export function removeCompletedQaza(ledger: PrayerLedger): PrayerLedger {
+  return { ...ledger, qaza: ledger.qaza.filter(item => !item.completed) };
+}
+
 /** An unreadable record is copied aside before the panel starts a new one. */
 export function keepUnreadableLedger(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
   try {
