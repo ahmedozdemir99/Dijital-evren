@@ -10,7 +10,7 @@ import {
 } from '../core/services/tekamul';
 import { openTek, refreshTekConnection, stepTek, useConnection } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
-import { farzNames, nafileNames, markPrayer, nextDay, removeManualQaza, keepUnreadableLedger, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
+import { farzNames, nafileNames, markPrayer, nextDay, removeManualQaza, keepUnreadableLedger, purgeMistakenQaza, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 const prayers = [
   'Sabah',
   'Öğle',
@@ -24,6 +24,7 @@ const prayers = [
 ];
 const localDay = () => localDateIso();
 function readPrayerLedger(): PrayerLedger {
+  purgeMistakenQaza();
   const stored = readStoredLedger();
   if (stored) return { ...stored, days: { ...stored.days, [localDay()]: stored.days[localDay()] || {} } };
   keepUnreadableLedger();
