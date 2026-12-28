@@ -10,7 +10,7 @@ import {
 } from '../core/services/tekamul';
 import { openTek, refreshTekConnection, stepTek, useConnection } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
-import { farzNames, nafileNames, markPrayer, nextDay, removeManualQaza, removeCompletedQaza, keepUnreadableLedger, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
+import { farzNames, nafileNames, markPrayer, nextDay, removeManualQaza, keepUnreadableLedger, purgeMistakenQaza, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 const prayers = [
   'Sabah',
   'Öğle',
@@ -24,6 +24,7 @@ const prayers = [
 ];
 const localDay = () => localDateIso();
 function readPrayerLedger(): PrayerLedger {
+  purgeMistakenQaza();
   const stored = readStoredLedger();
   if (stored) return { ...stored, days: { ...stored.days, [localDay()]: stored.days[localDay()] || {} } };
   keepUnreadableLedger();
@@ -45,10 +46,6 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
     qaza: [...previous.qaza, { id: 'manual-' + localDay() + '-' + prayer + '-' + Date.now(), date: localDay(), prayer, completed: false }],
   }));
   const undoQaza = (prayer: string) => setLedger(previous => removeManualQaza(previous, prayer));
-  const clearCompleted = () => {
-    if (window.confirm('Tamamlanan kaza kayıtlarının tümü silinsin mi? Bekleyen kazalar ve namaz işaretlerin değişmez.'))
-      setLedger(removeCompletedQaza);
-  };
   const completed = farzNames.filter(prayer => ledger.days[day]?.[prayer]).length;
   const nafileCompleted = nafileNames.filter(prayer => ledger.days[day]?.['nafile:' + prayer]).length;
   useEffect(() => { onCountChange(completed); }, [completed, onCountChange]);
@@ -103,7 +100,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
     </details>
     {day !== today && <p className="mt-1 text-xs">{editable ? 'Dünün işaretlerini düzeltebilirsin; kaza listesi buna göre güncellenir.' : 'Geçmiş gün kayıtları burada görüntülenir; düzenleme bugün ve dün için açıktır.'}</p>}
 
-    {ledger.qaza.some(item => item.completed) && <details className="mt-2 text-sm"><summary>Tamamlanan kazalar ({ledger.qaza.filter(item => item.completed).length})</summary><div className="mt-2 grid gap-1">{ledger.qaza.filter(item => item.completed).map(item => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => toggleQaza(item.id)} /><span className="line-through">{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div><button type="button" onClick={clearCompleted} className="cm-soft mt-2 w-full rounded-lg px-3 py-2 text-sm font-semibold">Tamamlananları sil</button></details>}
+    {ledger.qaza.some(item => item.completed) && <details className="mt-2 text-sm"><summary>Tamamlanan kazalar ({ledger.qaza.filter(item => item.completed).length})</summary><div className="mt-2 grid gap-1">{ledger.qaza.filter(item => item.completed).map(item => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => toggleQaza(item.id)} /><span className="line-through">{item.prayer} · {new Date(item.date + 'T12:00:00').toLocaleDateString('tr-TR')}</span></label>)}</div></details>}
   </div>;
 }
 

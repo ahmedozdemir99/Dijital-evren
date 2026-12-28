@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayScoreItems, removeCompletedQaza, removeManualQaza, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
+import { dayScoreItems, removeManualQaza, purgeMistakenQaza, PRAYER_LEDGER_KEY, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
 import { COMMAND_FORMAT, mergeCommandBackup, parseCommandBackup } from '../services/commandBackup';
 import { formatCommandContext } from '../../../functions/api/ai/assist';
 
@@ -73,12 +73,17 @@ test('Geri al yalnızca elle eklenen kazayı siler', () => {
   assert.equal(removeManualQaza(once, 'Sabah'), once);
 });
 
-test('Tamamlananları silmek bekleyen kazaya ve işaretlere dokunmaz', () => {
-  const ledger = { days: { '2026-12-27': { Sabah: true } }, lastSweep: '2026-12-28', qaza: [
+test('Sehven tamamlanan kazalar bir kez silinir, bekleyenler kalır', () => {
+  const data: Record<string, string> = {};
+  const storage = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; } };
+  const qaza = [
     { id: 'a', date: '2026-12-27', prayer: 'Öğle', completed: false },
     { id: 'b', date: '2026-12-27', prayer: 'Yatsı', completed: true },
-  ] };
-  const result = removeCompletedQaza(ledger);
-  assert.deepEqual(result.qaza.map(q => q.id), ['a']);
-  assert.equal(result.days, ledger.days);
+  ];
+  data[PRAYER_LEDGER_KEY] = JSON.stringify({ days: {}, qaza, lastSweep: '2026-12-28' });
+  purgeMistakenQaza(storage);
+  assert.deepEqual(JSON.parse(data[PRAYER_LEDGER_KEY]).qaza.map((q: { id: string }) => q.id), ['a']);
+  data[PRAYER_LEDGER_KEY] = JSON.stringify({ days: {}, qaza, lastSweep: '2026-12-28' });
+  purgeMistakenQaza(storage);
+  assert.equal(JSON.parse(data[PRAYER_LEDGER_KEY]).qaza.length, 2);
 });

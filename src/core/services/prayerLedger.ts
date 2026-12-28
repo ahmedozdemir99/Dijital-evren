@@ -81,9 +81,20 @@ export function removeManualQaza(ledger: PrayerLedger, prayer: string): PrayerLe
   return ledger;
 }
 
-/** Removes the completed entries the user says were written by mistake; debts stay. */
-export function removeCompletedQaza(ledger: PrayerLedger): PrayerLedger {
-  return { ...ledger, qaza: ledger.qaza.filter(item => !item.completed) };
+/**
+ * One-time cleanup asked for by the owner on 28.12.2026: the completed qaza
+ * entries listed then were written by mistake. A copy is kept on the device.
+ */
+export function purgeMistakenQaza(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  const flag = PRAYER_LEDGER_KEY + '.silinen-2026-12-28';
+  try {
+    const ledger = readStoredLedger(storage);
+    if (!ledger || storage.getItem(flag) !== null) return;
+    const mistaken = ledger.qaza.filter(item => item.completed && item.date <= '2026-12-28');
+    storage.setItem(flag, JSON.stringify(mistaken));
+    if (mistaken.length)
+      storage.setItem(PRAYER_LEDGER_KEY, JSON.stringify({ ...ledger, qaza: ledger.qaza.filter(item => !mistaken.includes(item)) }));
+  } catch { /* storage is unavailable; try again next time */ }
 }
 
 /** An unreadable record is copied aside before the panel starts a new one. */
