@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayScoreItems, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
+import { dayScoreItems, removeManualQaza, markPrayer, mergeLedgers, parseLedger, prayerAndTekItems, sweepLedger } from '../services/prayerLedger';
 import { COMMAND_FORMAT, mergeCommandBackup, parseCommandBackup } from '../services/commandBackup';
 import { formatCommandContext } from '../../../functions/api/ai/assist';
 
@@ -61,4 +61,14 @@ test('31 günlük görev özeti asistana sığar', () => {
 test('Ana ekran ve Komuta Merkezi bugünün beş farzını aynı sayar', () => {
   assert.equal(dayScoreItems({ days: {} }, '2026-12-27', '2026-12-27', [{ done: true }], []).length, 6);
   assert.equal(dayScoreItems({ days: {} }, '2026-12-01', '2026-12-27', [{ done: true }], []).length, 1);
+});
+
+test('Geri al yalnızca elle eklenen kazayı siler', () => {
+  const ledger = { days: {}, lastSweep: '2026-12-28', qaza: [
+    { id: '2026-12-27-Sabah', date: '2026-12-27', prayer: 'Sabah', completed: false },
+    { id: 'manual-1', date: '2026-12-28', prayer: 'Sabah', completed: false },
+  ] };
+  const once = removeManualQaza(ledger, 'Sabah');
+  assert.deepEqual(once.qaza.map(q => q.id), ['2026-12-27-Sabah']);
+  assert.equal(removeManualQaza(once, 'Sabah'), once);
 });

@@ -10,7 +10,7 @@ import {
 } from '../core/services/tekamul';
 import { openTek, refreshTekConnection, stepTek, useConnection } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
-import { farzNames, nafileNames, markPrayer, nextDay, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
+import { farzNames, nafileNames, markPrayer, nextDay, removeManualQaza, keepUnreadableLedger, sweepLedger, readStoredLedger, PRAYER_LEDGER_KEY, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 const prayers = [
   'Sabah',
   'Öğle',
@@ -26,6 +26,7 @@ const localDay = () => localDateIso();
 function readPrayerLedger(): PrayerLedger {
   const stored = readStoredLedger();
   if (stored) return { ...stored, days: { ...stored.days, [localDay()]: stored.days[localDay()] || {} } };
+  keepUnreadableLedger();
   return { days: { [localDay()]: {} }, qaza: [], lastSweep: localDay() };
 }
 function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: string; onCountChange: (count: number) => void }) {
@@ -43,6 +44,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
     ...previous,
     qaza: [...previous.qaza, { id: 'manual-' + localDay() + '-' + prayer + '-' + Date.now(), date: localDay(), prayer, completed: false }],
   }));
+  const undoQaza = (prayer: string) => setLedger(previous => removeManualQaza(previous, prayer));
   const completed = farzNames.filter(prayer => ledger.days[day]?.[prayer]).length;
   const nafileCompleted = nafileNames.filter(prayer => ledger.days[day]?.['nafile:' + prayer]).length;
   useEffect(() => { onCountChange(completed); }, [completed, onCountChange]);
@@ -60,7 +62,7 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
           {farzNames.map(prayer => {
             const prayerPending = pending.filter(item => item.prayer === prayer);
             const next = prayerPending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
-            return <div key={prayer} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2">
+            return <div key={prayer} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2">
               <span className="text-sm font-semibold">{prayer}</span>
               <div className="flex items-center gap-2">
                 <b className="min-w-6 text-center tabular-nums">{prayerPending.length}</b>
@@ -68,6 +70,12 @@ function PrayerLedgerPanel({ day, today, onCountChange }: { day: string; today: 
                   className="cm-soft rounded-lg px-2 py-1 text-xs font-semibold">
                   Kaza ekle
                 </button>
+                {prayerPending.some(item => item.id.startsWith('manual-')) && (
+                  <button type="button" onClick={() => undoQaza(prayer)} aria-label={prayer + ' için elle eklenen kazayı geri al'}
+                    className="cm-soft rounded-lg px-2 py-1 text-xs font-semibold">
+                    Geri al
+                  </button>
+                )}
                 <button type="button" disabled={!next} onClick={() => next && toggleQaza(next.id)}
                   className="cm-soft rounded-lg px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40">
                   Kıldım

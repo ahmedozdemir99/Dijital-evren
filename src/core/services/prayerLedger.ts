@@ -71,6 +71,24 @@ export function dayScoreItems(ledger: Pick<PrayerLedger, 'days'>, day: string, t
   return [...tasks, ...extra.farz, ...extra.tek];
 }
 
+/** Takes back the latest hand-added debt of a prayer; automatic entries are never removed here. */
+export function removeManualQaza(ledger: PrayerLedger, prayer: string): PrayerLedger {
+  for (let i = ledger.qaza.length - 1; i >= 0; i--) {
+    const item = ledger.qaza[i];
+    if (item.prayer === prayer && !item.completed && item.id.startsWith('manual-'))
+      return { ...ledger, qaza: ledger.qaza.filter((_, index) => index !== i) };
+  }
+  return ledger;
+}
+
+/** An unreadable record is copied aside before the panel starts a new one. */
+export function keepUnreadableLedger(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  try {
+    const raw = storage.getItem(PRAYER_LEDGER_KEY);
+    if (raw && !readStoredLedger(storage)) storage.setItem(PRAYER_LEDGER_KEY + '.bozuk', raw);
+  } catch { /* storage is unavailable */ }
+}
+
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
   Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
