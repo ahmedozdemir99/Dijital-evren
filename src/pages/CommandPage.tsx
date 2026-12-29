@@ -268,6 +268,8 @@ function ProgramAccordion() {
     date.setDate(date.getDate() - i - 1);
     return done[localDateIso(date)] || [];
   }).flat());
+  // The family plan already holds a weekly schedule, so it is not listed twice.
+  const hasFamilyPlan = !!loadFamilyPlan().text;
   const todayName = noon.toLocaleDateString('tr-TR', { weekday: 'long' });
   const toggle = (id: string) => {
     const all = readObject<string[]>(PROGRAM_KEY);
@@ -276,11 +278,12 @@ function ProgramAccordion() {
     try { localStorage.setItem(PROGRAM_KEY, JSON.stringify(next)); setError(''); }
     catch { setError('İşaret kaydedilemedi.'); }
     setDone(next);
+    window.dispatchEvent(new Event('evren-program'));
   };
   return (
     <div className="grid gap-2">
       <p className="text-center text-sm font-semibold text-[var(--mint)]!">İlim • İbadet • Ahlak • Hizmet</p>
-      {programSections.map(section => {
+      {programSections.filter(section => !(hasFamilyPlan && section.title.startsWith('Haftalık'))).map(section => {
         const weekly = section.title.startsWith('Haftalık');
         const sport = section.title.startsWith('Spor');
         const rows = section.items.map(item => {
@@ -435,7 +438,17 @@ function periodDates(period: Period, day: string, recorded: string[]) {
 }
 function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: History; ledger: { days: PrayerLedger['days'] }; day: string }) {
   const [period, setPeriod] = useState<Period>('day');
-  const recorded = [...new Set([...Object.keys(log), ...Object.keys(tek), ...Object.keys(ledger.days)])].sort();
+  const [program, setProgram] = useState(() => readProgramData().program);
+  useEffect(() => {
+    const refresh = () => setProgram(readProgramData().program);
+    window.addEventListener('evren-program', refresh);
+    window.addEventListener('storage', refresh);
+    return () => { window.removeEventListener('evren-program', refresh); window.removeEventListener('storage', refresh); };
+  }, []);
+  // Weekly and sports items are choices, not daily targets, so they are not scored.
+  const programIds = programSections.filter(section => !/^(Haftalık|Spor)/.test(section.title))
+    .flatMap(section => section.items.map(item => section.title + '|' + item));
+  const recorded = [...new Set([...Object.keys(log), ...Object.keys(tek), ...Object.keys(ledger.days), ...Object.keys(program)])].sort();
   const dates = periodDates(period, day, recorded);
   const report = (range: string[]) => {
     const groups = new Map<string, { total: number; done: number }>();
@@ -450,6 +463,8 @@ function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: Hist
       const extra = prayerAndTekItems(ledger, value, counted(tek[value]));
       extra.farz.forEach(item => count('Farz namazlar', item.done));
       extra.tek.forEach(item => count('Tekâmül', item.done));
+      const ticked = program[value];
+      if (ticked?.length) programIds.forEach(id => count('Günlük yaşam programı', ticked.includes(id)));
     });
     const total = [...groups.values()].reduce((n, group) => n + group.total, 0);
     const done = [...groups.values()].reduce((n, group) => n + group.done, 0);
