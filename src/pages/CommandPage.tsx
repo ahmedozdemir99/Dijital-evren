@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { duas } from './duaData';
 import { programSections } from './programData';
+import { PROGRAM_KEY, EZBER_KEY, readProgramData } from '../core/services/commandBackup';
 import {
   ChevronLeft,
   ChevronRight,
@@ -40,7 +41,7 @@ import { stats } from '../core/services/tally';
 import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySalawat } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
-import { useTek, saveTekMemory } from '../core/services/tekamulLink';
+import { useTek, saveTekMemory, saveTekProgram } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
 import { counted } from '../core/services/tekamul';
 import './command.css';
@@ -233,8 +234,6 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
-const PROGRAM_KEY = 'evren.program.v1';
-const EZBER_KEY = 'evren.ezber.v1';
 const ezberStates = ['Çalışılıyor', 'Ezberlendi', 'Tekrar edildi'];
 function readObject<T>(key: string): Record<string, T> {
   try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
@@ -243,6 +242,24 @@ function ProgramAccordion() {
   const [done, setDone] = useState(() => readObject<string[]>(PROGRAM_KEY));
   const [error, setError] = useState('');
   const day = localDateIso();
+  const [synced, setSynced] = useState(false);
+  const today = JSON.stringify(done[day] ?? null);
+  // Send the whole day, and keep trying until Tekâmül confirms it.
+  useEffect(() => {
+    const list: string[] | null = JSON.parse(today);
+    setSynced(false);
+    if (!list) return;
+    let timer = 0;
+    let stopped = false;
+    const send = async () => {
+      const ok = await saveTekProgram(day, list);
+      if (stopped) return;
+      if (ok) setSynced(true);
+      else timer = window.setTimeout(send, 3000);
+    };
+    void send();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [day, today]);
   const toggle = (id: string) => {
     const all = readObject<string[]>(PROGRAM_KEY);
     const list = all[day] || [];
@@ -275,6 +292,7 @@ function ProgramAccordion() {
         </details>
       ))}
       {error && <p role="alert">{error}</p>}
+      {done[day] && <p role="status" className="text-sm">{synced ? 'Tekâmül’e işlendi.' : 'Tekâmül bağlantısı bekleniyor…'}</p>}
       <p className="text-center text-base! leading-7! text-[var(--ink)]!">
         “Rabbimiz! Bize dünyada iyilik, ahirette de iyilik ver ve bizi cehennem azabından koru.” (Bakara, 2/201)
       </p>
@@ -621,7 +639,7 @@ export default function CommandPage() {
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined }, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined, ...readProgramData() }, null, 2)], { type: 'application/json' }),
     );
     a.download = 'Komuta-Merkezi-Yedek-' + today + '.json';
     a.click();
@@ -636,7 +654,7 @@ export default function CommandPage() {
     try {
       const raw = await file.text();
       const incoming = parseCommandBackup(raw);
-      const before = { log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined };
+      const before = { log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined, ...readProgramData() };
       const merged = mergeCommandBackup(before, incoming);
       persistCommandBackup(merged);
       setLog(merged.log);

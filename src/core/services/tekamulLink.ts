@@ -107,6 +107,9 @@ export function stepTek(
 ) {
   return sendTek(day, { type: 'evren.step.v1', slot, name, delta });
 }
+export function saveTekProgram(day: string, done: string[]) {
+  return sendTek(day, { type: 'evren.program.v1', done });
+}
 export function saveTekMemory(day: string, name: string, status: string) {
   return sendTek(day, { type: 'evren.memory.v1', name, status });
 }

@@ -4,6 +4,10 @@ import { parseSummary, TEK_KEY, type History, type Summary } from './tekamul';
 
 export const COMMAND_KEY = 'evren.ajanda.v1';
 export const COMMAND_FORMAT = 'evren-komuta-v1';
+export const PROGRAM_KEY = 'evren.program.v1';
+export const EZBER_KEY = 'evren.ezber.v1';
+export type Program = Record<string, string[]>;
+export type Ezber = Record<string, string>;
 export const MAX_COMMAND_BYTES = 10 * 1024 * 1024;
 
 export type Task = { id: string; title: string; label: string; url: string; done: boolean };
@@ -51,6 +55,23 @@ function validHistory(v: unknown): History {
   }
   return result;
 }
+function validProgram(v: unknown): Program {
+  if (!object(v) || !Object.entries(v).every(([day, list]) =>
+    dayValid(day) && Array.isArray(list) && list.length <= 100 && list.every(x => str(x, 200))))
+    throw new Error('Geçersiz günlük program kaydı.');
+  return v as Program;
+}
+function validEzber(v: unknown): Ezber {
+  if (!object(v) || !Object.entries(v).every(([name, status]) => name.length <= 90 && str(status, 40)))
+    throw new Error('Geçersiz ezber kaydı.');
+  return v as Ezber;
+}
+export function readProgramData(): { program: Program; ezber: Ezber } {
+  const read = <T,>(key: string, valid: (v: unknown) => T, empty: T) => {
+    try { return valid(JSON.parse(localStorage.getItem(key) || '{}')); } catch { return empty; }
+  };
+  return { program: read(PROGRAM_KEY, validProgram, {}), ezber: read(EZBER_KEY, validEzber, {}) };
+}
 export function readCommandLog(): Log {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(COMMAND_KEY) || '{}');
@@ -61,13 +82,15 @@ export function readCommandLog(): Log {
         : [])) as Log;
   } catch { return {}; }
 }
-export type CommandData = { log: Log; tek: History; prayers?: PrayerLedger };
+export type CommandData = { log: Log; tek: History; prayers?: PrayerLedger; program?: Program; ezber?: Ezber };
 export function parseCommandBackup(text: string): CommandData {
   if (new TextEncoder().encode(text).length > MAX_COMMAND_BYTES) throw new Error('Dosya 10 MB sınırını aşıyor.');
   const data: unknown = JSON.parse(text);
   if (object(data) && data.format === COMMAND_FORMAT)
     return { log: validLog(data.log), tek: validHistory(data.tek),
-      ...(data.prayers ? { prayers: parseLedger(data.prayers) } : {}) };
+      ...(data.prayers ? { prayers: parseLedger(data.prayers) } : {}),
+      ...(data.program ? { program: validProgram(data.program) } : {}),
+      ...(data.ezber ? { ezber: validEzber(data.ezber) } : {}) };
   return { log: validLog(data), tek: {} }; // Earlier “Tüm günleri indir” exports.
 }
 export function mergeCommandBackup(current: CommandData, incoming: CommandData): CommandData {
@@ -84,11 +107,19 @@ export function mergeCommandBackup(current: CommandData, incoming: CommandData):
   }
   const prayers = current.prayers && incoming.prayers
     ? mergeLedgers(current.prayers, incoming.prayers) : current.prayers ?? incoming.prayers;
-  return { log, tek: { ...incoming.tek, ...current.tek }, ...(prayers ? { prayers } : {}) };
+  const program: Program = { ...current.program };
+  for (const [day, list] of Object.entries(incoming.program ?? {}))
+    program[day] = [...new Set([...(program[day] ?? []), ...list])];
+  const ezber = { ...incoming.ezber, ...current.ezber };
+  return { log, tek: { ...incoming.tek, ...current.tek }, ...(prayers ? { prayers } : {}),
+    ...(current.program || incoming.program ? { program } : {}),
+    ...(current.ezber || incoming.ezber ? { ezber } : {}) };
 }
-export function persistCommandBackup(data: { log: Log; tek: Record<string, Summary>; prayers?: PrayerLedger }, storage: Pick<Storage,'getItem'|'setItem'|'removeItem'> = localStorage) {
+export function persistCommandBackup(data: { log: Log; tek: Record<string, Summary>; prayers?: PrayerLedger; program?: Program; ezber?: Ezber }, storage: Pick<Storage,'getItem'|'setItem'|'removeItem'> = localStorage) {
   const writes: [string, string][] = [[COMMAND_KEY, JSON.stringify(data.log)], [TEK_KEY, JSON.stringify(data.tek)]];
   if (data.prayers) writes.push([PRAYER_LEDGER_KEY, JSON.stringify(data.prayers)]);
+  if (data.program) writes.push([PROGRAM_KEY, JSON.stringify(data.program)]);
+  if (data.ezber) writes.push([EZBER_KEY, JSON.stringify(data.ezber)]);
   const done: [string, string | null][] = [];
   try {
     for (const [key, next] of writes) {
