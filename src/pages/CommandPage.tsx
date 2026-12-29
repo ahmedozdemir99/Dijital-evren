@@ -241,7 +241,8 @@ function DuaAccordion() {
           }}>
           <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">{index + 1}. {dua.title}</summary>
           <div className="mt-3 grid gap-3 break-words">
-            <p lang="ar" dir="rtl" className="text-3xl! font-semibold leading-[2.2]! text-[var(--mint)]!">{dua.arabic}</p>
+            <p lang="ar" dir="rtl" style={{ fontFamily: "'Amiri', 'Scheherazade New', serif" }}
+              className="text-center text-[2rem]! leading-[2.4]! text-[var(--mint)]!">{dua.arabic}</p>
             <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Okunuşu:</strong> {dua.reading}</p>
             <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Anlamı:</strong> {dua.meaning}</p>
             <p className="text-sm text-[var(--muted)]">{dua.source}</p>

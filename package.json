@@ -13,6 +13,7 @@
     "test": "node --import tsx --test src/core/__tests__/*.test.ts"
   },
   "dependencies": {
+    "@fontsource/amiri": "^6.0.0",
     "@google/genai": "^3.6.1",
     "@supabase/supabase-js": "2.119.2",
     "@tailwindcss/vite": "^4.3.3",
