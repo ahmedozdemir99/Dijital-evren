@@ -29,6 +29,7 @@ const SettingsPage = lazy(() =>
 );
 
 const KomutanLogarPage = lazy(() => import('./pages/KomutanLogarPage'));
+const PropheticPathPage = lazy(() => import('./pages/PropheticPathPage').then((m) => ({ default: m.PropheticPathPage })));
 
 const CollectionsPage = lazy(() =>
   import('./pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage }))
@@ -160,6 +161,7 @@ export default function App() {
             <Route path="/entegrasyonlar" element={wrap('Entegrasyonlar', <IntegrationsPage />)} />
             <Route path="/komuta" element={wrap("Komuta Merkezi", <CommandPage />)} />
             <Route path="/komutan-logar" element={wrap("Komutan Logar", <KomutanLogarPage />)} />
+            <Route path="/peygamberimizi-tani" element={wrap("Peygamberimizi Tanı ve Sünnetiyle Yaşa", <PropheticPathPage />)} />
             <Route path="/gunce" element={<Navigate replace to="/komuta" />} />
             <Route path="/koleksiyonlar" element={wrap('Koleksiyonlar', <CollectionsPage />)} />
             <Route path="/ayarlar" element={wrap('Ayarlar', <SettingsPage />)} />
