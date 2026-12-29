@@ -260,6 +260,15 @@ function ProgramAccordion() {
     void send();
     return () => { stopped = true; window.clearTimeout(timer); };
   }, [day, today]);
+  // The weekly program resets on Monday; a tick from an earlier day of the week stays visible.
+  const noon = new Date(day + 'T12:00:00');
+  const weekday = (noon.getDay() + 6) % 7;
+  const earlier = new Set(Array.from({ length: weekday }, (_, i) => {
+    const date = new Date(noon);
+    date.setDate(date.getDate() - i - 1);
+    return done[localDateIso(date)] || [];
+  }).flat());
+  const todayName = noon.toLocaleDateString('tr-TR', { weekday: 'long' });
   const toggle = (id: string) => {
     const all = readObject<string[]>(PROGRAM_KEY);
     const list = all[day] || [];
@@ -271,26 +280,34 @@ function ProgramAccordion() {
   return (
     <div className="grid gap-2">
       <p className="text-center text-sm font-semibold text-[var(--mint)]!">İlim • İbadet • Ahlak • Hizmet</p>
-      {programSections.map(section => (
-        <details key={section.title} name="program" className="rounded-lg border-2 border-[var(--mint)] p-3">
-          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">
-            {section.title}
-            {!infoOnly(section.title) && ' · ' + section.items.filter(item => done[day]?.includes(section.title + '|' + item)).length + '/' + section.items.length}
-          </summary>
-          <ul className="mt-3 grid gap-2 text-base leading-7 text-[var(--ink)]">
-            {section.items.map(item => infoOnly(section.title) ? <li key={item}>{item}</li> : (
-              <li key={item}>
-                <label className="flex items-start gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--mint)]"
-                    checked={!!done[day]?.includes(section.title + '|' + item)}
-                    onChange={() => toggle(section.title + '|' + item)} />
-                  <span>{item}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
+      {programSections.map(section => {
+        const weekly = section.title.startsWith('Haftalık');
+        const sport = section.title.startsWith('Spor');
+        const rows = section.items.map(item => {
+          const id = section.title + '|' + item;
+          const before = weekly && earlier.has(id);
+          return { item, id, before, checked: before || !!done[day]?.includes(id), isToday: weekly && item.startsWith(todayName + ':') };
+        });
+        const count = rows.filter(row => row.checked).length;
+        return (
+          <details key={section.title} name="program" className="rounded-lg border-2 border-[var(--mint)] p-3">
+            <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">
+              {section.title} · {sport ? count + ' yapıldı' : count + '/' + rows.length}
+            </summary>
+            <ul className="mt-3 grid gap-2 text-base leading-7 text-[var(--ink)]">
+              {rows.map(row => (
+                <li key={row.item} className={row.isToday ? 'rounded-lg border-2 border-[var(--mint)] p-2 font-bold' : ''}>
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--mint)]"
+                      checked={row.checked} disabled={row.before} onChange={() => toggle(row.id)} />
+                    <span>{row.item}{row.isToday && ' (bugün)'}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
       {error && <p role="alert">{error}</p>}
       {done[day] && <p role="status" className="text-sm">{synced ? 'Tekâmül’e işlendi.' : 'Tekâmül bağlantısı bekleniyor…'}</p>}
       <p className="text-center text-base! leading-7! text-[var(--ink)]!">
@@ -300,7 +317,6 @@ function ProgramAccordion() {
   );
 }
 
-const infoOnly = (title: string) => /^(Uyku|Haftalık|Spor)/.test(title);
 function DuaAccordion() {
   const history = useTek();
   const [local, setLocal] = useState(() => readObject<string>(EZBER_KEY));
