@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked, ChevronDown } from 'lucide-react';
+import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked, ChevronDown, PlayCircle } from 'lucide-react';
 import { PROPHETIC_LESSONS, PROPHETIC_SOURCE_GUIDE } from './propheticLearningData';
 
 type Entry = { checked: string[]; reflection: string };
 const STORAGE_KEY = 'evren.propheticPath.daily.v1';
 const topics = [
-  { id: 'siyer', title: 'Siyer', subtitle: 'Hayatı ve risalet dönemi', detail: 'Mekke ve Medine dönemlerini kronolojik olarak öğren. Olayları tarih, bağlam ve güvenilir siyer kaynaklarıyla birlikte incele.' },
-  { id: 'shamail', title: 'Şemâil', subtitle: 'Güzel yaşayışı ve kişisel özellikleri', detail: 'Peygamberimizin görünüşü, konuşması, sade yaşayışı ve günlük alışkanlıkları hakkındaki rivayetleri kaynaklarıyla oku.' },
-  { id: 'akhlaq', title: 'Ahlâkı', subtitle: 'Merhamet, doğruluk, sabır ve tevazu', detail: 'Her gün bir ahlâk başlığı seç. O gün bu değeri ailede, okulda veya günlük ilişkilerinde bilinçli biçimde uygula.' },
-  { id: 'worship', title: 'İbadet hayatı', subtitle: 'Namaz, dua, zikir ve Kur’an', detail: 'İbadetlerle ilgili sahih rivayetleri öğren; farzları, mevcut ibadet düzenini ve kişisel sorumluluklarını birbirine karıştırmadan takip et.' },
-  { id: 'family', title: 'Aile ve insan ilişkileri', subtitle: 'Aile, komşu, çocuk, yetim ve toplum', detail: 'Aile hukukunu, komşuluk adabını, çocuklara şefkati ve farklı insanlarla adaletli muameleyi örneklerle çalış.' },
-  { id: 'sunnah', title: 'Günlük sünnetler', subtitle: 'Bilgiden davranışa', detail: 'Bir sünnet veya güzel davranış seç. Uygulama imkânını ve rivayetin sıhhat derecesini kontrol ederek hayatına taşı.' },
+  { id: 'siyer', group: 'know', title: 'Siyer', subtitle: 'Hayatı ve risalet dönemi', detail: 'Doğumu, çocukluğu, gençliği, ilk vahiy, Mekke dönemi, hicret, Medine dönemi ve Veda Hutbesi.', videos: [{title:'Hz. Muhammed’in Hayatı – Diyanet Dijital',url:'https://www.youtube.com/watch?v=8jhcbvOYPjc'},{title:'Peygamberimizin İzinde – Diyanet TV bölümleri',url:'https://www.diyanet.tv/peygamberimizin-izinde/bolumler'}] },
+  { id: 'shamail', group: 'know', title: 'Şemâil ve şahsiyeti', subtitle: 'Güzel yaşayışı ve kişisel özellikleri', detail: 'Görünüşü, konuşması, sade yaşayışı, güvenilirliği, merhameti ve insanlarla ilişkileri; rivayetler kaynaklarıyla değerlendirilir.', videos: [{title:'Peygamberimizin örnek kişiliği ve özellikleri',url:'https://www.youtube.com/watch?v=8jhcbvOYPjc'}] },
+  { id: 'akhlaq', group: 'live', title: 'Ahlâkı', subtitle: 'Merhamet, doğruluk, sabır ve tevazu', detail: 'Merhamet, doğruluk, adalet, yumuşaklık, sabır, affedicilik ve öfkeyi kontrol etme.', videos: [{title:'İslam adalettir, insanlıktır, nezakettir – Diyanet TV',url:'https://www.diyanet.tv/peygamberimizin-izinde/video/islam-adalettir-insanliktir-nezakettir'}] },
+  { id: 'worship', group: 'live', title: 'İbadet hayatı', subtitle: 'Namaz, dua, zikir ve Kur’an', detail: 'Resûlullah’ın namazı, duası, Kur’an tilaveti, orucu ve ibadetlerde devamlılığı.', videos: [{title:'Peygamberimizin ibadet ve kulluk hayatı – Diyanet TV',url:'https://www.diyanet.tv/yeni-gune-merhaba/video/peygamberimizin-s-a-s-ibadet-ve-kulluk-hayati--yeni-gune-merhaba-1616-bolum'}] },
+  { id: 'family', group: 'live', title: 'Aile ve insan ilişkileri', subtitle: 'Aile, komşu, çocuk, yetim ve toplum', detail: 'Aile fertlerine muamele, komşuluk, çocuklara şefkat, yetimlerin korunması, kardeşlik ve toplumsal ilişkiler.', videos: [{title:'Peygamberimizin örnek aile hayatı – Diyanet TV',url:'https://www.diyanet.tv/bereket-vakti/video/hz-peygamberin-sas-ornek-aile-hayati-hatice-kahyaoglu'}] },
+  { id: 'sunnah', group: 'live', title: 'Günlük sünnetler', subtitle: 'Bilgiden davranışa', detail: 'Günlük hayatta uygulanabilecek sünnetler; rivayetlerin kaynağı ve sıhhat derecesi dikkate alınarak öğrenilir.', videos: [{title:'Sünnet nedir? – Diyanet TV',url:'https://www.diyanet.tv/guncel-dini-meseleler/video/sunnet-nedir'}] },
 ];
+const learningGroups = [{id:'know',title:'Peygamberimizi Tanı',subtitle:'Hayatı, şahsiyeti ve risaleti'},{id:'live',title:'Sünnetiyle Yaşa',subtitle:'Ahlâkı, ibadeti ve günlük hayatı'}];
 const today = () => new Date().toLocaleDateString('sv-SE');
 function readEntries(): Record<string, Entry> {
   try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) as Record<string, Entry> : {}; }
@@ -22,6 +23,7 @@ export function PropheticPathPage() {
   const [entries, setEntries] = useState<Record<string, Entry>>(readEntries);
   const [active, setActive] = useState(today());
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
   const [showSourceGuide, setShowSourceGuide] = useState(false);
   const entry = entries[active] ?? { checked: [], reflection: '' };
@@ -42,29 +44,30 @@ export function PropheticPathPage() {
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Günlük takip</h2><p className="mt-0.5 text-xs opacity-65">İşaretlemeler bu cihazda saklanır.</p></div><input aria-label="Çalışma tarihi" type="date" value={active} max={today()} onChange={e => setActive(e.target.value)} className="min-h-9 rounded-lg border border-current/20 bg-transparent px-2.5 text-sm"/></div>
       <div className="mt-3 flex items-center justify-between text-sm"><strong>{completed}/6 tamamlandı</strong><span className="tabular-nums">%{percent}</span></div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"><div className="h-full rounded-full bg-[#B99A62] transition-all" style={{width: percent + '%'}}/></div>
-      <h3 className="mb-2 mt-4 text-sm font-semibold">Öğrenme alanları</h3>
-      <div className="divide-y divide-current/10">
-        {topics.map((topic, index) => {
-          const isOpen = expandedTopic === topic.id;
-          const isChecked = entry.checked.includes(topic.id);
-          return <div key={topic.id} className="py-1">
-            <div className="flex items-center gap-2">
-              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2"><input type="checkbox" checked={isChecked} onChange={e => update({checked: e.target.checked ? [...entry.checked, topic.id] : entry.checked.filter(id => id !== topic.id)})} className="size-4 shrink-0 accent-[#94713B]"/><span className="min-w-0"><span className="block text-sm font-medium">{topic.title}</span><span className="block text-xs opacity-60">{topic.subtitle}</span></span></label>
-              <button type="button" aria-label={topic.title + ' açıklaması'} aria-expanded={isOpen} onClick={() => setExpandedTopic(isOpen ? null : topic.id)} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B99A62] dark:hover:bg-white/5"><ChevronDown size={17} className={isOpen ? 'rotate-180' : ''}/></button>
-            </div>
-            {isOpen && <p className="mb-2 ml-7 pr-2 text-sm leading-6 opacity-75">{topic.detail}</p>}
-          </div>;
-        })}
-      </div>
-    </section>
-    <section className="rounded-2xl border border-current/10 bg-white p-4 dark:bg-[#1C2633]">
-      <div className="mb-3"><h2 className="flex items-center gap-2 font-semibold"><BookMarked size={18}/> Kaynaklı günlük dersler</h2><p className="mt-1 text-xs opacity-65">Bir dersi seçerek özetini, uygulamasını ve kaynaklarını gör.</p></div>
-      <div className="divide-y divide-current/10">
-        {PROPHETIC_LESSONS.map((lesson, index) => {
-          const isOpen = expandedLesson === lesson.id;
-          return <div key={lesson.id}>
-            <button type="button" aria-expanded={isOpen} onClick={() => setExpandedLesson(isOpen ? null : lesson.id)} className="flex min-h-11 w-full items-center justify-between gap-3 py-2.5 text-left text-sm font-medium hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B99A62]"><span><span className="mr-2 text-xs opacity-45">{String(index + 1).padStart(2, '0')}</span>{lesson.title}</span><ChevronDown size={17} className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}/></button>
-            {isOpen && <div className="pb-3 pl-6"><p className="text-sm leading-6 opacity-85">{lesson.summary}</p><p className="mt-2 text-sm leading-6"><strong>Bugünün uygulaması:</strong> {lesson.practice}</p><p className="mt-2 text-xs leading-5 opacity-65"><strong>Kaynaklar:</strong> {lesson.refs.join(' • ')}</p></div>}
+      <h3 className="mb-2 mt-4 text-sm font-semibold">Öğrenme programı</h3>
+      <div className="space-y-2">
+        {learningGroups.map(group => {
+          const groupOpen = expandedGroup === group.id;
+          const groupTopics = topics.filter(topic => topic.group === group.id);
+          return <div key={group.id} className="overflow-hidden rounded-xl border border-current/10">
+            <button type="button" aria-expanded={groupOpen} onClick={() => setExpandedGroup(groupOpen ? null : group.id)} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left">
+              <span><span className="block text-sm font-semibold">{group.title}</span><span className="block text-xs opacity-60">{group.subtitle}</span></span>
+              <ChevronDown size={18} className={groupOpen ? 'rotate-180' : ''}/>
+            </button>
+            {groupOpen && <div className="border-t border-current/10 px-3">
+              {groupTopics.map(topic => {
+                const isOpen = expandedTopic === topic.id;
+                const isChecked = entry.checked.includes(topic.id);
+                return <div key={topic.id} className="border-b border-current/10 py-2 last:border-0">
+                  <div className="flex items-center gap-2">
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1"><input type="checkbox" checked={isChecked} onChange={e => update({checked: e.target.checked ? [...entry.checked, topic.id] : entry.checked.filter(id => id !== topic.id)})} className="size-4 shrink-0 accent-[#94713B]"/><span className="min-w-0"><span className="block text-sm font-medium">{topic.title}</span><span className="block text-xs opacity-60">{topic.subtitle}</span></span></label>
+                    <button type="button" aria-label={topic.title + ' ayrıntıları'} aria-expanded={isOpen} onClick={() => setExpandedTopic(isOpen ? null : topic.id)} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5"><ChevronDown size={17} className={isOpen ? 'rotate-180' : ''}/></button>
+                  </div>
+                  {isOpen && <div className="ml-7 space-y-2 pb-2 pt-1"><p className="text-sm leading-6 opacity-80">{topic.detail}</p><div><p className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">İlgili videolar</p>{topic.videos.map(video => <a key={video.url} href={video.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 py-1.5 text-sm text-[#B58A4B] hover:underline"><PlayCircle size={16} className="shrink-0"/>{video.title}</a>)}</div></div>}
+                </div>;
+              })}
+              {group.id === 'live' && <div className="py-2"><p className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Kaynaklı günlük dersler</p>{PROPHETIC_LESSONS.map((lesson,index) => {const isOpen=expandedLesson===lesson.id;return <div key={lesson.id} className="border-t border-current/10"><button type="button" aria-expanded={isOpen} onClick={() => setExpandedLesson(isOpen?null:lesson.id)} className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-sm"><span>{String(index+1).padStart(2,'0')} · {lesson.title}</span><ChevronDown size={16} className={isOpen?'rotate-180':''}/></button>{isOpen && <div className="pb-3 pl-4 text-sm leading-6"><p>{lesson.summary}</p><p className="mt-1"><strong>Uygulama:</strong> {lesson.practice}</p><p className="mt-1 text-xs opacity-65"><strong>Kaynaklar:</strong> {lesson.refs.join(' • ')}</p></div>}</div>})}</div>}
+            </div>}
           </div>;
         })}
       </div>
