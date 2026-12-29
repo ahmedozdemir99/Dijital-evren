@@ -567,8 +567,12 @@ const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
   const cloud = useLibraryCloud();
-  const active = cloud.books.filter(
-    (b) => b.status === 'reading' && b.currentPage < b.totalPages,
+  // Ignore stale cloud entries that no longer exist in the user's library.
+  const excludedLibraryTitles = new Set(['sahnenin dışındakiler', 'beş şehir']);
+  const active = cloud.books.filter((b) =>
+    b.status === 'reading' &&
+    b.currentPage < b.totalPages &&
+    !excludedLibraryTitles.has(b.title.trim().toLocaleLowerCase('tr-TR')),
   );
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
