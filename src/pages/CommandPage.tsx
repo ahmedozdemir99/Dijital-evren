@@ -207,7 +207,7 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
         <div className="mt-3 break-words border-t border-[var(--line)] pt-3">
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
             className="flex w-full items-center justify-between gap-3 text-left font-semibold">
-            <span className="flex-1">Haftalık program</span>
+            <span className="flex-1 text-left!">Haftalık program</span>
             <ChevronRight aria-hidden="true" size={18} className={expanded ? 'rotate-90' : ''} />
           </button>
           {text ? (
@@ -299,7 +299,7 @@ function ProgramAccordion() {
             </summary>
             <ul className="mt-3 grid gap-2 text-base leading-7 text-[var(--ink)]">
               {rows.map(row => (
-                <li key={row.item} className={row.isToday ? 'rounded-lg border-2 border-[var(--mint)] p-2 font-bold' : ''}>
+                <li key={row.item} className={'rounded-lg border-2 py-1 px-1 ' + (row.isToday ? 'border-[var(--mint)] font-bold' : 'border-transparent')}>
                   <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--mint)]"
                       checked={row.checked} disabled={row.before} onChange={() => toggle(row.id)} />
