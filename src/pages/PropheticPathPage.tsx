@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked, ChevronDown, PlayCircle } from 'lucide-react';
+import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, ChevronDown, PlayCircle } from 'lucide-react';
 import { PROPHETIC_LESSONS, PROPHETIC_SOURCE_GUIDE } from './propheticLearningData';
 
 type Entry = { checked: string[]; reflection: string };
