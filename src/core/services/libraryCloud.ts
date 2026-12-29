@@ -76,16 +76,6 @@ export function useLibraryCloud() {
         if (version === id)
           set({ ...empty, status: 'error', message: explain(e) });
       };
-      const receive = (books: ReadingBook[]) => {
-        if (version !== id) return;
-        set({
-          status: 'ready',
-          books,
-          message: books.some((b) => b.status === 'reading')
-            ? 'Dijital Kütüphanem’deki ilerlemen buluta ulaştığında burada otomatik güncellenir.'
-            : 'Bulutta okunmakta olan kitap yok. Cihazındaki kitaplar için önce kütüphanenin bulut eşitlemesini çalıştır.',
-        });
-      };
       // Listen to both schemas. The individual userBooks collection is the
       // live source; users/{uid}.customBooks is retained only as a legacy fallback.
       let snapshotBooks: ReadingBook[] = [];
