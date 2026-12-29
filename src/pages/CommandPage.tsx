@@ -235,15 +235,15 @@ function DuaAccordion() {
   return (
     <div className="grid gap-2">
       {duas.map((dua, index) => (
-        <details key={dua.title} name="dua" className="rounded-lg border border-[var(--line)] p-3"
+        <details key={dua.title} name="dua" className="rounded-lg border-2 border-[var(--mint)] p-3"
           onToggle={event => {
             if (!event.currentTarget.open) event.currentTarget.querySelectorAll('audio').forEach(audio => audio.pause());
           }}>
-          <summary className="cursor-pointer text-sm font-semibold">{index + 1}. {dua.title}</summary>
+          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">{index + 1}. {dua.title}</summary>
           <div className="mt-3 grid gap-3 break-words">
-            <p lang="ar" dir="rtl" className="text-2xl leading-loose">{dua.arabic}</p>
-            <p className="text-sm"><strong>Okunuşu:</strong> {dua.reading}</p>
-            <p className="text-sm"><strong>Anlamı:</strong> {dua.meaning}</p>
+            <p lang="ar" dir="rtl" className="text-3xl! font-semibold leading-[2.2]! text-[var(--mint)]!">{dua.arabic}</p>
+            <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Okunuşu:</strong> {dua.reading}</p>
+            <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Anlamı:</strong> {dua.meaning}</p>
             <p className="text-sm text-[var(--muted)]">{dua.source}</p>
             {dua.audio ? dua.audio.map(track => (
               <div key={track.src}>
