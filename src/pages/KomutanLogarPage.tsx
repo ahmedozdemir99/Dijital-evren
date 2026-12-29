@@ -9,6 +9,7 @@ import { useAppStore } from '../store/useAppStore';
 import { COMMAND_KEY, readCommandLog } from '../core/services/commandBackup';
 import { readRoutines } from '../core/services/commandRoutines';
 import { generateId, localDateIso } from '../core/services/integrationService';
+import { PROPHETIC_LESSONS, PROPHETIC_SOURCE_GUIDE } from './propheticLearningData';
 
 type Message = { role: 'user' | 'model'; text: string };
 type PendingCommandAction =
@@ -264,6 +265,13 @@ export default function KomutanLogarPage() {
         lastTestAt: app.lastTestAt || null,
         lastTestMessage: app.lastTestMessage?.slice(0, 160) || null,
       }));
+      const asksProphetic = /peygamber|resûl|resul|sünnet|siyer|şemâil|şemail|hadis|ahlâk|ahlak|hz\\.?\\s*muhammed/i.test(text);
+      const propheticContext = asksProphetic ? {
+        instruction: 'Peygamberimiz (s.a.v.) hakkında cevap verirken kaynakları açıkça belirt. Rivayet derecesi bilinmiyorsa sahih diye niteleme. Geleneksel salavat metinlerini sahih hadis lafzı gibi sunma. Farz, sünnet, müstehap ve kültürel uygulamaları ayır.',
+        lessons: PROPHETIC_LESSONS,
+        sourceGuide: PROPHETIC_SOURCE_GUIDE,
+        learningPage: '/peygamberimizi-tani',
+      } : null;
       const response = await requestAssistant({
         message: text,
         history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })),
@@ -271,6 +279,7 @@ export default function KomutanLogarPage() {
         commandContext,
         integrationContext,
         applicationContext,
+        propheticContext,
       });
       const payload = await response.json() as { reply?: string; text?: string; error?: string };
       if (!response.ok) throw new Error(payload.error || 'Komutan Logar şu anda yanıt veremiyor.');
