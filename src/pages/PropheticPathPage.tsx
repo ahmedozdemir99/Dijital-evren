@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft } from 'lucide-react';
+import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked } from 'lucide-react';
+import { PROPHETIC_LESSONS, PROPHETIC_SOURCE_GUIDE } from './propheticLearningData';
 
 type Entry = { checked: string[]; reflection: string };
 const STORAGE_KEY = 'evren.propheticPath.daily.v1';
@@ -48,10 +49,21 @@ export function PropheticPathPage() {
       <textarea id="daily-reflection" rows={4} maxLength={2000} value={entry.reflection} onChange={e => update({reflection:e.target.value})} placeholder="Bugün öğrendiğim, uyguladığım ve geliştirmek istediğim davranış..." className="mt-2 w-full rounded-xl border border-current/15 bg-transparent p-3 text-sm leading-6"/>
       <p className="mt-2 text-xs opacity-65">Notların ve işaretlemelerin otomatik olarak bu cihazdaki tarayıcıya kaydedilir. Cihazlar arasında eşitleme henüz etkin değildir.</p>
     </section>
+    <section className="space-y-4">
+      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><BookMarked size={20}/> Kaynaklı günlük dersler</h2><p className="mt-1 text-sm opacity-70">Her dersin ayet veya hadis referansı ve günlük uygulaması bulunur.</p></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {PROPHETIC_LESSONS.map(lesson => <article key={lesson.id} className="rounded-xl border border-current/10 bg-white p-4 dark:bg-[#1C2633]">
+          <h3 className="font-semibold">{lesson.title}</h3><p className="mt-2 text-sm leading-6">{lesson.summary}</p>
+          <p className="mt-3 text-sm"><strong>Bugünün uygulaması:</strong> {lesson.practice}</p>
+          <ul className="mt-3 space-y-1 border-t border-current/10 pt-2 text-xs opacity-70">{lesson.refs.map(ref => <li key={ref}>{ref}</li>)}</ul>
+        </article>)}
+      </div>
+    </section>
     <section className="rounded-2xl border border-[#B99A62]/25 p-5">
       <h2 className="flex items-center gap-2 font-semibold"><HeartHandshake size={19}/> Kaynak ve doğruluk ilkesi</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 opacity-85">
         <li>Kur’an, güvenilir siyer eserleri ve hadis kaynakları esas alınır.</li>
+        {PROPHETIC_SOURCE_GUIDE.map(item => <li key={item}>{item}</li>)}
         <li>Hadis aktarılırken kaynak ve biliniyorsa sıhhat derecesi belirtilir; zayıf rivayet sahihmiş gibi sunulmaz.</li>
         <li>Şemail ve tarihî ayrıntılarda rivayet farklılıkları varsa açıkça belirtilir.</li>
         <li>Farz, sünnet, müstehap ve kültürel gelenek birbirinden ayrılır; hiçbir takip kutusu dinî hüküm yerine geçmez.</li>
