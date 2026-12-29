@@ -56,8 +56,6 @@ export function PropheticPathPage() {
           </div>;
         })}
       </div>
-      <label className="mt-4 block text-sm font-semibold" htmlFor="daily-reflection">Günün muhasebesi</label>
-      <textarea id="daily-reflection" rows={2} maxLength={2000} value={entry.reflection} onChange={e => update({reflection:e.target.value})} placeholder="Bugün öğrendiğim ve uyguladığım..." className="mt-2 w-full rounded-xl border border-current/15 bg-transparent p-3 text-sm leading-6"/>
     </section>
     <section className="rounded-2xl border border-current/10 bg-white p-4 dark:bg-[#1C2633]">
       <div className="mb-3"><h2 className="flex items-center gap-2 font-semibold"><BookMarked size={18}/> Kaynaklı günlük dersler</h2><p className="mt-1 text-xs opacity-65">Bir dersi seçerek özetini, uygulamasını ve kaynaklarını gör.</p></div>
