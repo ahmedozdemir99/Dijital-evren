@@ -34,7 +34,7 @@ import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBack
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
 import { readTek, TEK_EVENT, type History } from '../core/services/tekamul';
-import { dayScoreItems, prayerAndTekItems, readStoredLedger, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
+import { dayScoreItems, prayerAndTekItems, readStoredLedger, markStoredPrayer, PRAYER_EVENT, PRAYER_RESTORE_EVENT, type PrayerLedger } from '../core/services/prayerLedger';
 import { commandPoemTask, istanbulDay, useCommandDailyPoem } from '../core/services/commandDailyPoem';
 import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
@@ -238,6 +238,17 @@ const ezberStates = ['Çalışılıyor', 'Ezberlendi', 'Tekrar edildi'];
 function readObject<T>(key: string): Record<string, T> {
   try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
 }
+// This program line and the Sabah mark of the prayer ledger are one tick.
+const fajrId = programSections[0].title + '|Sabah namazı';
+/** False when the mark could not be stored. */
+function markFajr(value: boolean, day: string) {
+  try { markStoredPrayer('Sabah', value, day); } catch { return false; }
+  // The open ledger panel reads the record again.
+  window.dispatchEvent(new Event(PRAYER_RESTORE_EVENT));
+  window.dispatchEvent(new Event(PRAYER_EVENT));
+  return true;
+}
+
 function ProgramAccordion() {
   const [done, setDone] = useState(() => readObject<string[]>(PROGRAM_KEY));
   const [error, setError] = useState('');
@@ -260,6 +271,19 @@ function ProgramAccordion() {
     void send();
     return () => { stopped = true; window.clearTimeout(timer); };
   }, [day, today]);
+  const fajr = usePrayerLedger().days[day]?.Sabah;
+  // The ledger wins; a tick made here before the link existed is carried into it once.
+  useEffect(() => {
+    const all = readObject<string[]>(PROGRAM_KEY);
+    const list = all[day] || [];
+    const ticked = list.includes(fajrId);
+    if (fajr === undefined) { if (ticked) markFajr(true, day); return; }
+    if (fajr === ticked) return;
+    const next = { ...all, [day]: fajr ? [...list, fajrId] : list.filter(item => item !== fajrId) };
+    try { localStorage.setItem(PROGRAM_KEY, JSON.stringify(next)); } catch { return; }
+    setDone(next);
+    window.dispatchEvent(new Event('evren-program'));
+  }, [day, fajr]);
   // The weekly program resets on Monday; a tick from an earlier day of the week stays visible.
   const noon = new Date(day + 'T12:00:00');
   const weekday = (noon.getDay() + 6) % 7;
@@ -272,6 +296,8 @@ function ProgramAccordion() {
   const hasFamilyPlan = !!loadFamilyPlan().text;
   const todayName = noon.toLocaleDateString('tr-TR', { weekday: 'long' });
   const toggle = (id: string) => {
+    // The effect above copies the ledger's mark back into the program.
+    if (id === fajrId) { setError(markFajr(!fajr, day) ? '' : 'İşaret kaydedilemedi.'); return; }
     const all = readObject<string[]>(PROGRAM_KEY);
     const list = all[day] || [];
     const next = { ...all, [day]: list.includes(id) ? list.filter(item => item !== id) : [...list, id] };
@@ -447,7 +473,8 @@ function ProgressReport({ log, tek, ledger, day }: { log: ProgressLog; tek: Hist
   }, []);
   // Weekly and sports items are choices, not daily targets, so they are not scored.
   const programIds = programSections.filter(section => !/^(Haftalık|Spor)/.test(section.title))
-    .flatMap(section => section.items.map(item => section.title + '|' + item));
+    .flatMap(section => section.items.map(item => section.title + '|' + item))
+    .filter(id => id !== fajrId); // already scored under the farz prayers
   const recorded = [...new Set([...Object.keys(log), ...Object.keys(tek), ...Object.keys(ledger.days), ...Object.keys(program)])].sort();
   const dates = periodDates(period, day, recorded);
   const report = (range: string[]) => {

@@ -50,6 +50,14 @@ export function markPrayer(ledger: PrayerLedger, day: string, key: string, value
   return { ...ledger, days, qaza };
 }
 
+/** Marks today's prayer from outside the panel, directly in the stored ledger. */
+export function markStoredPrayer(prayer: string, value: boolean, today: string,
+    storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  keepUnreadableLedger(storage);
+  const ledger = sweepLedger(readStoredLedger(storage) ?? { days: {}, qaza: [], lastSweep: today }, today);
+  storage.setItem(PRAYER_LEDGER_KEY, JSON.stringify(markPrayer(ledger, today, prayer, value, today)));
+}
+
 /**
  * Items that make up one day's score: the ledger's five farz prayers replace the
  * five prayer counters Tekâmül sends first; days without a ledger keep them.
