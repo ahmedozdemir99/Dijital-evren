@@ -46,3 +46,14 @@ export function projectBook(
     },
   ];
 }
+
+/** Prefer the live userBooks collection when it has reported a server snapshot.
+ * The users/{uid}.customBooks array is a legacy snapshot and can be stale.
+ */
+export function selectReadingBooks(
+  snapshotBooks: ReadingBook[],
+  individualBooks: ReadingBook[],
+  individualReady: boolean,
+): ReadingBook[] {
+  return individualReady ? individualBooks : snapshotBooks;
+}

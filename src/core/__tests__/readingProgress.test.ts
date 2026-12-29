@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectBook } from '../services/readingProgress.ts';
+import { projectBook, selectReadingBooks } from '../services/readingProgress.ts';
 const owned = {
   id: 'a',
   userId: 'owner',
@@ -35,4 +35,12 @@ test('Her iki bulut biçiminde yeni sayfa değeri doğrudan görüntülenir', ()
     assert.equal(next.id, first.id);
     assert.equal(next.totalPages, 90);
   }
+});
+
+test('Canlı userBooks kaydı eski customBooks anlık görüntüsüne önceliklidir', () => {
+  const [legacy] = projectBook({ ...owned, id: 'legacy', title: 'Eski kayıt', currentPage: 4 }, 'owner', 'snapshot');
+  const [live] = projectBook({ ...owned, currentPage: 68 }, 'owner', 'individual');
+  assert.deepEqual(selectReadingBooks([legacy], [live], true), [live]);
+  assert.deepEqual(selectReadingBooks([legacy], [], true), []);
+  assert.deepEqual(selectReadingBooks([legacy], [], false), [legacy]);
 });

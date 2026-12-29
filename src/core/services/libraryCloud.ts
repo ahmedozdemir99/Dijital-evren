@@ -16,7 +16,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { projectBook, type ReadingBook } from './readingProgress';
+import { projectBook, selectReadingBooks, type ReadingBook } from './readingProgress';
 
 // Public web client settings shared with Dijital Kütüphanem. Firestore enforces ownership.
 const options = {
@@ -76,67 +76,56 @@ export function useLibraryCloud() {
         if (version === id)
           set({ ...empty, status: 'error', message: explain(e) });
       };
-      const receive = (books: ReadingBook[]) => {
+      // Listen to both schemas. The individual userBooks collection is the
+      // live source; users/{uid}.customBooks is retained only as a legacy fallback.
+      let snapshotBooks: ReadingBook[] = [];
+      let individualBooks: ReadingBook[] = [];
+      let individualReady = false;
+      const publish = () => {
         if (version !== id) return;
+        const books = selectReadingBooks(snapshotBooks, individualBooks, individualReady);
         set({
           status: 'ready',
           books,
           message: books.some((b) => b.status === 'reading')
-            ? 'Dijital Kütüphanem’deki ilerlemen buluta ulaştığında burada otomatik güncellenir.'
-            : 'Bulutta okunmakta olan kitap yok. Cihazındaki kitaplar için önce kütüphanenin bulut eşitlemesini çalıştır.',
+            ? 'Dijital Kütüphanem’deki güncel ilerleme otomatik eşitlenir.'
+            : 'Bulutta okunmakta olan kitap yok. Kütüphanede okuma durumunu ve sayfa ilerlemesini kontrol et.',
         });
       };
-      // Newer versions use the owner's snapshot. Older versions use individual records.
-      let individual = false;
-      other = () => {};
+      other = onSnapshot(
+        query(collection(db, 'userBooks'), where('userId', '==', user.uid)),
+        { includeMetadataChanges: true },
+        (list) => {
+          if (version !== id || list.metadata.hasPendingWrites) return;
+          if (list.metadata.fromCache) {
+            if (!individualReady) set({ ...empty, message: 'Bulut bağlantısı bekleniyor…' });
+            return;
+          }
+          individualReady = true;
+          individualBooks = list.docs.flatMap((d) =>
+            projectBook({ ...d.data(), id: d.id }, user.uid, 'individual'),
+          );
+          publish();
+        },
+        (error) => {
+          // Keep the legacy snapshot available if the collection is not readable.
+          if (version === id) fail(error);
+        },
+      );
       stop = onSnapshot(
         doc(db, 'users', user.uid),
         { includeMetadataChanges: true },
         (snap) => {
           if (version !== id || snap.metadata.hasPendingWrites) return;
           if (snap.metadata.fromCache) {
-            set({ ...empty, message: 'Bulut bağlantısı bekleniyor…' });
+            if (!individualReady) set({ ...empty, message: 'Bulut bağlantısı bekleniyor…' });
             return;
           }
           const rows = snap.data()?.customBooks;
-          if (Array.isArray(rows)) {
-            other();
-            individual = false;
-            receive(
-              rows.flatMap((row) => projectBook(row, user.uid, 'snapshot')),
-            );
-          } else if (!individual) {
-            individual = true;
-            other = onSnapshot(
-              query(
-                collection(db, 'userBooks'),
-                where('userId', '==', user.uid),
-              ),
-              { includeMetadataChanges: true },
-              (list) => {
-                if (
-                  !individual ||
-                  version !== id ||
-                  list.metadata.hasPendingWrites
-                )
-                  return;
-                if (list.metadata.fromCache) {
-                  set(empty);
-                  return;
-                }
-                receive(
-                  list.docs.flatMap((d) =>
-                    projectBook(
-                      { ...d.data(), id: d.id },
-                      user.uid,
-                      'individual',
-                    ),
-                  ),
-                );
-              },
-              fail,
-            );
-          }
+          snapshotBooks = Array.isArray(rows)
+            ? rows.flatMap((row) => projectBook(row, user.uid, 'snapshot'))
+            : [];
+          publish();
         },
         fail,
       );
