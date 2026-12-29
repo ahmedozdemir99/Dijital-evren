@@ -158,25 +158,44 @@ export function TekamulPanel({
             {n === REPEATS_PER_ROUND ? '+1 tesbih' : n > 0 ? '+' + n : '−1'}
           </button>
         ))}
+        <form className="flex w-full gap-2" onSubmit={event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const amount = Number(new FormData(form).get('amount'));
+          if (!Number.isInteger(amount) || amount < 1 || amount > 10000) return warn('1 ile 10.000 arasında bir sayı gir.');
+          form.reset();
+          void addCount(slot, name, amount);
+        }}>
+          <input name="amount" type="number" inputMode="numeric" min={1} max={10000} placeholder="Sayı gir"
+            aria-label={name + ' için sayı'} disabled={saving}
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3" />
+          <button type="submit" className="cm-soft tek-step" disabled={saving}>Ekle</button>
+        </form>
       </div>
     ) : null;
+  const addCount = async (slot: number, name: string, total: number) => {
+    if (saving) return;
+    setSaving(true);
+    setSent(false);
+    warn('');
+    let left = total;
+    try {
+      // Tekâmül accepts fixed steps only, so a typed number is sent as 100s, 10s and 1s.
+      for (const step of [100, 10, 1]) {
+        while (left >= step && await stepTek(day, slot, name, step)) left -= step;
+      }
+      if (left) warn((total - left) + ' tekrar işlendi, ' + left + ' tekrar işlenemedi. Sayıyı kontrol edip kalanı yeniden gir.');
+      else setSent(true);
+    } finally { setSaving(false); }
+  };
   const counts = s ? dailyCounts(s) : null;
   const full = s?.targets.length === 3;
-  const items =
-    day === today
-      ? suggestions(day).map((name, i) => {
-          const actual = full
-            ? s?.targets[i]
-            : friday
-              ? i === 2
-                ? s?.targets[0]
-                : undefined
-              : i < 2
-                ? s?.targets[i]
-                : undefined;
-          return actual || { name, count: null, goal: 0 };
-        })
-      : friday ? s?.targets || [] : (s?.targets || []).slice(0, 2);
+  // Tekâmül keeps two Esmâ counters and a salavat counter every day, so show all three.
+  const items = full
+    ? s?.targets || []
+    : day === today
+      ? suggestions(day).map(name => ({ name, count: null, goal: 0 }))
+      : s?.targets || [];
   const goalList = goals(s);
   const tiles = [
     ['Farz', farzCount, 'vakit'],
@@ -233,7 +252,7 @@ export function TekamulPanel({
               <div className="cm-stat" key={i}>
                 <div className="cm-line flex-wrap">
                   <strong>
-                    {(items.length === 3 ? i === 2 : friday)
+                    {(full ? i === 2 : friday && i === items.length - 1)
                       ? 'Salavat'
                       : 'Esmâ ' + (i + 1)}{' '}
                     · {t.name}
@@ -269,9 +288,7 @@ export function TekamulPanel({
                     </p>
                   </>
                 )}
-                {t.count !== null &&
-                  items.length === 3 &&
-                  controls(i, t.name, t.count)}
+                {t.count !== null && full && controls(i, t.name, t.count)}
               </div>
             ))
           ) : (

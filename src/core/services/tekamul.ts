@@ -11,6 +11,7 @@ export type Summary = {
   memory: number[];
   saved: number;
   include: boolean;
+  ezber?: { name: string; status: string }[];
 };
 export type History = Record<string, Summary>;
 const valid = (n: unknown): n is number =>
@@ -51,6 +52,11 @@ export function parseSummary(value: unknown, today: string): Summary | null {
     targets,
     saved: Date.now(),
     include: false,
+    ...(Array.isArray(m.ezber)
+      ? { ezber: m.ezber.slice(0, 500)
+            .filter(e => e && typeof e.name === 'string' && e.name.length <= 90 && typeof e.status === 'string')
+            .map(e => ({ name: e.name, status: e.status })) }
+      : {}),
   };
 }
 export function readTek(): History {

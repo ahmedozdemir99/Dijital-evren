@@ -105,6 +105,12 @@ export function stepTek(
   name: string,
   delta: number,
 ) {
+  return sendTek(day, { type: 'evren.step.v1', slot, name, delta });
+}
+export function saveTekMemory(day: string, name: string, status: string) {
+  return sendTek(day, { type: 'evren.memory.v1', name, status });
+}
+function sendTek(day: string, message: Record<string, unknown>) {
   const dest = active();
   if (!dest || pending || day !== localDateIso()) return Promise.resolve(false);
   return new Promise<boolean>((finish) => {
@@ -116,7 +122,7 @@ export function stepTek(
       request(dest);
     }, 6500);
     pending = { id, target: dest, timer, finish };
-    dest.postMessage({ type: 'evren.step.v1', day, slot, name, delta, requestId: id }, TEK_ORIGIN);
+    dest.postMessage({ ...message, day, requestId: id }, TEK_ORIGIN);
   });
 }
 

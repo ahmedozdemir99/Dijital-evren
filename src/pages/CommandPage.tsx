@@ -40,7 +40,8 @@ import { stats } from '../core/services/tally';
 import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySalawat } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
 import { TekamulPanel } from './TekamulPanel';
-import { useTek } from '../core/services/tekamulLink';
+import { useTek, saveTekMemory } from '../core/services/tekamulLink';
+import { localDateIso } from '../core/services/integrationService';
 import { counted } from '../core/services/tekamul';
 import './command.css';
 
@@ -232,18 +233,48 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
+const PROGRAM_KEY = 'evren.program.v1';
+const EZBER_KEY = 'evren.ezber.v1';
+const ezberStates = ['Çalışılıyor', 'Ezberlendi', 'Tekrar edildi'];
+function readObject<T>(key: string): Record<string, T> {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
+}
 function ProgramAccordion() {
+  const [done, setDone] = useState(() => readObject<string[]>(PROGRAM_KEY));
+  const [error, setError] = useState('');
+  const day = localDateIso();
+  const toggle = (id: string) => {
+    const all = readObject<string[]>(PROGRAM_KEY);
+    const list = all[day] || [];
+    const next = { ...all, [day]: list.includes(id) ? list.filter(item => item !== id) : [...list, id] };
+    try { localStorage.setItem(PROGRAM_KEY, JSON.stringify(next)); setError(''); }
+    catch { setError('İşaret kaydedilemedi.'); }
+    setDone(next);
+  };
   return (
     <div className="grid gap-2">
       <p className="text-center text-sm font-semibold text-[var(--mint)]!">İlim • İbadet • Ahlak • Hizmet</p>
       {programSections.map(section => (
         <details key={section.title} name="program" className="rounded-lg border-2 border-[var(--mint)] p-3">
-          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">{section.title}</summary>
-          <ul className="mt-3 grid list-disc gap-1 pl-5 text-base leading-7 text-[var(--ink)] marker:text-[var(--mint)]">
-            {section.items.map(item => <li key={item}>{item}</li>)}
+          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">
+            {section.title}
+            {!infoOnly(section.title) && ' · ' + section.items.filter(item => done[day]?.includes(section.title + '|' + item)).length + '/' + section.items.length}
+          </summary>
+          <ul className="mt-3 grid gap-2 text-base leading-7 text-[var(--ink)]">
+            {section.items.map(item => infoOnly(section.title) ? <li key={item}>{item}</li> : (
+              <li key={item}>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--mint)]"
+                    checked={!!done[day]?.includes(section.title + '|' + item)}
+                    onChange={() => toggle(section.title + '|' + item)} />
+                  <span>{item}</span>
+                </label>
+              </li>
+            ))}
           </ul>
         </details>
       ))}
+      {error && <p role="alert">{error}</p>}
       <p className="text-center text-base! leading-7! text-[var(--ink)]!">
         “Rabbimiz! Bize dünyada iyilik, ahirette de iyilik ver ve bizi cehennem azabından koru.” (Bakara, 2/201)
       </p>
@@ -251,7 +282,22 @@ function ProgramAccordion() {
   );
 }
 
+const infoOnly = (title: string) => /^(Uyku|Haftalık|Spor)/.test(title);
 function DuaAccordion() {
+  const history = useTek();
+  const [local, setLocal] = useState(() => readObject<string>(EZBER_KEY));
+  const [notice, setNotice] = useState<{ title: string; text: string } | null>(null);
+  // The newest day Tekâmül reported its memorisation list.
+  const remote = Object.keys(history).sort().reverse().map(key => history[key].ezber).find(Boolean);
+  const mark = async (title: string, status: string) => {
+    const name = ('Dua: ' + title).slice(0, 90);
+    const next = { ...readObject<string>(EZBER_KEY), [name]: status };
+    try { localStorage.setItem(EZBER_KEY, JSON.stringify(next)); } catch { /* shown state is still updated */ }
+    setLocal(next);
+    setNotice({ title, text: 'Tekâmül’e gönderiliyor…' });
+    const ok = await saveTekMemory(localDateIso(), name, status);
+    setNotice({ title, text: ok ? 'Tekâmül’e işlendi.' : 'Yalnız burada kaydedildi. Tekâmül bağlanınca tekrar dokun.' });
+  };
   return (
     <div className="grid gap-2">
       {duas.map((dua, index) => (
@@ -266,6 +312,19 @@ function DuaAccordion() {
             <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Okunuşu:</strong> {dua.reading}</p>
             <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Anlamı:</strong> {dua.meaning}</p>
             <p className="text-sm text-[var(--muted)]">{dua.source}</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={dua.title + ' ezber durumu'}>
+              {ezberStates.map(status => {
+                const name = ('Dua: ' + dua.title).slice(0, 90);
+                const current = remote?.find(item => item.name === name)?.status ?? local[name];
+                return (
+                  <button key={status} type="button" aria-pressed={current === status} onClick={() => void mark(dua.title, status)}
+                    className={'min-h-11 rounded-xl border-2 border-[var(--mint)] px-3 text-sm font-semibold ' + (current === status ? 'bg-[var(--mint)] text-[var(--paper)]' : 'text-[var(--mint)]')}>
+                    {status}
+                  </button>
+                );
+              })}
+            </div>
+            {notice?.title === dua.title && <p role="status" className="text-sm">{notice.text}</p>}
             {dua.audio ? dua.audio.map(track => (
               <div key={track.src}>
                 <p className="mb-1 text-sm">{track.label}</p>
