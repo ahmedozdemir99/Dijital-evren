@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { duas } from './duaData';
 import {
   ChevronLeft,
   ChevronRight,
@@ -230,19 +231,39 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
+function DuaAccordion() {
+  return (
+    <div className="grid gap-2">
+      {duas.map((dua, index) => (
+        <details key={dua.title} name="dua" className="rounded-lg border border-[var(--line)] p-3"
+          onToggle={event => {
+            if (!event.currentTarget.open) event.currentTarget.querySelectorAll('audio').forEach(audio => audio.pause());
+          }}>
+          <summary className="cursor-pointer text-sm font-semibold">{index + 1}. {dua.title}</summary>
+          <div className="mt-3 grid gap-3 break-words">
+            <p lang="ar" dir="rtl" className="text-2xl leading-loose">{dua.arabic}</p>
+            <p className="text-sm"><strong>Okunuşu:</strong> {dua.reading}</p>
+            <p className="text-sm"><strong>Anlamı:</strong> {dua.meaning}</p>
+            <p className="text-sm text-[var(--muted)]">{dua.source}</p>
+            {dua.audio ? dua.audio.map(track => (
+              <div key={track.src}>
+                <p className="mb-1 text-sm">{track.label}</p>
+                <audio className="block h-10 w-full" controls preload="none" src={track.src}
+                  aria-label={dua.title + ' – ' + track.label} />
+              </div>
+            )) : <p className="text-sm text-[var(--muted)]">Ses kaydı yok</p>}
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function ManeviyatKartelalari() {
   const [openCard, setOpenCard] = useState<string | null>(null);
   const cards = [
-    { id: 'program', title: 'Günlük Yaşam Programım', src: '/images/gunluk-yasam-programim.webp', alt: 'Günlük yaşam ve haftalık ibadet programı kartelası' },
-    { id: 'dua', title: 'İstiğfar ve Dualar', src: '/images/istigfar-ve-dualar.webp', alt: 'Arapça metinleri, okunuşları ve anlamlarıyla istiğfar ve dualar kartelası' },
-  ];
-  const recitations = [
-    { title: '1. İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/96.mp3' },
-    { title: '2. Seyyidü’l-İstiğfar', audio: 'https://www.hisnmuslim.com/audio/ar/79.mp3' },
-    { title: '3. Dünya ve Ahiret Duası', audio: 'https://everyayah.com/data/Alafasy_128kbps/002201.mp3' },
-    { title: '4. Kalbin Dinde Sabit Kalması Duası', audio: '' },
-    { title: '5. Anne ve Baba İçin Dua', audio: '' },
-    { title: '6. Kişisel Dua', audio: '' },
+    { id: 'program', title: 'Günlük Yaşam Programım' },
+    { id: 'dua', title: 'İstiğfar ve Dualar' },
   ];
   return (
     <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
@@ -260,27 +281,10 @@ function ManeviyatKartelalari() {
             </button>
             {openCard === card.id && (
               <div id={'maneviyat-card-' + card.id} className="border-t border-[var(--line)] p-2">
-                <img src={card.src} alt={card.alt} loading="lazy" decoding="async"
-                  className="mx-auto block h-auto w-full max-h-[70vh] rounded-lg object-contain" />
-                {card.id === 'dua' && (
-                  <div className="mt-3 grid gap-2" aria-label="Duaları dinle">
-                    <h3 className="font-semibold">Duaları Dinle</h3>
-                    {recitations.map(item => (
-                      <article key={item.title}
-                        className="flex min-h-[124px] flex-col items-stretch gap-3 rounded-lg border border-[var(--line)] p-3">
-                        <strong className="block w-full break-words text-sm leading-5">{item.title}</strong>
-                        <div className="flex min-h-[42px] w-full items-center">
-                          {item.audio ? (
-                            <audio className="block h-10 w-full" controls preload="none"
-                              src={item.audio} aria-label={item.title + ' ses kaydı'} />
-                          ) : (
-                            <span className="block w-full text-center text-sm text-[var(--muted)]">Ses kaydı yok</span>
-                          )}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
+                {card.id === 'program' ? (
+                  <img src="/images/gunluk-yasam-programim.webp" alt="Günlük yaşam ve haftalık ibadet programı kartelası"
+                    loading="lazy" decoding="async" className="mx-auto block h-auto w-full max-h-[70vh] rounded-lg object-contain" />
+                ) : <DuaAccordion />}
               </div>
             )}
           </div>
