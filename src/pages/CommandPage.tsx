@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { duas } from './duaData';
+import { programSections } from './programData';
 import {
   ChevronLeft,
   ChevronRight,
@@ -231,6 +232,25 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   );
 }
 
+function ProgramAccordion() {
+  return (
+    <div className="grid gap-2">
+      <p className="text-center text-sm font-semibold text-[var(--mint)]!">İlim • İbadet • Ahlak • Hizmet</p>
+      {programSections.map(section => (
+        <details key={section.title} name="program" className="rounded-lg border-2 border-[var(--mint)] p-3">
+          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">{section.title}</summary>
+          <ul className="mt-3 grid list-disc gap-1 pl-5 text-base leading-7 text-[var(--ink)] marker:text-[var(--mint)]">
+            {section.items.map(item => <li key={item}>{item}</li>)}
+          </ul>
+        </details>
+      ))}
+      <p className="text-center text-base! leading-7! text-[var(--ink)]!">
+        “Rabbimiz! Bize dünyada iyilik, ahirette de iyilik ver ve bizi cehennem azabından koru.” (Bakara, 2/201)
+      </p>
+    </div>
+  );
+}
+
 function DuaAccordion() {
   return (
     <div className="grid gap-2">
@@ -282,10 +302,7 @@ function ManeviyatKartelalari() {
             </button>
             {openCard === card.id && (
               <div id={'maneviyat-card-' + card.id} className="border-t border-[var(--line)] p-2">
-                {card.id === 'program' ? (
-                  <img src="/images/gunluk-yasam-programim.webp" alt="Günlük yaşam ve haftalık ibadet programı kartelası"
-                    loading="lazy" decoding="async" className="mx-auto block h-auto w-full max-h-[70vh] rounded-lg object-contain" />
-                ) : <DuaAccordion />}
+                {card.id === 'program' ? <ProgramAccordion /> : <DuaAccordion />}
               </div>
             )}
           </div>
