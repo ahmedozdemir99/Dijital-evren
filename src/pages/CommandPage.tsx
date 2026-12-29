@@ -293,8 +293,8 @@ function ProgramAccordion() {
         });
         const count = rows.filter(row => row.checked).length;
         return (
-          <details key={section.title} name="program" className="rounded-lg border-2 border-[var(--mint)] p-3">
-            <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">
+          <details key={section.title} name="program" className="rounded-lg border border-[var(--line)] p-3 open:border-[var(--mint)]">
+            <summary className="cursor-pointer text-base! font-semibold text-[var(--ink)]!">
               {section.title} · {sport ? count + ' yapıldı' : count + '/' + rows.length}
             </summary>
             <ul className="mt-3 grid gap-2 text-base leading-7 text-[var(--ink)]">
@@ -338,16 +338,16 @@ function DuaAccordion() {
   return (
     <div className="grid gap-2">
       {duas.map((dua, index) => (
-        <details key={dua.title} name="dua" className="rounded-lg border-2 border-[var(--mint)] p-3"
+        <details key={dua.title} name="dua" className="rounded-lg border border-[var(--line)] p-3 open:border-[var(--mint)]"
           onToggle={event => {
             if (!event.currentTarget.open) event.currentTarget.querySelectorAll('audio').forEach(audio => audio.pause());
           }}>
-          <summary className="cursor-pointer text-base! font-bold text-[var(--mint)]!">{index + 1}. {dua.title}</summary>
+          <summary className="cursor-pointer text-base! font-semibold text-[var(--ink)]!">{index + 1}. {dua.title}</summary>
           <div className="mt-3 grid gap-3 break-words">
             <p lang="ar" dir="rtl" style={{ fontFamily: "'Amiri', 'Scheherazade New', serif" }}
               className="text-center text-[2rem]! leading-[2.4]! text-[var(--mint)]!">{dua.arabic}</p>
-            <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Okunuşu:</strong> {dua.reading}</p>
-            <p className="text-base! leading-7! text-[var(--ink)]!"><strong className="text-[var(--mint)]">Anlamı:</strong> {dua.meaning}</p>
+            <p className="text-base! leading-7! text-[var(--ink)]!"><strong>Okunuşu:</strong> {dua.reading}</p>
+            <p className="text-base! leading-7! text-[var(--ink)]!"><strong>Anlamı:</strong> {dua.meaning}</p>
             <p className="text-sm text-[var(--muted)]">{dua.source}</p>
             <div className="flex flex-wrap gap-2" role="group" aria-label={dua.title + ' ezber durumu'}>
               {ezberStates.map(status => {
@@ -355,7 +355,7 @@ function DuaAccordion() {
                 const current = remote?.find(item => item.name === name)?.status ?? local[name];
                 return (
                   <button key={status} type="button" aria-pressed={current === status} onClick={() => void mark(dua.title, status)}
-                    className={'min-h-11 rounded-xl border-2 border-[var(--mint)] px-3 text-sm font-semibold ' + (current === status ? 'bg-[var(--mint)] text-[var(--paper)]' : 'text-[var(--mint)]')}>
+                    className={'min-h-11 rounded-xl border px-3 text-sm font-semibold ' + (current === status ? 'border-[var(--mint)] bg-[var(--mint)] text-[var(--paper)]' : 'border-[var(--line)] text-[var(--ink)]')}>
                     {status}
                   </button>
                 );
