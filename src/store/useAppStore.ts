@@ -1136,6 +1136,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     localStorage.removeItem('evren.ajanda.v1');
     localStorage.removeItem('evren.program.v1');
     localStorage.removeItem('evren.ezber.v1');
+    localStorage.removeItem('evren.ezber.zaman.v1');
+    localStorage.removeItem('evren.ezber.tek.v1');
     localStorage.removeItem('evren.tekamul.v1');
     const snap = await ecosystemRepository.loadAll();
     set(activeSnapshot(snap));

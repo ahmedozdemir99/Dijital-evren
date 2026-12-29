@@ -40,6 +40,8 @@ import { useLibraryCloud } from '../core/services/libraryCloud';
 import { stats } from '../core/services/tally';
 import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySalawat } from '../core/services/commandReadyTasks';
 import { talks } from './talks';
+import { applyShare, readShare, EZBER_EVENT, MIHRAP_ORIGIN } from '../core/services/ezberLink';
+import { encodeShare, parseShare } from '../core/services/ezberShare';
 import { TekamulPanel } from './TekamulPanel';
 import { useTek, saveTekMemory, saveTekProgram } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
@@ -346,23 +348,52 @@ function ProgramAccordion() {
   );
 }
 
+// The last status Tekâmül reported per dua, to tell its own changes from stale ones.
+const tekSeenKey = 'evren.ezber.tek.v1';
+
 function DuaAccordion() {
   const history = useTek();
   const [local, setLocal] = useState(() => readObject<string>(EZBER_KEY));
   const [notice, setNotice] = useState<{ title: string; text: string } | null>(null);
   // The newest day Tekâmül reported its memorisation list.
   const remote = Object.keys(history).sort().reverse().map(key => history[key].ezber).find(Boolean);
+  const reported = JSON.stringify(remote?.filter(item => item.name.startsWith('Dua: ')) ?? null);
+  useEffect(() => {
+    const refresh = () => setLocal(readObject<string>(EZBER_KEY));
+    window.addEventListener(EZBER_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    refresh();
+    return () => { window.removeEventListener(EZBER_EVENT, refresh); window.removeEventListener('storage', refresh); };
+  }, []);
+  // A change made in Tekâmül comes in; a newer mark from here or Mihrap goes out to it.
+  useEffect(() => {
+    const list: { name: string; status: string }[] | null = JSON.parse(reported);
+    if (!list) return;
+    const seen = readObject<string>(tekSeenKey);
+    const mine = readObject<string>(EZBER_KEY);
+    const changed = list.filter(item => seen[item.name] !== item.status && mine[item.name] !== item.status);
+    if (changed.length) applyShare(parseShare(Object.fromEntries(changed.map(item => [item.name, [item.status, Date.now()]]))));
+    try { localStorage.setItem(tekSeenKey, JSON.stringify(Object.fromEntries(list.map(item => [item.name, item.status])))); } catch { /* compared again next time */ }
+    const now = readObject<string>(EZBER_KEY);
+    const behind = Object.keys(now).find(name => list.find(item => item.name === name)?.status !== now[name]);
+    // One at a time: the next report brings us back here for the following one.
+    if (behind) void saveTekMemory(localDateIso(), behind, now[behind]);
+  }, [reported, local]);
   const mark = async (title: string, status: string) => {
     const name = ('Dua: ' + title).slice(0, 90);
-    const next = { ...readObject<string>(EZBER_KEY), [name]: status };
-    try { localStorage.setItem(EZBER_KEY, JSON.stringify(next)); } catch { /* shown state is still updated */ }
-    setLocal(next);
+    if (!applyShare({ [name]: [status, Date.now()] })) setLocal({ ...local, [name]: status });
     setNotice({ title, text: 'Tekâmül’e gönderiliyor…' });
     const ok = await saveTekMemory(localDateIso(), name, status);
-    setNotice({ title, text: ok ? 'Tekâmül’e işlendi.' : 'Yalnız burada kaydedildi. Tekâmül bağlanınca tekrar dokun.' });
+    setNotice({ title, text: ok ? 'Tekâmül’e işlendi.' : 'Burada kaydedildi; Tekâmül bağlanınca gönderilir.' });
+  };
+  const openMihrap = () => {
+    window.open(MIHRAP_ORIGIN + '/?ders=ezber' + encodeShare(readShare()), '_blank');
   };
   return (
     <div className="grid gap-2">
+      <button type="button" onClick={openMihrap} className="cm-soft min-h-11 rounded-xl px-3 text-sm font-semibold">
+        Ezberlerimi Mihrap ve Minber’de takip et
+      </button>
       {duas.map((dua, index) => (
         <details key={dua.title} name="dua" className="rounded-lg border border-[var(--line)] p-3 open:border-[var(--mint)]"
           onToggle={event => {
@@ -378,7 +409,7 @@ function DuaAccordion() {
             <div className="flex flex-wrap gap-2" role="group" aria-label={dua.title + ' ezber durumu'}>
               {ezberStates.map(status => {
                 const name = ('Dua: ' + dua.title).slice(0, 90);
-                const current = remote?.find(item => item.name === name)?.status ?? local[name];
+                const current = local[name];
                 return (
                   <button key={status} type="button" aria-pressed={current === status} onClick={() => void mark(dua.title, status)}
                     className={'min-h-11 rounded-xl border px-3 text-sm font-semibold ' + (current === status ? 'border-[var(--mint)] bg-[var(--mint)] text-[var(--paper)]' : 'border-[var(--line)] text-[var(--ink)]')}>
