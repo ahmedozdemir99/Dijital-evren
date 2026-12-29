@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked } from 'lucide-react';
+import { BookOpen, HeartHandshake, CheckCircle2, CalendarDays, ArrowLeft, BookMarked, ChevronDown } from 'lucide-react';
 import { PROPHETIC_LESSONS, PROPHETIC_SOURCE_GUIDE } from './propheticLearningData';
 
 type Entry = { checked: string[]; reflection: string };
@@ -21,6 +21,7 @@ function readEntries(): Record<string, Entry> {
 export function PropheticPathPage() {
   const [entries, setEntries] = useState<Record<string, Entry>>(readEntries);
   const [active, setActive] = useState(today());
+  const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
   const entry = entries[active] ?? { checked: [], reflection: '' };
   const completed = entry.checked.length;
   const percent = Math.round(completed / topics.length * 100);
@@ -50,13 +51,25 @@ export function PropheticPathPage() {
       <p className="mt-2 text-xs opacity-65">Notların ve işaretlemelerin otomatik olarak bu cihazdaki tarayıcıya kaydedilir. Cihazlar arasında eşitleme henüz etkin değildir.</p>
     </section>
     <section className="space-y-4">
-      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><BookMarked size={20}/> Kaynaklı günlük dersler</h2><p className="mt-1 text-sm opacity-70">Her dersin ayet veya hadis referansı ve günlük uygulaması bulunur.</p></div>
+      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><BookMarked size={20}/> Kaynaklı günlük dersler</h2><p className="mt-1 text-sm opacity-70">Dersi açmak için başlığına dokun. Ayet ve hadis kaynakları dersin içinde gösterilir.</p></div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {PROPHETIC_LESSONS.map(lesson => <article key={lesson.id} className="rounded-xl border border-current/10 bg-white p-4 dark:bg-[#1C2633]">
-          <h3 className="font-semibold">{lesson.title}</h3><p className="mt-2 text-sm leading-6">{lesson.summary}</p>
-          <p className="mt-3 text-sm"><strong>Bugünün uygulaması:</strong> {lesson.practice}</p>
-          <ul className="mt-3 space-y-1 border-t border-current/10 pt-2 text-xs opacity-70">{lesson.refs.map(ref => <li key={ref}>{ref}</li>)}</ul>
-        </article>)}
+        {PROPHETIC_LESSONS.map(lesson => {
+          const isOpen = expandedLesson === lesson.id;
+          return <article key={lesson.id} className="overflow-hidden rounded-xl border border-current/10 bg-white dark:bg-[#1C2633]">
+            <button type="button" aria-expanded={isOpen} onClick={() => setExpandedLesson(isOpen ? null : lesson.id)} className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#B99A62] dark:hover:bg-white/5">
+              <span className="font-semibold">{lesson.title}</span>
+              <ChevronDown size={18} className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}/>
+            </button>
+            {isOpen && <div className="border-t border-current/10 px-4 pb-4 pt-3">
+              <p className="text-sm leading-6">{lesson.summary}</p>
+              <p className="mt-3 rounded-lg bg-[#B99A62]/10 p-3 text-sm leading-6"><strong>Bugünün uygulaması:</strong> {lesson.practice}</p>
+              <div className="mt-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wide opacity-65">Kaynaklar</h4>
+                <ul className="mt-2 space-y-1 text-sm opacity-80">{lesson.refs.map(ref => <li key={ref}>{ref}</li>)}</ul>
+              </div>
+            </div>}
+          </article>;
+        })}
       </div>
     </section>
     <section className="rounded-2xl border border-[#B99A62]/25 p-5">
