@@ -1,3 +1,4 @@
+import { collectCommand, parseCommandData, restoreCommand } from '../core/services/commandBackup';
 import type { ExternalImport } from '../core/services/externalImports';
 import { create } from 'zustand';
 import {
@@ -1106,7 +1107,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     return books.length;
   },
 
-  exportBundle: (scope = 'full') => ecosystemRepository.exportAll(scope),
+  exportBundle: async (scope = 'full') => {
+    const bundle = await ecosystemRepository.exportAll(scope);
+    return scope === 'full' ? { ...bundle, komuta: collectCommand() } : bundle;
+  },
 
   importExternal: async (data) => {
     const count = await ecosystemRepository.importExternal(data);
@@ -1115,12 +1119,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   mergeCloudBackup: async (bundle) => {
+    // Checked first, so a damaged file changes nothing.
+    const komuta = bundle.komuta ? parseCommandData(bundle.komuta) : null;
     await ecosystemRepository.mergeCloudBackup(bundle);
+    if (komuta) restoreCommand(komuta);
     set(activeSnapshot(await ecosystemRepository.loadAll()));
   },
 
   importBundle: async (bundle, mode = 'replace') => {
+    const komuta = bundle.komuta ? parseCommandData(bundle.komuta) : null;
     await ecosystemRepository.importBundle(bundle, mode);
+    if (komuta) restoreCommand(komuta);
     const snap = await ecosystemRepository.loadAll();
     set(activeSnapshot(snap));
   },
@@ -1138,6 +1147,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     localStorage.removeItem('evren.ezber.v1');
     localStorage.removeItem('evren.ezber.zaman.v1');
     localStorage.removeItem('evren.ezber.tek.v1');
+    localStorage.removeItem('evren.sunnet.v1');
     localStorage.removeItem('evren.tekamul.v1');
     const snap = await ecosystemRepository.loadAll();
     set(activeSnapshot(snap));
