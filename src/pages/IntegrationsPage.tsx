@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   BookHeart, BookOpen, BookOpenCheck, ChartNoAxesCombined, Compass, CookingPot, FilePenLine, FolderOpen, Gamepad2, GraduationCap,
   LibraryBig, MessagesSquare, MoonStar, Music2, NotebookPen, Quote, Trophy, X,
@@ -72,15 +73,34 @@ export const applications = [
   { appId: 'haftaizi', name: 'Haftaİzi' },
 ];
 
+const USE_KEY = 'evren.apps.opens.v1';
+
+function readOpens(): Record<string, number> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(USE_KEY) ?? '{}');
+    return value && typeof value === 'object' ? value as Record<string, number> : {};
+  } catch { return {}; }
+}
+
+function countOpen(appId: string) {
+  const opens = readOpens();
+  try { localStorage.setItem(USE_KEY, JSON.stringify({ ...opens, [appId]: (opens[appId] ?? 0) + 1 })); } catch { /* storage kapalıysa sıra değişmez */ }
+}
+
 export function ApplicationLauncher() {
+  // Sıra sayfa açılırken belirlenir; dokunurken simgeler yer değiştirmez.
+  const [ordered] = useState(() => {
+    const opens = readOpens();
+    return [...applications].sort((a, b) => (opens[b.appId] ?? 0) - (opens[a.appId] ?? 0));
+  });
   return (
     <nav id="uygulamalar" aria-labelledby="applications-title" className="scroll-mt-24">
-      <h1 id="applications-title" className="text-3xl font-semibold sm:text-4xl">Uygulamalar</h1>
+      <h1 id="applications-title" className="text-xl font-semibold sm:text-2xl">Uygulamalar</h1>
       <ul className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 text-center sm:grid-cols-4 sm:gap-y-7 min-[900px]:grid-cols-5 min-[1280px]:grid-cols-6 min-[1600px]:grid-cols-7">
-        {applications.map(({ appId, name }) => {
+        {ordered.map(({ appId, name }) => {
           const { color, icon: Icon } = appearance[appId] ?? { color: 'blue', icon: BookOpen };
           return (
-            <li key={appId} id={appId} className="min-w-0 h-full scroll-mt-24">
+            <li key={appId} id={appId} onClick={() => countOpen(appId)} className="min-w-0 h-full scroll-mt-24">
               <IndependentApplicationLink appId={appId}
                 className="group flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:text-sm">
                 <span aria-hidden="true" data-menu-color={color}
