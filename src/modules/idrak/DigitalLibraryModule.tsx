@@ -14,6 +14,7 @@ import { RecordActionsBar } from '../../components/shared/RecordActionsBar';
 import { findSimilarQuotes, getRelationsForEntity } from '../../core/services/integrationService';
 import type { Book, BookStatus } from '../../core/types/entities';
 import { useAppStore } from '../../store/useAppStore';
+import { useLibraryCloud } from '../../core/services/libraryCloud';
 
 const STATUS_LABELS: Record<BookStatus, string> = {
   okunuyor: 'Okunuyor',
@@ -24,6 +25,8 @@ const STATUS_LABELS: Record<BookStatus, string> = {
 
 export function DigitalLibraryModule() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const cloud = useLibraryCloud();
+  const [cloudImporting, setCloudImporting] = useState(false);
   const {
     books: allBooks,
     quotes,
@@ -220,6 +223,36 @@ export function DigitalLibraryModule() {
           <span>{flowFeedback}</span>
         </div>
       )}
+
+      <section className="p-4 rounded-xl bg-white dark:bg-[#1C2633] border border-black/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#141923] dark:text-[#F1F3F5]">Bulut kütüphanesinden geri yükle</h2>
+            <p className="text-xs text-[#546070] dark:text-[#9BA7B6] mt-1">{cloud.message}</p>
+            {cloud.status === 'ready' && <p className="text-xs mt-1">{cloud.books.length} bulut kitabı bulundu.</p>}
+          </div>
+          {cloud.status === 'out' || cloud.status === 'error' ? (
+            <button type="button" onClick={() => void cloud.connect()} className="h-9 px-4 rounded-lg bg-[#8C6B32] text-white text-xs font-medium">Google ile bağlan</button>
+          ) : cloud.status === 'ready' ? (
+            <button type="button" disabled={cloudImporting || cloud.books.length === 0} onClick={async () => {
+              setCloudImporting(true);
+              try {
+                const existing = new Set(useAppStore.getState().books.map((b) => (b.title.trim() + '|' + b.author.trim()).toLocaleLowerCase('tr-TR')));
+                const fresh = cloud.books.filter((b) => !existing.has((b.title.trim() + '|' + b.author.trim()).toLocaleLowerCase('tr-TR')));
+                const count = await useAppStore.getState().importBooksBulk(fresh.map((b) => ({
+                  title: b.title, author: b.author, category: 'Genel',
+                  status: b.status === 'reading' ? 'okunuyor' : b.status === 'completed' ? 'okundu' : b.status === 'paused' ? 'beklemede' : 'okunacak',
+                  totalPages: b.totalPages, currentPage: b.currentPage,
+                  coverUrl: undefined, isDemo: false,
+                })));
+                setFlowFeedback(count ? count + ' kitap bulut yedeğinden geri yüklendi.' : 'Yeni kitap yok; mevcut kayıtlar korunarak tekrar kontrol edildi.');
+              } catch {
+                setFlowFeedback('Bulut kitapları aktarılamadı. Bağlantıyı kontrol edip tekrar dene.');
+              } finally { setCloudImporting(false); }
+            }} className="h-9 px-4 rounded-lg bg-[#8C6B32] text-white text-xs font-medium disabled:opacity-50">{cloudImporting ? 'Aktarılıyor…' : 'Kitapları geri yükle'}</button>
+          ) : <span className="text-xs text-[#546070]">Bağlanıyor…</span>}
+        </div>
+      </section>
 
       {/* Add Book Panel */}
       {showAddForm && (
