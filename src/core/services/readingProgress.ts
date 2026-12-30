@@ -15,36 +15,44 @@ export function projectBook(
   owner: string,
   source: ReadingBook['source'],
 ): ReadingBook[] {
-  if (
-    !row ||
-    row.isDemo ||
-    row.isArchived ||
-    (row.userId && row.userId !== owner) ||
-    !['reading', 'completed'].includes(row.status) ||
-    typeof row.title !== 'string' ||
-    !row.title.trim() ||
-    typeof row.id !== 'string' ||
-    !row.id ||
-    !Number.isSafeInteger(row.totalPages) ||
-    row.totalPages < 1 ||
-    !Number.isSafeInteger(row.currentPage ?? 0) ||
-    (row.currentPage ?? 0) < 0 ||
-    (row.currentPage ?? 0) > row.totalPages
-  )
+  if (!row || row.isDemo || row.isArchived || (row.userId && row.userId !== owner))
     return [];
-  return [
-    {
-      id: 'cloud:' + owner + ':' + row.id,
-      owner,
-      source,
-      remoteId: row.id,
-      title: row.title,
-      author: typeof row.author === 'string' ? row.author : '',
-      currentPage: row.currentPage ?? 0,
-      totalPages: row.totalPages,
-      status: row.status,
-    },
-  ];
+
+  const id = typeof row.id === 'string' ? row.id.trim() : '';
+  const title = typeof row.title === 'string' ? row.title.trim() : '';
+  const totalPages = Number(row.totalPages ?? row.pageCount);
+  const currentPage = Number(row.currentPage ?? row.lastPage ?? 0);
+  const rawStatus = String(row.status ?? '').trim().toLocaleLowerCase('tr-TR');
+  const status: ReadingBook['status'] | null =
+    ['reading', 'okunuyor', 'devam ediyor'].includes(rawStatus) ||
+    (currentPage > 0 && currentPage < totalPages && !['completed', 'okundu', 'bitti'].includes(rawStatus))
+      ? 'reading'
+      : ['completed', 'okundu', 'bitti'].includes(rawStatus) || (totalPages > 0 && currentPage >= totalPages)
+        ? 'completed'
+        : null;
+
+  if (
+    !id ||
+    !title ||
+    !Number.isSafeInteger(totalPages) ||
+    totalPages < 1 ||
+    !Number.isSafeInteger(currentPage) ||
+    currentPage < 0 ||
+    currentPage > totalPages ||
+    !status
+  ) return [];
+
+  return [{
+    id: 'cloud:' + owner + ':' + id,
+    owner,
+    source,
+    remoteId: id,
+    title,
+    author: typeof row.author === 'string' ? row.author : '',
+    currentPage,
+    totalPages,
+    status,
+  }];
 }
 
 /** Prefer the live userBooks collection when it has reported a server snapshot.
