@@ -31,6 +31,18 @@ const app = initializeApp(options, 'evren-reading');
 const auth = getAuth(app);
 // Same transport as Dijital Kütüphanem; streaming connections fail on some mobile networks.
 const db = initializeFirestore(app, { experimentalForceLongPolling: true }, options.firestoreDatabaseId);
+// Last shelf seen, so a full quota or a lost connection does not empty the list.
+const CACHE_KEY = 'evren.reading.cache.v1';
+type Cache = { owner: string; at: number; books: ReadingBook[] };
+function readCache(owner: string): Cache | null {
+  try {
+    const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null') as Cache | null;
+    return cache?.owner === owner && Array.isArray(cache.books) ? cache : null;
+  } catch { return null; }
+}
+function writeCache(owner: string, books: ReadingBook[]) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ owner, at: Date.now(), books })); } catch { /* storage full */ }
+}
 type View = {
   status: 'loading' | 'out' | 'ready' | 'error';
   books: ReadingBook[];
@@ -84,7 +96,14 @@ export function useLibraryCloud() {
           publish();
           return;
         }
-        set({ ...empty, status: 'error', message: explain(e) });
+        const cache = readCache(user.uid);
+        set({
+          status: 'error',
+          books: cache?.books ?? [],
+          message: explain(e) + (cache
+            ? ` Aşağıdakiler ${new Date(cache.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} tarihinde görülen bilgiler.`
+            : ''),
+        });
       };
       // Listen to both schemas. The individual userBooks collection is the
       // live source; users/{uid}.customBooks is retained only as a legacy fallback.
@@ -95,6 +114,8 @@ export function useLibraryCloud() {
       const publish = () => {
         if (version !== id) return;
         const books = selectReadingBooks(snapshotBooks, individualBooks, individualReady);
+        // A failed live listener gives a partial list; do not overwrite the last complete one.
+        if (!individualFailed) writeCache(user.uid, books);
         set({
           status: 'ready',
           books,
