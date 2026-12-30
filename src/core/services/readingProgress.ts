@@ -61,5 +61,13 @@ export function selectReadingBooks(
   individualBooks: ReadingBook[],
   individualReady: boolean,
 ): ReadingBook[] {
-  return individualReady && individualBooks.length > 0 ? individualBooks : snapshotBooks;
+  // The live collection can contain only part of the library (or only completed
+  // records). Never let its presence hide reading books in the legacy snapshot.
+  // Prefer the live record for the same remote ID, while retaining snapshot-only IDs.
+  const byId = new Map<string, ReadingBook>();
+  for (const book of snapshotBooks) byId.set(book.remoteId, book);
+  if (individualReady) {
+    for (const book of individualBooks) byId.set(book.remoteId, book);
+  }
+  return [...byId.values()];
 }
