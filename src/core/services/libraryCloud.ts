@@ -10,7 +10,7 @@ import {
 import {
   collection,
   doc,
-  getFirestore,
+  initializeFirestore,
   onSnapshot,
   query,
   where,
@@ -29,7 +29,8 @@ const options = {
 };
 const app = initializeApp(options, 'evren-reading');
 const auth = getAuth(app);
-const db = getFirestore(app, options.firestoreDatabaseId);
+// Same transport as Dijital Kütüphanem; streaming connections fail on some mobile networks.
+const db = initializeFirestore(app, { experimentalForceLongPolling: true }, options.firestoreDatabaseId);
 type View = {
   status: 'loading' | 'out' | 'ready' | 'error';
   books: ReadingBook[];
@@ -49,7 +50,9 @@ function explain(e: unknown) {
   if (code === 'permission-denied')
     return 'Bu hesabın erişimi yok. Kütüphanenin Google hesabını seç.';
   if (code === 'auth/popup-closed-by-user') return 'Giriş iptal edildi.';
-  return 'Kütüphaneye ulaşılamadı. İnternet bağlantısını kontrol edip tekrar dene.';
+  if (code === 'resource-exhausted')
+    return 'Kütüphane bulutunun günlük ücretsiz kotası dolmuş. Kota yenilenince kitaplar tekrar görünür.';
+  return `Kütüphaneye ulaşılamadı. İnternet bağlantısını kontrol edip tekrar dene. (Hata kodu: ${code || 'bilinmiyor'})`;
 }
 export function useLibraryCloud() {
   const [view, set] = useState<View>(empty);
