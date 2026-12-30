@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { projectBook, selectReadingBooks } from '../services/readingProgress.ts';
+
 const owned = {
   id: 'a',
   userId: 'owner',
@@ -12,6 +13,7 @@ const owned = {
   notes: 'koru',
 };
 const [book] = projectBook(owned, 'owner', 'snapshot');
+
 test('Kitaplık görünümüne yalnızca geçerli, kullanıcıya ait kitaplar girer', () => {
   assert.equal(projectBook(owned, 'another', 'individual').length, 0);
   for (const diff of [
@@ -19,13 +21,12 @@ test('Kitaplık görünümüne yalnızca geçerli, kullanıcıya ait kitaplar gi
     { isArchived: true },
     { status: 'paused' },
     { currentPage: 94 },
-  ])
-    assert.deepEqual(
-      projectBook({ ...owned, ...diff }, 'owner', 'snapshot'),
-      [],
-    );
+  ]) {
+    assert.deepEqual(projectBook({ ...owned, ...diff }, 'owner', 'snapshot'), []);
+  }
   assert.ok(!('notes' in book));
 });
+
 test('Her iki bulut biçiminde yeni sayfa değeri doğrudan görüntülenir', () => {
   for (const source of ['snapshot', 'individual'] as const) {
     const [first] = projectBook(owned, 'owner', source);
@@ -37,10 +38,41 @@ test('Her iki bulut biçiminde yeni sayfa değeri doğrudan görüntülenir', ()
   }
 });
 
-test('Canlı userBooks kaydı eski customBooks anlık görüntüsüne önceliklidir', () => {
-  const [legacy] = projectBook({ ...owned, id: 'legacy', title: 'Eski kayıt', currentPage: 4 }, 'owner', 'snapshot');
-  const [live] = projectBook({ ...owned, currentPage: 68 }, 'owner', 'individual');
+test('Canlı userBooks aynı kitabın eski anlık görüntüsüne önceliklidir', () => {
+  const [legacy] = projectBook(
+    { ...owned, currentPage: 4 },
+    'owner',
+    'snapshot',
+  );
+  const [live] = projectBook(
+    { ...owned, currentPage: 68 },
+    'owner',
+    'individual',
+  );
   assert.deepEqual(selectReadingBooks([legacy], [live], true), [live]);
-  assert.deepEqual(selectReadingBooks([legacy], [], true), []);
-  assert.deepEqual(selectReadingBooks([legacy], [], false), [legacy]);
+});
+
+test('Canlı koleksiyon eksik kitap içeriyorsa anlık görüntüdeki diğer kitaplar korunur', () => {
+  const [legacyOnly] = projectBook(
+    { ...owned, id: 'legacy', title: 'Eski kayıt', currentPage: 4 },
+    'owner',
+    'snapshot',
+  );
+  const [live] = projectBook(
+    { ...owned, currentPage: 68 },
+    'owner',
+    'individual',
+  );
+  assert.deepEqual(selectReadingBooks([legacyOnly, book], [live], true), [
+    legacyOnly,
+    live,
+  ]);
+});
+
+test('Canlı koleksiyon hazır değilse anlık görüntü korunur', () => {
+  assert.deepEqual(selectReadingBooks([book], [], false), [book]);
+});
+
+test('Canlı koleksiyon boş olsa da eski okuma anlık görüntüsü kaybolmaz', () => {
+  assert.deepEqual(selectReadingBooks([book], [], true), [book]);
 });
