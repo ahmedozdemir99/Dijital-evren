@@ -33,6 +33,9 @@ export function projectBook(
   const rawStatus = textValue(row.status ?? row.readingStatus ?? row.bookStatus)
     .toLocaleLowerCase('tr-TR').replace(/[ı]/g, 'i').replace(/[_-]+/g, ' ').trim();
 
+  const knownStatuses = ['', 'reading', 'read', 'okunuyor', 'devam ediyor', 'okumakta', 'completed', 'complete', 'okundu', 'bitti', 'tamamlandi'];
+  if (!knownStatuses.includes(rawStatus)) return [];
+
   const isCompleted = ['completed', 'complete', 'okundu', 'bitti', 'tamamlandi'].includes(rawStatus)
     || (totalPages > 0 && currentPage >= totalPages);
   const isReading = ['reading', 'read', 'okunuyor', 'devam ediyor', 'okumakta'].includes(rawStatus)
