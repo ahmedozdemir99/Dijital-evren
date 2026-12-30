@@ -8,7 +8,7 @@ export type ReadingBook = {
   author: string;
   currentPage: number;
   totalPages: number;
-  status: 'reading' | 'completed';
+  status: 'reading' | 'completed' | 'paused' | 'want_to_read';
 };
 
 const textValue = (value: unknown) =>
@@ -33,7 +33,7 @@ export function projectBook(
   const rawStatus = textValue(row.status ?? row.readingStatus ?? row.bookStatus)
     .toLocaleLowerCase('tr-TR').replace(/[ı]/g, 'i').replace(/[_-]+/g, ' ').trim();
 
-  const knownStatuses = ['', 'reading', 'read', 'okunuyor', 'devam ediyor', 'okumakta', 'completed', 'complete', 'okundu', 'bitti', 'tamamlandi'];
+  const knownStatuses = ['', 'reading', 'read', 'okunuyor', 'devam ediyor', 'okumakta', 'completed', 'complete', 'okundu', 'bitti', 'tamamlandi', 'paused', 'beklemede', 'want to read', 'okunacak'];
   if (!knownStatuses.includes(rawStatus)) return [];
 
   const isCompleted = ['completed', 'complete', 'okundu', 'bitti', 'tamamlandi'].includes(rawStatus)
@@ -43,7 +43,7 @@ export function projectBook(
 
   if (!remoteId || !title || !Number.isSafeInteger(totalPages) || totalPages < 1 ||
       !Number.isSafeInteger(currentPage) || currentPage < 0 || currentPage > totalPages ||
-      (!isReading && !isCompleted)) return [];
+      (!isReading && !isCompleted && !isPaused && !isWantToRead)) return [];
 
   return [{
     id: 'cloud:' + owner + ':' + remoteId,
@@ -54,7 +54,7 @@ export function projectBook(
     author,
     currentPage,
     totalPages,
-    status: isCompleted ? 'completed' : 'reading',
+    status: isCompleted ? 'completed' : isPaused ? 'paused' : isWantToRead ? 'want_to_read' : 'reading',
   }];
 }
 
