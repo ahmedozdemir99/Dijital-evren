@@ -910,41 +910,23 @@ export default function CommandPage() {
           <h2>
             <BookOpen /> Okumakta olduğum kitaplar
           </h2>
-          {cloud.signedIn ? (
-            <button className="cm-soft" onClick={cloud.disconnect}>
-              Bağlantıyı kes
-            </button>
-          ) : (
-            cloud.status !== 'loading' && (
-              <button className="cm-gold" onClick={cloud.connect}>
-                Google ile bağlan
-              </button>
-            )
-          )}
         </div>
-        {active.length === 0 && (
-          <p className="mt-2" role="status">
-            {cloud.message}
-          </p>
-        )}
-        {cloud.signedIn && cloud.status === 'error' && (
-          <button className="cm-soft" onClick={cloud.connect}>
-            Yeniden dene
-          </button>
-        )}
-        {active.map((b) => (
-          <div className="cm-stat" key={b.id}>
-            <div className="cm-line flex-wrap">
-              <strong className="break-words min-w-0">{b.title}</strong>
-              <span>
-                <b className="mr-2 text-[var(--mint)]">Okunuyor</b>
-                {b.currentPage} / {b.totalPages} sayfa ·{' '}
-                <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
-              </span>
+        {active.length === 0 ? (
+          <p className="mt-2 text-sm">Şu anda okunmakta olan kitap yok.</p>
+        ) : (
+          active.map((b) => (
+            <div className="cm-stat" key={b.id}>
+              <div className="cm-line flex-wrap">
+                <strong className="break-words min-w-0">{b.title}</strong>
+                <span>
+                  {b.currentPage} / {b.totalPages} sayfa ·{' '}
+                  <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
+                </span>
+              </div>
+              <progress value={b.currentPage} max={b.totalPages} />
             </div>
-            <progress value={b.currentPage} max={b.totalPages} />
-          </div>
-        ))}
+          ))
+        )}
       </section>
       <TekamulPanel data={tek[day]} day={day} today={today}/>
       <fieldset className="cm-cols">
