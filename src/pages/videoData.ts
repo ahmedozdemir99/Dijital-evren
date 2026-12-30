@@ -2,6 +2,31 @@ export type Section = { title: string; videos: [id: string, title: string, start
 
 /** Each video appears in one place only. */
 export const TABS: { name: string; sections: Section[] }[] = [
+  { name: 'Siyer Dersleri', sections: [
+    { title: 'Mekke: baştan sona sırayla', videos: [
+      ['E8RJN-oxa_E', '1 · Neden, nasıl, niçin siyer?'],
+      ['gbh0TjYiT4w', '2 · Peygamberlik öncesi dünya ve Mekke'],
+      ['UKxjntyZ_CM', '3 · Doğumu ve çocukluğu'],
+      ['tt4r1gyaxEM', '4 · Gençliği ve Hz. Hatice ile evliliği'],
+      ['W2jrmy3ZV3I', '5 · Hira ve ilk vahiy'],
+      ['5ybbhKLk2mw', '6 · Vahyin ilk günleri ve nübüvvet evi'],
+      ['KTk9OGg7GYc', 'Özel davet yılları ve Dârü’l-Erkam'],
+      ['8wxFRH-2KCY', '8 · Açık davet ve tepkiler'],
+      ['N7tpbsDw--U', '9 · Muhasara günleri'],
+      ['4-l_nENACkc', '10 · Hüzünlü ayrılıklar ve Tâif'],
+      ['TBczF2uOWVs', '11 · İsrâ ve Mi’rac'],
+    ] },
+    { title: 'Medine', videos: [
+      ['A3KGr2WxP6M', 'Yesrib Medine oluyor'],
+      ['PFz_5MAAs2M', 'Medine’nin ilkleri'],
+      ['eXIN49P51lQ', 'Bedir gecesi'],
+      ['qGEoOjBymhw', '18 · Uhud: mağlubiyetin zaferi'],
+    ] },
+    { title: 'Fetih ve veda', videos: [
+      ['u0Ii13Qz6UE', '25 · Mekke’nin fethi'],
+      ['6kjArkYcwAk', '30 · Resûlullah’ın vefatı'],
+    ] },
+  ] },
   { name: 'Her Yönüyle', sections: [
     { title: 'Hayatı', videos: [
       ['8jhcbvOYPjc', 'Hz. Muhammed’in Hayatı – Sesli kitap (Diyanet Dijital)'],
@@ -67,7 +92,6 @@ export const TABS: { name: string; sections: Section[] }[] = [
   ] },
   { name: 'Siyer', sections: [
     { title: 'Doğumu ve gençliği', videos: [
-      ['UKxjntyZ_CM', 'Herkes İçin Siyer 3: Doğumu ve çocukluğu – M. Emin Yıldırım'],
       ['StIPGbK9F5Y', 'Hayatı: doğumu ve çocukluğu'],
       ['0hb3s7vWaJI', 'Çocukluk ve gençlik yılları – Diyanet Dijital', 1420],
     ] },
@@ -108,7 +132,7 @@ export const TABS: { name: string; sections: Section[] }[] = [
       ['95NwFE2wfrU', 'Peygamberimizin hadislerle öğrettiği ahlâk – Diyanet Dijital', 4131],
     ] },
   ] },
-  { name: 'Peygamberimizin Soyu', sections: [
+  { name: 'Soyu', sections: [
     { title: 'Kureyş, Hâşimîler ve nesebi', videos: [
       ['G6tRQ-BiwUA', 'Peygamberimizin Dedeleri – Diyanet TV'],
       ['yuT9M0aPtGs', 'Hz. Muhammed’in Soyu (Nesebi) – Siyer-i Nebi, Diyanet Dijital', 601],
@@ -157,7 +181,6 @@ export const TABS: { name: string; sections: Section[] }[] = [
     ] },
     { title: 'Hadis imamları', videos: [
       ['pJn0Lj5TKZU', 'İmam Buhârî (1/2) – Diyanet Dijital'],
-      ['30VHkwFSWo4', 'İmam Buhârî (2/2) – Diyanet Dijital'],
       ['30VHkwFSWo4', 'İmam Buhârî (2/2) – Diyanet Dijital'],
     ] },
   ] },

@@ -23,10 +23,10 @@ export function DashboardPage() {
   }, [hash]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <CommandShortcut />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-stretch">
-      <Link to="/komutan-logar" className="group flex min-h-32 h-full items-center gap-4 rounded-2xl border border-[#D6B782]/30 bg-gradient-to-r from-[#172B3B] to-[#254657] p-4 text-white shadow-sm transition hover:border-[#D6B782]/70 hover:shadow-md sm:p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-stretch">
+      <Link to="/komutan-logar" className="group flex h-full items-center gap-4 rounded-2xl border border-[#D6B782]/30 bg-gradient-to-r from-[#172B3B] to-[#254657] p-4 text-white shadow-sm transition hover:border-[#D6B782]/70 hover:shadow-md sm:p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-[#E9C98E]/30 bg-[#E9C98E]/10 text-[#E9C98E]"><Bot className="size-7" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
           <span className="mt-1 block font-serif text-xl font-semibold sm:text-2xl">Komutan Logar</span>
@@ -34,11 +34,11 @@ export function DashboardPage() {
         </span>
         <ArrowRight className="size-5 shrink-0 text-[#E9C98E] transition group-hover:translate-x-1" aria-hidden="true" />
       </Link>
-      <Link to="/peygamberimizi-tani" className="group flex min-h-32 h-full items-center gap-4 rounded-2xl border border-[#B99A62]/30 bg-[#F0E8D8] p-4 text-[#253446] shadow-sm transition hover:border-[#B99A62]/70 dark:bg-[#202B35] dark:text-[#F1F3F5] sm:p-5">
+      <Link to="/peygamberimizi-tani" className="group flex h-full items-center gap-4 rounded-2xl border border-[#B99A62]/30 bg-[#F0E8D8] p-4 text-[#253446] shadow-sm transition hover:border-[#B99A62]/70 dark:bg-[#202B35] dark:text-[#F1F3F5] sm:p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-[#B99A62]/40 bg-[#B99A62]/10 text-[#94713B]"><BookHeart className="size-7" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-serif text-xl font-semibold sm:text-2xl">Peygamberimizi Tanı ve Sünnetiyle Yaşa</span>
-          <span className="mt-1 block text-xs opacity-75 sm:text-sm">Siyer, şemail, ahlâk, hadis ve günlük sünnet uygulamaları.</span>
+          <span className="mt-1 block text-xs opacity-75 sm:text-sm">Siyer dersleri, şemâil, 40 hadis, soyu ve sahabeler — videolarla.</span>
         </span>
         <ArrowRight className="size-5 shrink-0 opacity-70 transition group-hover:translate-x-1" aria-hidden="true" />
       </Link>

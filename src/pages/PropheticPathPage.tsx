@@ -32,10 +32,12 @@ export function PropheticPathPage() {
     <header className="rounded-2xl bg-gradient-to-br from-[#172B3B] to-[#314C55] p-5 text-white">
       <h1 className="font-serif text-2xl font-semibold">Peygamberimizi Tanı ve Sünnetiyle Yaşa</h1>
     </header>
-    <nav aria-label="Bölümler" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <nav aria-label="Bölümler" className="grid grid-cols-3 gap-2">
       {TABS.map(item => <button key={item.name} type="button" aria-pressed={tab === item.name} onClick={() => setTab(item.name)}
-        className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl border border-current/15 px-2 py-2 text-center text-xs font-semibold leading-tight aria-pressed:bg-[#94713B] aria-pressed:text-white sm:text-sm ${item.name === 'Peygamberimizin Soyu' ? 'col-span-2' : ''}`}>{item.name}</button>)}
+        className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl border border-current/15 px-2 py-2 text-center text-xs font-semibold leading-tight aria-pressed:bg-[#94713B] aria-pressed:text-white sm:text-sm`}>{item.name}</button>)}
     </nav>
+    {tab === 'Siyer Dersleri' && <a href="https://www.youtube.com/playlist?list=PLYblxiEFBY-4nZ_iBF-8TC-gph1ithPSI" target="_blank" rel="noreferrer"
+      className="flex min-h-11 items-center justify-center rounded-xl border border-[#94713B]/50 px-3 text-center text-sm font-semibold">M. Emin Yıldırım – serinin tamamı (YouTube)</a>}
     {TABS.find(item => item.name === tab)!.sections.map(section => <section key={section.title} className={card + ' p-3 sm:p-4'}>
       <h2 className="mb-3 font-serif text-lg font-semibold">{section.title}</h2>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">{section.videos.map(([id, title, start]) => <Preview key={`${id}-${start ?? 0}-${title}`} id={id} title={title} start={start} />)}</div>

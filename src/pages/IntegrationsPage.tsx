@@ -76,13 +76,13 @@ export function ApplicationLauncher() {
   return (
     <nav id="uygulamalar" aria-labelledby="applications-title" className="scroll-mt-24">
       <h1 id="applications-title" className="text-3xl font-semibold sm:text-4xl">Uygulamalar</h1>
-      <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 text-center sm:grid-cols-4 sm:gap-y-7 min-[900px]:grid-cols-5 min-[1280px]:grid-cols-6 min-[1600px]:grid-cols-7">
+      <ul className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 text-center sm:grid-cols-4 sm:gap-y-7 min-[900px]:grid-cols-5 min-[1280px]:grid-cols-6 min-[1600px]:grid-cols-7">
         {applications.map(({ appId, name }) => {
           const { color, icon: Icon } = appearance[appId] ?? { color: 'blue', icon: BookOpen };
           return (
             <li key={appId} id={appId} className="min-w-0 h-full scroll-mt-24">
               <IndependentApplicationLink appId={appId}
-                className="group flex h-full min-h-32 flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:min-h-36 sm:text-sm">
+                className="group flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:text-sm">
                 <span aria-hidden="true" data-menu-color={color}
                   className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
                     <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
