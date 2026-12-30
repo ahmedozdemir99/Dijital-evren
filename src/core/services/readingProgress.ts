@@ -38,8 +38,11 @@ export function projectBook(
 
   const isCompleted = ['completed', 'complete', 'okundu', 'bitti', 'tamamlandi'].includes(rawStatus)
     || (totalPages > 0 && currentPage >= totalPages);
+  const isPaused = !isCompleted && ['paused', 'beklemede'].includes(rawStatus);
+  const isWantToRead = !isCompleted && ['want to read', 'okunacak'].includes(rawStatus);
+  // Page numbers decide only when the library gives no status of its own.
   const isReading = ['reading', 'read', 'okunuyor', 'devam ediyor', 'okumakta'].includes(rawStatus)
-    || (currentPage > 0 && currentPage < totalPages && !isCompleted);
+    || (rawStatus === '' && currentPage > 0 && currentPage < totalPages && !isCompleted);
 
   if (!remoteId || !title || !Number.isSafeInteger(totalPages) || totalPages < 1 ||
       !Number.isSafeInteger(currentPage) || currentPage < 0 || currentPage > totalPages ||
@@ -73,4 +76,30 @@ export function selectReadingBooks(
     for (const book of individualBooks) byId.set(book.remoteId, book);
   }
   return [...byId.values()];
+}
+
+export type ShelfBook = { id: string; title: string; currentPage: number; totalPages: number };
+type LocalBook = ShelfBook & { status: string; isDemo?: boolean; isArchived?: boolean };
+
+const shelfKey = (title: string) => title.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+
+/**
+ * Books being read, one row per title. The cloud library is the live source:
+ * an older copy on this device must not hide its progress or a finished status.
+ */
+export function readingShelf(local: LocalBook[], cloud: ReadingBook[]): ShelfBook[] {
+  const shelf = new Map<string, ShelfBook>();
+  for (const b of local) {
+    if (!b.isDemo && !b.isArchived && b.status === 'okunuyor' && b.currentPage < b.totalPages)
+      shelf.set(shelfKey(b.title), { id: b.id, title: b.title, currentPage: b.currentPage, totalPages: b.totalPages });
+  }
+  for (const b of cloud) {
+    const key = shelfKey(b.title);
+    if (b.status !== 'reading' || b.currentPage >= b.totalPages) { shelf.delete(key); continue; }
+    const here = shelf.get(key);
+    // Pages advanced on this device are kept when both describe the same edition.
+    const currentPage = here && here.totalPages === b.totalPages ? Math.max(here.currentPage, b.currentPage) : b.currentPage;
+    shelf.set(key, { id: b.id, title: b.title, currentPage, totalPages: b.totalPages });
+  }
+  return [...shelf.values()];
 }

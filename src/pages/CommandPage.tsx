@@ -1,3 +1,4 @@
+import { readingShelf } from '../core/services/readingProgress';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { duas } from './duaData';
@@ -578,25 +579,7 @@ export default function CommandPage() {
   const cloud = useLibraryCloud();
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
-  // The command panel must use the same local library records as Digital Library.
-  // Cloud records are merged as a fallback/additional source, without duplicates.
-  const localActive = books
-    .filter((b) => !b.isDemo && !b.isArchived && b.status === 'okunuyor' &&
-      b.totalPages > 0 && b.currentPage < b.totalPages)
-    .map((b) => ({
-      id: b.id,
-      title: b.title,
-      currentPage: b.currentPage,
-      totalPages: b.totalPages,
-      status: 'okunuyor' as const,
-    }));
-  const localBookKeys = new Set(localActive.map((b) =>
-    (b.title.trim() + '|' + b.totalPages).toLocaleLowerCase('tr-TR')));
-  const cloudActive = cloud.books
-    .filter((b) => b.status === 'reading' && b.currentPage < b.totalPages)
-    .filter((b) => !localBookKeys.has(
-      (b.title.trim() + '|' + b.totalPages).toLocaleLowerCase('tr-TR')));
-  const active = [...localActive, ...cloudActive];
+  const active = readingShelf(books, cloud.books);
   const [restoreStatus, setRestoreStatus] = useState('');
   const [readyApp, setReadyApp] = useState('');
   const [picked, setPicked] = useState<{day: string; id: string}>({day: '', id: ''});
@@ -911,8 +894,18 @@ export default function CommandPage() {
             <BookOpen /> Okumakta olduğum kitaplar
           </h2>
         </div>
+        {cloud.status === 'out' || cloud.status === 'error' ? (
+          <div className="mt-2">
+            <p className="text-sm" role="status">{cloud.message}</p>
+            <button type="button" className="cm-gold mt-2" onClick={() => void cloud.connect()}>
+              {cloud.status === 'out' ? 'Google ile bağlan' : 'Yeniden dene'}
+            </button>
+          </div>
+        ) : cloud.status === 'loading' && (
+          <p className="mt-2 text-sm" role="status">{cloud.message}</p>
+        )}
         {active.length === 0 ? (
-          <p className="mt-2 text-sm">Şu anda okunmakta olan kitap yok.</p>
+          cloud.status === 'ready' && <p className="mt-2 text-sm">Şu anda okunmakta olan kitap yok.</p>
         ) : (
           active.map((b) => (
             <div className="cm-stat" key={b.id}>

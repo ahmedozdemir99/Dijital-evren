@@ -69,6 +69,9 @@ export function readTek(): History {
 export function saveTek(item: Summary) {
   const all = readTek();
   all[item.day] = item;
+  // The memorisation list is current state, so only the newest day needs a copy.
+  const newest = Object.keys(all).filter(day => all[day].ezber).sort().pop();
+  for (const day of Object.keys(all)) if (day !== newest && all[day].ezber) delete all[day].ezber;
   localStorage.setItem(TEK_KEY, JSON.stringify(all));
   window.dispatchEvent(new Event(TEK_EVENT));
 }

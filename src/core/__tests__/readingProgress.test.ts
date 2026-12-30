@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectBook, selectReadingBooks } from '../services/readingProgress.ts';
+import { projectBook, readingShelf, selectReadingBooks } from '../services/readingProgress.ts';
 
 const owned = {
   id: 'a',
@@ -19,7 +19,7 @@ test('Kitaplık görünümüne yalnızca geçerli, kullanıcıya ait kitaplar gi
   for (const diff of [
     { isDemo: true },
     { isArchived: true },
-    { status: 'paused' },
+    { status: 'bilinmiyor' },
     { currentPage: 94 },
   ]) {
     assert.deepEqual(projectBook({ ...owned, ...diff }, 'owner', 'snapshot'), []);
@@ -75,4 +75,16 @@ test('Canlı koleksiyon hazır değilse anlık görüntü korunur', () => {
 
 test('Canlı koleksiyon boş olsa da eski okuma anlık görüntüsü kaybolmaz', () => {
   assert.deepEqual(selectReadingBooks([book], [], true), [book]);
+});
+
+test('Duraklatılan ve okunacak kitaplar kendi durumuyla gelir', () => {
+  assert.equal(projectBook({ ...owned, status: 'paused' }, 'owner', 'snapshot')[0].status, 'paused');
+  assert.equal(projectBook({ ...owned, status: 'want_to_read', currentPage: 0 }, 'owner', 'snapshot')[0].status, 'want_to_read');
+});
+
+test('Cihazdaki eski kopya buluttaki güncel ilerlemeyi gizlemez, kitap tekrarlanmaz', () => {
+  const local = { id: 'l', title: 'DENEME ', currentPage: 10, totalPages: 90, status: 'okunuyor' };
+  assert.deepEqual(readingShelf([local], [book]).map((b) => b.currentPage), [32]);
+  assert.deepEqual(readingShelf([{ ...local, currentPage: 40 }], [book]).map((b) => b.currentPage), [40]);
+  assert.deepEqual(readingShelf([local], [{ ...book, status: 'completed', currentPage: 90 }]), []);
 });

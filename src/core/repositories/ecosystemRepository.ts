@@ -1323,17 +1323,12 @@ export class IndexedDbEcosystemRepository {
       return;
     }
 
-    // Merge mode: putMany overwrites matching IDs and preserves non-conflicting existing records
-    await Promise.all([
-      putManyInStore('books', safeBooks),
-      putManyInStore('quotes', safeQuotes),
-      putManyInStore('knowledge_nodes', safeNodes),
-      putManyInStore('entity_relations', safeRelations),
-      putManyInStore('quick_notes', safeQuickNotes),
-      putManyInStore('module_records', safeModuleRecords),
-      putManyInStore('collections', safeCollections),
-      putManyInStore('attachments', safeAttachments),
-    ]);
+    // Merge mode: a record on the device that is newer than the backup's stays.
+    await mergeLatestRecords(([
+      ['books', safeBooks], ['quotes', safeQuotes], ['knowledge_nodes', safeNodes],
+      ['entity_relations', safeRelations], ['quick_notes', safeQuickNotes],
+      ['module_records', safeModuleRecords], ['collections', safeCollections], ['attachments', safeAttachments],
+    ] as Array<[StoreName, unknown[]]>).map(([store, items]) => ({ store, keyPath: 'id', items })));
   }
 
   async resetAllData(): Promise<void> {

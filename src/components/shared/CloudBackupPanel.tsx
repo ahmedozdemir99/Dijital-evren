@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Cloud } from 'lucide-react';
 import { listBackups, readBackup, supabase, writeBackup, type CloudBackup } from '../../core/services/supabaseAdapter';
-import { CLOUD_BACKUP_WARN_BYTES, metadataBackup, validateCloudUpload } from '../../core/services/backupPolicy';
+import { CLOUD_BACKUP_WARN_BYTES, metadataBackup, missingOnDevice, validateCloudUpload } from '../../core/services/backupPolicy';
 import { requestBackupDownload } from '../../core/services/backupFolder';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -74,7 +74,15 @@ export function CloudBackupPanel() {
                 setNearLimit(validateCloudUpload(current) >= CLOUD_BACKUP_WARN_BYTES);
                 const backups = await listBackups();
                 const revision = backups[0]?.revision ?? 0;
-                if (revision) await mergeCloudBackup(metadataBackup(await readBackup(revision)));
+                if (revision) {
+                  const cloud = metadataBackup(await readBackup(revision));
+                  const missing = missingOnDevice(cloud, current);
+                  // Merging without asking would bring deleted records back.
+                  // Without missing records, the daily marks stay as they are here: an older copy would re-tick them.
+                  if (!missing) await mergeCloudBackup({ ...cloud, komuta: undefined });
+                  else if (window.confirm(`Son bulut yedeğinde bu cihazda olmayan ${missing} kayıt var.\n\nTamam: bu cihaza geri getir (başka cihazda eklediklerin).\nİptal: silinmiş say, yalnız bu cihazdakileri yedekle. Eski bulut sürümleri korunur.`))
+                    await mergeCloudBackup(cloud);
+                }
                 const bundle = metadataBackup(await exportBundle('full'));
                 setNearLimit(validateCloudUpload(bundle) >= CLOUD_BACKUP_WARN_BYTES);
                 await writeBackup(bundle, revision);

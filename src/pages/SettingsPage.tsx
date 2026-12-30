@@ -107,7 +107,7 @@ export function SettingsPage() {
         <section className={panel} aria-labelledby="file-backup-title">
           <h2 id="file-backup-title" className="text-xl font-semibold">Tam yedek</h2>
           <div className="mt-3 space-y-4">
-            <p className="text-sm">Evrenim’deki kayıtları ve dosya eklerini içerir. Bağımsız uygulamaların kendi yedekleri ayrıca alınır.</p>
+            <p className="text-sm">Evrenim’deki kayıtları, dosya eklerini ve Komuta Merkezi’nin günlük kayıtlarını (görevler, namaz, program, ezber) içerir. Günlük kayıtlar geri yüklenirken cihazdakilerle birleştirilir. Bağımsız uygulamaların kendi yedekleri ayrıca alınır.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={button} disabled={busy} onClick={() => void download('full')}>Tam Yedek İndir</button>
               <button type="button" className={button} disabled={busy} onClick={() => restoreInput.current?.click()}>Tam Yedeği Geri Yükle</button>

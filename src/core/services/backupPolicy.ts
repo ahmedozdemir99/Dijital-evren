@@ -23,3 +23,12 @@ export function validateCloudUpload(bundle: ExportBundle): number {
   }
   return size;
 }
+
+/** How many records the cloud copy has that this device does not: deleted here, or added elsewhere. */
+export function missingOnDevice(cloud: ExportBundle, device: ExportBundle): number {
+  const lists = ['books', 'quotes', 'knowledgeNodes', 'entityRelations', 'quickNotes', 'moduleRecords', 'collections'] as const;
+  return lists.reduce((count, key) => {
+    const here = new Set(((device.data?.[key] ?? []) as { id: string }[]).map((item) => item.id));
+    return count + ((cloud.data?.[key] ?? []) as { id: string }[]).filter((item) => item?.id && !here.has(item.id)).length;
+  }, 0);
+}

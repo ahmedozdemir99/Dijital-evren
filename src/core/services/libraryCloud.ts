@@ -77,7 +77,7 @@ export function useLibraryCloud() {
         // The legacy users/{uid} snapshot is optional. If the live userBooks
         // listener already connected, keep its data visible even when the
         // legacy document is denied or unavailable.
-        if (individualReady) {
+        if (individualReady && !individualFailed) {
           publish();
           return;
         }
@@ -88,6 +88,7 @@ export function useLibraryCloud() {
       let snapshotBooks: ReadingBook[] = [];
       let individualBooks: ReadingBook[] = [];
       let individualReady = false;
+      let individualFailed = false;
       const publish = () => {
         if (version !== id) return;
         const books = selectReadingBooks(snapshotBooks, individualBooks, individualReady);
@@ -120,6 +121,7 @@ export function useLibraryCloud() {
           // instead of hiding the whole library behind a connection error.
           if (version !== id) return;
           individualReady = true;
+          individualFailed = true;
           publish();
         },
       );
