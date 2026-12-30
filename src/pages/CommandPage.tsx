@@ -576,15 +576,27 @@ const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export default function CommandPage() {
   const store = useAppStore();
   const cloud = useLibraryCloud();
-  // Ignore stale cloud entries that no longer exist in the user's library.
-  const excludedLibraryTitles = new Set(['sahnenin dışındakiler', 'beş şehir']);
-  const active = cloud.books.filter((b) =>
-    b.status === 'reading' &&
-    b.currentPage < b.totalPages &&
-    !excludedLibraryTitles.has(b.title.trim().toLocaleLowerCase('tr-TR')),
-  );
   const { books, moduleSettings, moduleRecords, preferences, initialized } =
     store;
+  // The command panel must use the same local library records as Digital Library.
+  // Cloud records are merged as a fallback/additional source, without duplicates.
+  const localActive = books
+    .filter((b) => !b.isDemo && !b.isArchived && b.status === 'okunuyor' &&
+      b.totalPages > 0 && b.currentPage < b.totalPages)
+    .map((b) => ({
+      id: b.id,
+      title: b.title,
+      currentPage: b.currentPage,
+      totalPages: b.totalPages,
+      status: 'okunuyor' as const,
+    }));
+  const localBookKeys = new Set(localActive.map((b) =>
+    (b.title.trim() + '|' + b.totalPages).toLocaleLowerCase('tr-TR')));
+  const cloudActive = cloud.books
+    .filter((b) => b.status === 'reading' && b.currentPage < b.totalPages)
+    .filter((b) => !localBookKeys.has(
+      (b.title.trim() + '|' + b.totalPages).toLocaleLowerCase('tr-TR')));
+  const active = [...localActive, ...cloudActive];
   const [restoreStatus, setRestoreStatus] = useState('');
   const [readyApp, setReadyApp] = useState('');
   const [picked, setPicked] = useState<{day: string; id: string}>({day: '', id: ''});
@@ -910,9 +922,11 @@ export default function CommandPage() {
             )
           )}
         </div>
-        <p className="mt-2" role="status">
-          {cloud.message}
-        </p>
+        {active.length === 0 && (
+          <p className="mt-2" role="status">
+            {cloud.message}
+          </p>
+        )}
         {cloud.signedIn && cloud.status === 'error' && (
           <button className="cm-soft" onClick={cloud.connect}>
             Yeniden dene
@@ -923,6 +937,7 @@ export default function CommandPage() {
             <div className="cm-line flex-wrap">
               <strong className="break-words min-w-0">{b.title}</strong>
               <span>
+                <b className="mr-2 text-[var(--mint)]">Okunuyor</b>
                 {b.currentPage} / {b.totalPages} sayfa ·{' '}
                 <b>%{Math.round((100 * b.currentPage) / b.totalPages)}</b>
               </span>
