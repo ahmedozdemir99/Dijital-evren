@@ -306,6 +306,8 @@ export interface ExportBundle {
   schemaVersion: number;
   app: 'Dijital Evrenim';
   backupKind?: 'cloud-metadata';
+  /** Komuta Merkezi's daily records, which live outside the archive database. */
+  komuta?: unknown;
   exportedAt: string;
   scope?: 'full' | string; // 'full' or moduleId
   data: {
