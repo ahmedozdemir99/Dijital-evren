@@ -73,8 +73,15 @@ export function useLibraryCloud() {
       }
       set(empty);
       const fail = (e: unknown) => {
-        if (version === id)
-          set({ ...empty, status: 'error', message: explain(e) });
+        if (version !== id) return;
+        // The legacy users/{uid} snapshot is optional. If the live userBooks
+        // listener already connected, keep its data visible even when the
+        // legacy document is denied or unavailable.
+        if (individualReady) {
+          publish();
+          return;
+        }
+        set({ ...empty, status: 'error', message: explain(e) });
       };
       // Listen to both schemas. The individual userBooks collection is the
       // live source; users/{uid}.customBooks is retained only as a legacy fallback.
@@ -107,9 +114,13 @@ export function useLibraryCloud() {
           );
           publish();
         },
-        (error) => {
-          // Keep the legacy snapshot available if the collection is not readable.
-          if (version === id) fail(error);
+        (_error) => {
+          // The individual collection may be unavailable under older Firestore
+          // rules. Fall back to the legacy users/{uid}.customBooks snapshot
+          // instead of hiding the whole library behind a connection error.
+          if (version !== id) return;
+          individualReady = true;
+          publish();
         },
       );
       stop = onSnapshot(
