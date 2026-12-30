@@ -55,5 +55,8 @@ export function selectReadingBooks(
   individualBooks: ReadingBook[],
   individualReady: boolean,
 ): ReadingBook[] {
-  return individualReady ? individualBooks : snapshotBooks;
+  // The library app currently stores reading progress in users/{uid}.customBooks.
+  // Its userBooks collection can be empty even after a successful server snapshot.
+  // Prefer live individual records when present; otherwise retain the legacy snapshot.
+  return individualReady && individualBooks.length > 0 ? individualBooks : snapshotBooks;
 }
