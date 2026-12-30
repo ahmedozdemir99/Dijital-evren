@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { duas } from './duaData';
 import { programSections } from './programData';
-import { PROGRAM_KEY, EZBER_KEY, readProgramData } from '../core/services/commandBackup';
+import { PROGRAM_KEY, EZBER_KEY, readProgramData, collectCommand } from '../core/services/commandBackup';
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,7 +30,7 @@ import {
   localDateIso as iso,
   buildCalendarEvents,
 } from '../core/services/integrationService';
-import { COMMAND_KEY as key, COMMAND_FORMAT, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
+import { COMMAND_KEY as key, MAX_COMMAND_BYTES, parseCommandBackup, mergeCommandBackup,
   persistCommandBackup, readCommandLog as read, type Task } from '../core/services/commandBackup';
 import { commandGames as games, commandMemory, commandMemoryTitle, commandPoem, commandPoemTitle, commandTaskLink } from '../core/services/commandLinks';
 import { readTek, TEK_EVENT, type History } from '../core/services/tekamul';
@@ -42,6 +42,9 @@ import { hasReadyCommandApp, readyCommandTasks, fridaySalawatForDate, fridaySala
 import { talks } from './talks';
 import { applyShare, readShare, EZBER_EVENT, MIHRAP_ORIGIN } from '../core/services/ezberLink';
 import { encodeShare, parseShare } from '../core/services/ezberShare';
+import { hadithOfDay, sunnahOfDay } from './sunnahData';
+import { useSunnah } from './useSunnah';
+import { toggle, updateSunnah, SUNNAH_EVENT } from '../core/services/sunnah';
 import { TekamulPanel } from './TekamulPanel';
 import { useTek, saveTekMemory, saveTekProgram } from '../core/services/tekamulLink';
 import { localDateIso } from '../core/services/integrationService';
@@ -96,6 +99,11 @@ function FamilyPlan({ day, week }: { day: string; week: string[] }) {
   const [draft, edit] = useState<string | null>(null);
   const [error, report] = useState('');
   const selected = (date(day).getDay() + 6) % 7;
+  useEffect(() => {
+    const refresh = () => update(loadFamilyPlan());
+    window.addEventListener('evren-program', refresh);
+    return () => window.removeEventListener('evren-program', refresh);
+  }, []);
   if (failed) return <p role="alert" className="cm-box">Aile programı okunamadı. Tarayıcı depolamasını kontrol et.</p>;
 
   function save(value: string) {
@@ -256,6 +264,11 @@ function ProgramAccordion() {
   const [error, setError] = useState('');
   const day = localDateIso();
   const [synced, setSynced] = useState(false);
+  useEffect(() => {
+    const refresh = () => setDone(readObject<string[]>(PROGRAM_KEY));
+    window.addEventListener('evren-program', refresh);
+    return () => window.removeEventListener('evren-program', refresh);
+  }, []);
   const today = JSON.stringify(done[day] ?? null);
   // Send the whole day, and keep trying until Tekâmül confirms it.
   useEffect(() => {
@@ -365,20 +378,24 @@ function DuaAccordion() {
     refresh();
     return () => { window.removeEventListener(EZBER_EVENT, refresh); window.removeEventListener('storage', refresh); };
   }, []);
+  // Unsent marks are tried again while the list is open.
+  const [retry, setRetry] = useState(0);
+  useEffect(() => { const timer = window.setInterval(() => setRetry(n => n + 1), 5000); return () => window.clearInterval(timer); }, []);
   // A change made in Tekâmül comes in; a newer mark from here or Mihrap goes out to it.
   useEffect(() => {
     const list: { name: string; status: string }[] | null = JSON.parse(reported);
     if (!list) return;
     const seen = readObject<string>(tekSeenKey);
     const mine = readObject<string>(EZBER_KEY);
-    const changed = list.filter(item => seen[item.name] !== item.status && mine[item.name] !== item.status);
+    const changed = list.filter(item => seen[item.name] !== item.status && mine[item.name] !== item.status
+      && (seen[item.name] !== undefined || !mine[item.name]));
     if (changed.length) applyShare(parseShare(Object.fromEntries(changed.map(item => [item.name, [item.status, Date.now()]]))));
     try { localStorage.setItem(tekSeenKey, JSON.stringify(Object.fromEntries(list.map(item => [item.name, item.status])))); } catch { /* compared again next time */ }
     const now = readObject<string>(EZBER_KEY);
     const behind = Object.keys(now).find(name => list.find(item => item.name === name)?.status !== now[name]);
     // One at a time: the next report brings us back here for the following one.
     if (behind) void saveTekMemory(localDateIso(), behind, now[behind]);
-  }, [reported, local]);
+  }, [reported, local, retry]);
   const mark = async (title: string, status: string) => {
     const name = ('Dua: ' + title).slice(0, 90);
     if (!applyShare({ [name]: [status, Date.now()] })) setLocal({ ...local, [name]: status });
@@ -433,37 +450,29 @@ function DuaAccordion() {
   );
 }
 
-function ManeviyatKartelalari() {
-  const [openCard, setOpenCard] = useState<string | null>(null);
-  const cards = [
-    { id: 'program', title: 'Günlük Yaşam Programım' },
-    { id: 'dua', title: 'İstiğfar ve Dualar' },
-  ];
+function SunnahToday() {
+  const state = useSunnah();
+  const day = localDateIso();
+  const [no, meaning, source] = hadithOfDay(day);
+  const sunnah = sunnahOfDay(day);
+  const [error, setError] = useState('');
+  const tick = () => setError(updateSunnah(s => ({ ...s, days: { ...s.days, [day]: toggle(s.days[day] ?? [], sunnah.id) } })) ? '' : 'İşaret kaydedilemedi.');
   return (
-    <section className="cm-box" aria-label="Günlük maneviyat kartelaları">
-      <h2><BookOpen /> Günlük Maneviyat</h2>
-      <p className="mt-2 text-sm">Kartelalar kapalı durur; görüntülemek için başlığına dokun.</p>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {cards.map(card => (
-          <div key={card.id} className="overflow-hidden rounded-xl border border-[var(--line)]">
-            <button type="button" aria-expanded={openCard === card.id}
-              aria-controls={'maneviyat-card-' + card.id}
-              onClick={() => setOpenCard(current => current === card.id ? null : card.id)}
-              className="flex w-full items-center justify-between gap-3 p-3 text-left font-semibold">
-              <span>{card.title}</span>
-              <ChevronRight size={18} className={openCard === card.id ? 'rotate-90' : ''} />
-            </button>
-            {openCard === card.id && (
-              <div id={'maneviyat-card-' + card.id} className="border-t border-[var(--line)] p-2">
-                {card.id === 'program' ? <ProgramAccordion /> : <DuaAccordion />}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="mt-3 grid gap-2 rounded-xl border border-[var(--line)] p-3">
+      <p className="text-base! leading-7! text-[var(--ink)]!"><strong>Günün hadisi:</strong> {meaning}</p>
+      <p className="text-sm text-[var(--muted)]">Kırk Hadis {no} · {source}</p>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="size-5 shrink-0" checked={!!state.days[day]?.includes(sunnah.id)} onChange={tick} />
+        <span><strong>Günün sünneti:</strong> {sunnah.title}</span>
+      </label>
+      {error && <p role="alert" className="text-sm">{error}</p>}
+      <Link to="/peygamberimizi-tani" className="cm-soft inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-semibold">
+        Peygamberimizi Tanı ve Sünnetiyle Yaşa
+      </Link>
+    </div>
   );
 }
+
 
 type ProgressLog = Record<string, { items: Task[] }>;
 function usePrayerLedger() {
@@ -732,7 +741,7 @@ export default function CommandPage() {
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: COMMAND_FORMAT, log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined, ...readProgramData() }, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify(collectCommand(), null, 2)], { type: 'application/json' }),
     );
     a.download = 'Komuta-Merkezi-Yedek-' + today + '.json';
     a.click();
@@ -747,12 +756,15 @@ export default function CommandPage() {
     try {
       const raw = await file.text();
       const incoming = parseCommandBackup(raw);
-      const before = { log: read(), tek: readTek(), prayers: readStoredLedger() ?? undefined, ...readProgramData() };
+      const before = collectCommand();
       const merged = mergeCommandBackup(before, incoming);
       persistCommandBackup(merged);
       setLog(merged.log);
       window.dispatchEvent(new Event(TEK_EVENT));
       window.dispatchEvent(new Event(PRAYER_RESTORE_EVENT));
+      window.dispatchEvent(new Event(EZBER_EVENT));
+      window.dispatchEvent(new Event(SUNNAH_EVENT));
+      window.dispatchEvent(new Event('evren-program'));
       warn('');
       setRestoreStatus('Yedek birleştirildi. Aynı görev veya tarih için mevcut kayıtların korundu.');
     } catch {
@@ -875,7 +887,6 @@ export default function CommandPage() {
         </div>
       </div>
       <FamilyPlan day={day} week={week} />
-      <ManeviyatKartelalari />
       <ProgressReport log={log} tek={tek} ledger={ledger} day={day} />
       {error && (
         <p role="alert" className="cm-box">
