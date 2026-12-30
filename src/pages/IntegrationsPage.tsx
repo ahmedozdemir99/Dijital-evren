@@ -80,9 +80,9 @@ export function ApplicationLauncher() {
         {applications.map(({ appId, name }) => {
           const { color, icon: Icon } = appearance[appId] ?? { color: 'blue', icon: BookOpen };
           return (
-            <li key={appId} id={appId} className="min-w-0 scroll-mt-24">
+            <li key={appId} id={appId} className="min-w-0 h-full scroll-mt-24">
               <IndependentApplicationLink appId={appId}
-                className="group flex h-full flex-col items-center gap-2 rounded-2xl px-1 py-1 text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:text-sm">
+                className="group flex h-full min-h-32 flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center text-[0.8125rem] font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6B32] dark:focus-visible:outline-[#D6B782] sm:min-h-36 sm:text-sm">
                 <span aria-hidden="true" data-menu-color={color}
                   className="menu-link relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[1.125rem] group-hover:shadow-md sm:size-20">
                     <Icon className="size-7 sm:size-8" width={28} height={28} strokeWidth={2} />
@@ -92,7 +92,7 @@ export function ApplicationLauncher() {
                         onError={({ currentTarget }) => { currentTarget.hidden = true; }} />
                     )}
                 </span>
-                <span className="max-w-full wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
+                <span className="flex min-h-10 max-w-full items-start justify-center wrap-anywhere">{name}<span className="sr-only"> (yeni sekmede açılır)</span></span>
               </IndependentApplicationLink>
             </li>
           );
