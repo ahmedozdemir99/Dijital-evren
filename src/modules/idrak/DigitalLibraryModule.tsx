@@ -14,7 +14,6 @@ import { RecordActionsBar } from '../../components/shared/RecordActionsBar';
 import { findSimilarQuotes, getRelationsForEntity } from '../../core/services/integrationService';
 import type { Book, BookStatus } from '../../core/types/entities';
 import { useAppStore } from '../../store/useAppStore';
-import { useLibraryCloud } from '../../core/services/libraryCloud';
 
 const STATUS_LABELS: Record<BookStatus, string> = {
   okunuyor: 'Okunuyor',
@@ -24,7 +23,6 @@ const STATUS_LABELS: Record<BookStatus, string> = {
 };
 
 export function DigitalLibraryModule() {
-  const cloud = useLibraryCloud();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     books: allBooks,
@@ -222,36 +220,6 @@ export function DigitalLibraryModule() {
           <span>{flowFeedback}</span>
         </div>
       )}
-
-      {/* Google-connected reading library */}
-      <section className="p-4 rounded-xl bg-white dark:bg-[#1C2633] border border-black/10 dark:border-white/10 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-[#141923] dark:text-[#F1F3F5]">Google hesabımdaki kitaplar</h2>
-            <p className="text-xs text-[#546070] dark:text-[#9BA7B6]">Bulutta kayıtlı kitaplar ve son okuma ilerlemeleri</p>
-          </div>
-          {cloud.status === 'out' && <button type="button" onClick={() => void cloud.connect()} className="h-9 px-4 rounded-lg bg-[#D6B782] text-[#10151E] text-sm font-medium">Google ile bağlan</button>}
-          {cloud.status === 'error' && <button type="button" onClick={() => void cloud.connect()} className="h-9 px-4 rounded-lg border border-black/10 dark:border-white/10 text-sm">Tekrar bağlan</button>}
-          {cloud.signedIn && <button type="button" onClick={() => void cloud.disconnect()} className="h-9 px-3 rounded-lg border border-black/10 dark:border-white/10 text-xs">Google bağlantısını kes</button>}
-        </div>
-        {cloud.status === 'loading' && <p className="text-sm text-[#546070] dark:text-[#9BA7B6]">{cloud.message}</p>}
-        {cloud.status === 'out' && <p className="text-sm text-[#546070] dark:text-[#9BA7B6]">Önce kitapların kayıtlı olduğu Google hesabına bağlan. Mevcut kitaplar silinmez veya yeniden eklenmez.</p>}
-        {cloud.status === 'error' && <p role="alert" className="text-sm text-amber-600">{cloud.message}</p>}
-        {cloud.status === 'ready' && cloud.books.length === 0 && <p className="text-sm text-[#546070] dark:text-[#9BA7B6]">{cloud.message}</p>}
-        {cloud.books.length > 0 && <div className="grid gap-3">
-          {cloud.books.map((book) => {
-            const percent = Math.min(100, Math.round((book.currentPage / Math.max(1, book.totalPages)) * 100));
-            return <div key={book.id} className="rounded-lg border border-black/10 dark:border-white/10 p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><p className="font-semibold text-[#141923] dark:text-[#F1F3F5]">{book.title}</p><p className="text-xs text-[#546070] dark:text-[#9BA7B6]">{book.author || 'Yazar bilgisi yok'} · {book.status === 'reading' ? 'Okunuyor' : 'Okundu'}</p></div>
-                <span className="text-xs tabular-nums whitespace-nowrap">%{percent}</span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-[#71C6BD]" style={{ width: percent + '%' }} /></div>
-              <p className="mt-1 text-xs text-[#546070] dark:text-[#9BA7B6] tabular-nums">{book.currentPage} / {book.totalPages} sayfa</p>
-            </div>;
-          })}
-        </div>}
-      </section>
 
       {/* Add Book Panel */}
       {showAddForm && (
