@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Maximize, PlayCircle, X } from 'lucide-react';
+import { ArrowLeft, PlayCircle, X } from 'lucide-react';
 import { TABS } from './videoData';
 
 const card = 'rounded-xl border border-current/10 bg-white p-3 dark:bg-[#1C2633]';
@@ -20,6 +20,14 @@ function Player({ id, title, start, onClose }: { id: string; title: string; star
   close.current = onClose;
   useEffect(() => {
     if (window.history.state?.video !== true) window.history.pushState({ ...window.history.state, video: true }, '');
+    let entered = false;
+    const screenOrientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    box.current?.requestFullscreen?.()
+      .then(() => { entered = true; return screenOrientation.lock?.('landscape'); })
+      .catch(() => { /* desteklenmiyorsa oynatıcı sayfayı kaplar */ });
+    // Leaving full screen (the phone's back button) closes the player.
+    const changed = () => { if (entered && !document.fullscreenElement) { entered = false; window.history.back(); } };
+    document.addEventListener('fullscreenchange', changed);
     const back = () => close.current();
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') window.history.back(); };
     window.addEventListener('popstate', back);
@@ -27,27 +35,23 @@ function Player({ id, title, start, onClose }: { id: string; title: string; star
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      entered = false;
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       window.removeEventListener('popstate', back);
       window.removeEventListener('keydown', key);
       document.body.style.overflow = overflow;
     };
   }, []);
-  const fullscreen = async () => {
-    try {
-      await box.current?.requestFullscreen();
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
-    } catch { /* cihaz desteklemiyorsa oynatıcının kendi düğmesi kullanılır */ }
-  };
-  return createPortal(<div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[100] flex flex-col bg-black text-white">
+  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[100] flex flex-col bg-black text-white">
     <div className="flex items-center gap-2 p-2">
       <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
       <button type="button" onClick={() => window.history.back()} aria-label="Kapat" className="grid size-11 place-items-center rounded-lg border border-white/30"><X size={20} /></button>
     </div>
-    <div ref={box} className="flex min-h-0 flex-1 items-center bg-black">
+    <div className="flex min-h-0 flex-1 items-center bg-black">
       <iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? `&start=${start}` : ''}`} title={title}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
     </div>
-    <button type="button" onClick={() => void fullscreen()} className="m-3 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white/15 text-sm font-semibold"><Maximize size={18} /> Tam ekran</button>
   </div>, document.body);
 }
 
