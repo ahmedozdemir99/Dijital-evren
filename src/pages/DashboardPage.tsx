@@ -37,7 +37,7 @@ export function DashboardPage() {
       <Link to="/peygamberimizi-tani" className="group flex h-full items-center gap-4 rounded-2xl border-2 border-[#E9C98E]/70 bg-gradient-to-r from-[#0E5A43] to-[#168060] p-4 text-white shadow-md transition hover:border-[#E9C98E] sm:p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#E9C98E] text-[#0E4A38]"><BookHeart className="size-7" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block font-serif text-xl font-semibold sm:text-2xl">Peygamberimizi Tanı ve Sünnetiyle Yaşa</span>
+          <span className="block font-serif text-xl font-semibold sm:text-2xl">Peygamberimizi (s.a.v.) Tanı ve Sünnetiyle Yaşa</span>
           <span className="mt-1 block text-xs text-emerald-50 sm:text-sm">Siyer dersleri, şemâil, 40 hadis, soyu ve sahabeler — videolarla.</span>
         </span>
         <ArrowRight className="size-5 shrink-0 text-[#F5DCA8] transition group-hover:translate-x-1" aria-hidden="true" />
