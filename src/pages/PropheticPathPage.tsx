@@ -81,7 +81,7 @@ export function PropheticPathPage() {
   return <div className="mx-auto max-w-3xl space-y-4">
     <Link to="/" className="inline-flex min-h-9 items-center gap-2 text-sm font-medium opacity-70"><ArrowLeft size={16} /> Ana sayfa</Link>
     <header className="rounded-2xl bg-gradient-to-br from-[#172B3B] to-[#314C55] p-5 text-white">
-      <h1 className="font-serif text-2xl font-semibold">Peygamberimizi Tanı ve Sünnetiyle Yaşa</h1>
+      <h1 className="font-serif text-2xl font-semibold">Peygamberimizi (s.a.v.) Tanı ve Sünnetiyle Yaşa</h1>
     </header>
     <nav aria-label="Bölümler" className="grid grid-cols-3 gap-2">
       {TABS.map(item => <button key={item.name} type="button" aria-pressed={tab === item.name} onClick={() => setTab(item.name)}
