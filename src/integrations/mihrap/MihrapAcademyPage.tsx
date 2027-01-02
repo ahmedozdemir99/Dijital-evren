@@ -84,7 +84,7 @@ export function MihrapAcademyPage() {
             event.preventDefault();
             if (busy) return;
             const data = new FormData(event.currentTarget);
-            const payload = { cardId: lesson.id, completed: data.has('complete'), note: String(data.get('note')).trim() };
+            const payload = { cardId: lesson.id, completed: data.has('complete'), note: result.notes?.[lesson.id] ?? '' };
             setBusy(true);
             setFeedback('');
             try {
@@ -103,10 +103,6 @@ export function MihrapAcademyPage() {
             }
           }}>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="complete" defaultChecked={Boolean(result.completed[lessonKey])} /> Dersi tamamladım</label>
-            <label className="grid gap-1 text-sm">Ders notum
-              <textarea name="note" rows={4} maxLength={12000} defaultValue={result.notes?.[lesson.id] ?? ''}
-                className="w-full rounded-lg border border-current/20 bg-transparent p-2.5" />
-            </label>
             <button className={button + ' justify-self-start'} disabled={busy}>İlerlemeyi kaydet</button>
           </form>
           {feedback && <p className="text-sm" role="status">{feedback}</p>}
